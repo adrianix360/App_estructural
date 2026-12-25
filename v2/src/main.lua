@@ -1,6 +1,6 @@
 platform.apiLevel = '2.4'
 
--- main.lua - Punto de entrada de App Estructural v2.6 (TI-Nspire CX II CAS).
+-- main.lua - Punto de entrada de App Estructural v2.7 (TI-Nspire CX II CAS).
 -- Autor: Adrián Castro Ramírez.
 -- Solo cablea los eventos on.* hacia ui.herramientas / ui.dialogo, dibuja con ui.dibujo y
 -- guarda/restaura el documento. La logica vive en src/ui/*.lua.
@@ -38,7 +38,7 @@ local function registrar_menu()
     local nom = ED.ejemplos[i]
     ej[#ej + 1] = { "Ejemplo: " .. nom, function() H.ejemplo(nom) end }
   end
-  local archivo = { "Archivo", { "Nuevo", H.nuevo_menu } }
+  local archivo = { "Archivo", { "Nuevo", H.nuevo_menu }, { "Plantillas...", H.plantillas } }
   for i = 1, #ej do archivo[#archivo + 1] = ej[i] end
   archivo[#archivo + 1] = { "Guardar como...", H.guardar_como }
   archivo[#archivo + 1] = { "Abrir...", H.abrir }

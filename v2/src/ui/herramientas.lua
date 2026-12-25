@@ -11,6 +11,7 @@ local Res = require("ui.resultados")
 local U = require("ui.unidades")
 local Mem = require("ui.memoria")
 local CAS = require("ui.cas")
+local PL = require("ui.plantillas")
 
 local H = {}
 
@@ -1459,6 +1460,11 @@ local AYUDA = {
   "DIVIDIR: con Nodo o Barra, un clic en",
   "  el interior de una barra crea un nodo",
   "  y la parte en dos (U deshace).",
+  "PLANTILLAS (Archivo o Nuevo): con vista.",
+  "  Listas: 5, 6 5 (decimal con punto);",
+  "  3@5 = 5, 5, 5. w hacia abajo.",
+  "  H extremos: dos aguas (0 = triángulo).",
+  "  Arco poligonal: 2x tramos, error 1/4.",
   "ENTER: coordenadas exactas o editar.",
   "DEL borra lo seleccionado.",
   "CARGAS (tecla C, o ENTER con C activa):",
@@ -1513,11 +1519,11 @@ local AYUDA = {
   "El modelo siempre se guarda en kN, m.",
   "Supuestos: Euler-Bernoulli,",
   "pequeñas deformaciones, 2D lineal.",
-  "App Estructural v2.6 · Adrián Castro Ramírez",
+  "App Estructural v2.7 · Adrián Castro Ramírez",
 }
 
 local ACERCA = {
-  "App Estructural v2.6",
+  "App Estructural v2.7",
   "Autor: Adrián Castro Ramírez",
   "Análisis estructural 2D de vigas, marcos y cerchas por el método de rigidez directa, con diagramas N, V, M y deformada.",
   "Supuestos: elementos Euler-Bernoulli, pequeñas deformaciones, material lineal elástico, análisis 2D estático (sin P-Δ ni cortante).",
@@ -1695,11 +1701,28 @@ function H.nuevo(tipo)
   aviso("Modelo nuevo: " .. nombre_modo() .. " (U deshace)")
 end
 
+-- Plantillas: el dialogo crea el modelo (deshacible); aqui se ajusta la interfaz
+function PL.al_crear(nombre, agregado, id)
+  H.sel, H.barra_a, H.cadena_sucia, H.pend = nil, nil, false, nil
+  H.sug_hecho = true                 -- las plantillas ya nacen con su tipo de barra
+  ED.set_tipo((id == "cercha") and "cercha" or "portico")
+  V.encuadrar(ED.m)
+  Res.camara_cambio()
+  H.set_tool("sel")
+  aviso(nombre .. ": plantilla " .. (agregado and "agregada" or "creada") .. " (U deshace)")
+end
+
+function H.plantillas()
+  if Res.modo then H.salir_resultados() end
+  H.fin_cadena()
+  PL.menu()
+end
+
 -- Archivo > Nuevo: pregunta que se va a dibujar (ESC conserva el modo actual)
 local function menu_tipo(titulo, elegir, cancelar)
   return D.menu({
     titulo = titulo,
-    items = { "Viga / Marco", "Cercha" },
+    items = { "Viga / Marco", "Cercha", "Plantilla..." },
     sel = (ED.props.tipo == "cercha") and 2 or 1,
     ancho = 220,
     elegir = elegir,
@@ -1710,7 +1733,9 @@ end
 function H.nuevo_menu()
   if Res.modo then H.salir_resultados() end
   menu_tipo("¿Qué vas a dibujar?",
-    function(k) H.nuevo(k == 2 and "cercha" or "portico") end,
+    function(k)
+      if k == 3 then H.plantillas() else H.nuevo(k == 2 and "cercha" or "portico") end
+    end,
     function() H.nuevo() end)
 end
 
@@ -1718,7 +1743,9 @@ end
 H.dialogo_inicio = nil
 function H.preguntar_inicio()
   H.dialogo_inicio = menu_tipo("¿Qué vas a dibujar?",
-    function(k) H.set_modo(k == 2 and "cercha" or "portico") end, nil)
+    function(k)
+      if k == 3 then H.plantillas() else H.set_modo(k == 2 and "cercha" or "portico") end
+    end, nil)
   return H.dialogo_inicio
 end
 

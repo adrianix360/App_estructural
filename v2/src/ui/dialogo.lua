@@ -4,6 +4,9 @@
 --           aceptar=function(v) -> nil | "mensaje de error" , cancelar=fn }
 --      v[id] = numero | texto | indice de opcion. Num: ENTER aceptar, ESC cancelar, flechas arriba/abajo
 --      cambian de campo, izquierda/derecha cambian la opcion, el primer caracter reemplaza el valor.
+--      Opcionales: vista=function(gc,x,y,w,h,d) (vista previa a la derecha, o abajo si no cabe; los
+--      mensajes los pinta la vista), al_cerrar=function(d) (al cancelar); campo texto: largo=n.
+--   D.valores(d) -> v | nil, mensaje, indice   (valores actuales de un formulario)
 --   D.menu{ titulo=, items={..}, sel=, elegir=function(i), cancelar=fn, msg="texto" }
 --      (digitos 1-9 eligen directo; msg = parrafo opcional sobre las opciones)
 --   D.texto(titulo, lineas)   visor con desplazamiento       D.aviso(msg, titulo)   mensaje con ajuste
@@ -18,6 +21,7 @@ D.lh = 12
 local ROWH = 17
 local TITH = 17
 local BTNH = 20
+local ROWV = 15          -- filas de un formulario con vista previa
 
 function D.size(w, h) W, H = w, h; if cur then D.colocar(cur) end end
 function D.activo() return cur end
@@ -146,7 +150,19 @@ end
 -- -------------------------------------------------------------- geometria
 function D.colocar(d)
   local bw
-  if d.kind == "form" then
+  d.rh = ROWH
+  if d.kind == "form" and d.vista then
+    bw = min(W - 6, 312)
+    d.rh = ROWV
+    d.lado = bw >= 260
+    d.fw = d.lado and floor(bw * 0.58) or bw
+    local vis = min(#d.campos, floor((H - TITH - BTNH - 12 - (d.lado and 0 or 60)) / ROWV))
+    if vis < 1 then vis = 1 end
+    d.vis = vis
+    if d.lado then d.bh = TITH + max(vis * ROWV, 140) + BTNH + 8
+    else d.bh = H - 4 end
+  elseif d.kind == "form" then
+    d.fw = nil
     bw = min(W - 8, 292)
     local reservado = TITH + 14 + BTNH + 8
     local vis = min(#d.campos, floor((H - reservado - 6) / ROWH))
@@ -184,10 +200,11 @@ end
 -- --------------------------------------------------------------- creacion
 function D.form(spec)
   local d = { kind = "form", titulo = spec.titulo or "", campos = {}, idx = 1, top = 1,
-              aceptar = spec.aceptar, cancelar = spec.cancelar, msg = nil }
+              aceptar = spec.aceptar, cancelar = spec.cancelar, msg = nil,
+              vista = spec.vista, al_cerrar = spec.al_cerrar }
   for i, c in ipairs(spec.campos) do
     local f = { id = c.id, etq = c.etq, tipo = c.tipo or "num", opciones = c.opciones,
-                min = c.min, max = c.max, fresh = true }
+                min = c.min, max = c.max, largo = c.largo, fresh = true }
     if f.tipo == "opcion" then f.opt = c.valor or 1
     elseif f.tipo == "texto" then f.buf = c.valor or ""
     else f.buf = fmt_num(c.valor) end
@@ -228,32 +245,33 @@ end
 -- ----------------------------------------------------------------- cierre
 local function cerrar_con(d, ok)
   if cur == d then cur = nil end
+  if not ok and d.al_cerrar then d.al_cerrar(d) end
   if not ok and d.cancelar then d.cancelar() end
   if platform and platform.window then platform.window:invalidate() end
 end
 
-local function aceptar_form(d)
+function D.valores(d)
   local v = {}
   for i, f in ipairs(d.campos) do
     if f.tipo == "opcion" then v[f.id] = f.opt
     elseif f.tipo == "texto" then v[f.id] = f.buf
     else
       local x = parse_num(f.buf)
-      if not x then
-        d.idx = i; D.asegurar_visible(d)
-        d.msg = "'" .. f.etq .. "' no es un numero valido"
-        return
-      end
-      if f.min and x < f.min then
-        d.idx = i; D.asegurar_visible(d)
-        d.msg = "'" .. f.etq .. "' debe ser >= " .. fmt_num(f.min); return
-      end
-      if f.max and x > f.max then
-        d.idx = i; D.asegurar_visible(d)
-        d.msg = "'" .. f.etq .. "' debe ser <= " .. fmt_num(f.max); return
-      end
+      if not x then return nil, "'" .. f.etq .. "' no es un numero valido", i end
+      if f.min and x < f.min then return nil, "'" .. f.etq .. "' debe ser >= " .. fmt_num(f.min), i end
+      if f.max and x > f.max then return nil, "'" .. f.etq .. "' debe ser <= " .. fmt_num(f.max), i end
       v[f.id] = x
     end
+  end
+  return v
+end
+
+local function aceptar_form(d)
+  local v, msg, i = D.valores(d)
+  if not v then
+    d.idx = i; D.asegurar_visible(d)
+    d.msg = msg
+    return
   end
   cur = nil
   local err = d.aceptar and d.aceptar(v)
@@ -298,9 +316,9 @@ function D.charIn(c)
       end
     elseif f.tipo == "texto" then
       if f.fresh then f.buf = ""; f.fresh = false end
-      if #f.buf < 14 and (#c > 1 or c:byte() >= 32) then f.buf = f.buf .. c end
+      if #f.buf < (f.largo or 14) and (#c > 1 or c:byte() >= 32) then f.buf = f.buf .. c end
       d.msg = nil
-    elseif c == " " then cambiar_opcion(f, 1) end
+    elseif c == " " then cambiar_opcion(f, 1); d.msg = nil end
   end
   if platform and platform.window then platform.window:invalidate() end
   return true
@@ -315,7 +333,7 @@ function D.arrow(k)
     elseif k == "down" then d.idx = d.idx % n + 1
     else
       local f = d.campos[d.idx]
-      if f.tipo == "opcion" then cambiar_opcion(f, k == "right" and 1 or -1) end
+      if f.tipo == "opcion" then cambiar_opcion(f, k == "right" and 1 or -1); d.msg = nil end
     end
     D.asegurar_visible(d)
   elseif d.kind == "menu" then
@@ -392,13 +410,14 @@ function D.mouseDown(x, y)
     local x1, by, bw, x2 = botones(d)
     if dentro(x, y, x1, by, bw, BTNH) then aceptar_form(d); return true end
     if dentro(x, y, x2, by, bw, BTNH) then cerrar_con(d, false); return true end
+    local fw = d.fw or d.bw
     for k = 0, d.vis - 1 do
       local i = d.top + k
-      local ry = d.by + TITH + k * ROWH
-      if i <= #d.campos and dentro(x, y, d.bx, ry, d.bw, ROWH) then
+      local ry = d.by + TITH + k * d.rh
+      if i <= #d.campos and dentro(x, y, d.bx, ry, fw, d.rh) then
         d.idx = i
         local f = d.campos[i]
-        if f.tipo == "opcion" and x > d.bx + floor(d.bw * 0.45) then cambiar_opcion(f, 1) end
+        if f.tipo == "opcion" and x > d.bx + floor(fw * 0.45) then cambiar_opcion(f, 1); d.msg = nil end
         break
       end
     end
@@ -485,37 +504,52 @@ function D.pintar(gc)
   if not d then return end
   marco(gc, d)
   if d.kind == "form" then
-    local vx = d.bx + floor(d.bw * 0.46)
-    local vw = d.bx + d.bw - 8 - vx
+    local fw, rh = d.fw or d.bw, d.rh
+    local vx = d.bx + floor(fw * 0.46)
+    local vw = d.bx + fw - (d.vista and 3 or 8) - vx
     for k = 0, d.vis - 1 do
       local i = d.top + k
       local f = d.campos[i]
       if not f then break end
-      local ry = d.by + TITH + k * ROWH
-      if i == d.idx then col(gc, 205, 228, 255); gc:fillRect(d.bx + 1, ry, d.bw - 2, ROWH) end
+      local ry = d.by + TITH + k * rh
+      if i == d.idx then col(gc, 205, 228, 255); gc:fillRect(d.bx + 1, ry, fw - 2, rh) end
       font(gc, "r", 9); col(gc, 20, 20, 20)
-      gc:drawString(recortar(gc, f.etq, vx - d.bx - 8), d.bx + 6, ry + 2, "top")
-      col(gc, 255, 255, 255); gc:fillRect(vx, ry + 1, vw, ROWH - 3)
+      gc:drawString(recortar(gc, f.etq, vx - d.bx - (d.vista and 3 or 8)), d.bx + (d.vista and 3 or 6),
+        ry + (d.vista and 1 or 2), "top")
+      col(gc, 255, 255, 255); gc:fillRect(vx, ry + 1, vw, rh - 3)
       if i == d.idx then col(gc, 0, 90, 190) else col(gc, 150, 150, 160) end
-      gc:drawRect(vx, ry + 1, vw, ROWH - 3)
+      gc:drawRect(vx, ry + 1, vw, rh - 3)
       col(gc, 0, 0, 0)
       local t
-      if f.tipo == "opcion" then t = "< " .. f.opciones[f.opt] .. " >"
+      if f.tipo == "opcion" then
+        t = d.vista and ("<" .. f.opciones[f.opt] .. ">") or ("< " .. f.opciones[f.opt] .. " >")
       else t = f.buf .. ((i == d.idx and not f.fresh) and "|" or "") end
+      -- al escribir un texto largo se ve el final
+      if f.tipo == "texto" and i == d.idx and not f.fresh then
+        while #t > 1 and gc:getStringWidth(t) > vw - 6 do t = t:gsub("^.[\128-\191]*", "") end
+      end
+      t = recortar(gc, t, vw - (d.vista and 2 or 6))
       if f.tipo ~= "opcion" and i == d.idx and f.fresh then
         -- valor "seleccionado": se reemplaza al teclear
-        col(gc, 0, 90, 190); gc:fillRect(vx + 2, ry + 3, min(vw - 4, gc:getStringWidth(t) + 2), ROWH - 7)
+        col(gc, 0, 90, 190); gc:fillRect(vx + 2, ry + 3, min(vw - 4, gc:getStringWidth(t) + 2), rh - 7)
         col(gc, 255, 255, 255)
       end
-      gc:drawString(recortar(gc, t, vw - 6), vx + 3, ry + 2, "top")
+      gc:drawString(t, vx + (d.vista and 2 or 3), ry + (d.vista and 1 or 2), "top")
     end
-    if d.top > 1 then flecha_scroll(gc, d.bx + d.bw - 12, d.by + TITH + 1, true) end
+    local xs = d.bx + fw - 12
+    if d.top > 1 then flecha_scroll(gc, xs, d.by + TITH + 1, true) end
     if d.top + d.vis - 1 < #d.campos then
-      flecha_scroll(gc, d.bx + d.bw - 12, d.by + TITH + d.vis * ROWH - 5, false)
+      flecha_scroll(gc, xs, d.by + TITH + d.vis * rh - 5, false)
     end
-    if d.msg then
+    if d.vista then
+      if d.lado then d.vista(gc, d.bx + fw, d.by + TITH + 2, d.bw - fw - 3, d.bh - TITH - BTNH - 9, d)
+      else
+        d.vista(gc, d.bx + 3, d.by + TITH + d.vis * rh + 2, d.bw - 6,
+          d.bh - TITH - d.vis * rh - BTNH - 9, d)
+      end
+    elseif d.msg then
       font(gc, "r", 9); col(gc, 190, 0, 0)
-      gc:drawString(recortar(gc, d.msg, d.bw - 12), d.bx + 6, d.by + TITH + d.vis * ROWH + 1, "top")
+      gc:drawString(recortar(gc, d.msg, d.bw - 12), d.bx + 6, d.by + TITH + d.vis * rh + 1, "top")
     end
     local x1, by, bw, x2 = botones(d)
     boton(gc, x1, by, bw, "Aceptar (ENTER)", true)

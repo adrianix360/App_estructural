@@ -3,7 +3,7 @@
 Lista para llegar al nivel de la app de referencia (ESTRUCTURAS H TI de SolverHPV), según lo que publica su ficha.
 Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el orden de los grupos.
 
-## Ya incluido en la v2.6
+## Ya incluido en la v2.7
 
 - [x] Todo lo de Estructural v1.1: vigas, marcos y cerchas, apoyos, resortes, asentamientos, temperatura, rótulas, reacciones,
       N, V, M, deformada, tabla, ecuaciones por tramo, clasificación, deshacer, ejemplos y modelos guardados
@@ -35,6 +35,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 24: cierre de holgura**, con punto, sentido y tamaño a elegir
 - [x] **Método 26: esfuerzos en una sección**, por la izquierda y por la derecha del corte
 - [x] **Método 25: condición de cortante** de cada piso, con la deriva. Con este quedan los 26
+- [x] **Plantillas con vista previa**: viga, pórtico, cercha (Pratt, Howe, Warren) y arco (Menú, Archivo)
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -80,9 +81,9 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 25. Condición de cortante (como cortante de piso en pórticos; se puede ampliar a "dónde V = 0")
 - [x] 26. Esfuerzos en una sección
 
-## Grupo F. Modelado
+## Grupo F. Modelado (en curso)
 
-- [ ] Plantillas con vista previa: viga de varios tramos, pórtico de vanos por pisos, cercha Pratt, Howe y Warren, arco
+- [x] Plantillas con vista previa: viga de varios tramos, pórtico de vanos por pisos, cercha Pratt, Howe y Warren, arco
 - [ ] Grilla X Y con separaciones propias (hoy hay rejilla uniforme con snap)
 - [ ] Barras: arco circular, resorte, rígida y de sección variable
 - [ ] Apoyos: rodillo inclinado y guías
