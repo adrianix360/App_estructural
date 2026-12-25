@@ -510,6 +510,43 @@ local function cargas_barra(gc, m, e)
   end
 end
 
+-- simbolos de las barras especiales: rigida = franja gruesa; resorte = zigzag
+local function franja(gc, x1, y1, x2, y2)
+  local dx, dy = x2 - x1, y2 - y1
+  local l = sqrt(dx * dx + dy * dy)
+  if l < 1 then return end
+  local nx, ny = -dy / l * 3.5, dx / l * 3.5
+  gc:fillPolygon({ r(x1 + nx), r(y1 + ny), r(x2 + nx), r(y2 + ny), r(x2 - nx), r(y2 - ny), r(x1 - nx), r(y1 - ny) })
+end
+
+local function zigzag(gc, x1, y1, x2, y2)
+  local dx, dy = x2 - x1, y2 - y1
+  local l = sqrt(dx * dx + dy * dy)
+  if l < 1 then return end
+  local ux, uy = dx / l, dy / l
+  local cola = min(14, l * 0.2)                 -- tramos rectos en los extremos
+  local n = max(4, floor((l - 2 * cola) / 7))
+  local paso, a = (l - 2 * cola) / n, 5
+  local px, py = x1 + ux * cola, y1 + uy * cola
+  ln(gc, x1, y1, px, py)
+  for i = 0, n - 1 do
+    local t = cola + (i + 0.5) * paso
+    local lado = (i % 2 == 0) and a or -a
+    local qx, qy = x1 + ux * t - uy * lado, y1 + uy * t + ux * lado
+    ln(gc, px, py, qx, qy)
+    px, py = qx, qy
+  end
+  local fx, fy = x2 - ux * cola, y2 - uy * cola
+  ln(gc, px, py, fx, fy)
+  ln(gc, fx, fy, x2, y2)
+end
+
+local function trazo_barra(gc, b, x1, y1, x2, y2)
+  if b.tipo == "resorte" then zigzag(gc, x1, y1, x2, y2)
+  elseif b.tipo == "rigida" then franja(gc, x1, y1, x2, y2)
+  else ln(gc, x1, y1, x2, y2) end
+end
+
 -- ------------------------------------------------------------------ modelo
 local function modelo(gc, H)
   local m = ED.m
@@ -525,13 +562,14 @@ local function modelo(gc, H)
     local x1, y1, x2, y2 = NX[b.ni], NY[b.ni], NX[b.nj], NY[b.nj]
     setc(gc, C.barra)
     pen(gc, "medium")
-    ln(gc, x1, y1, x2, y2)
+    trazo_barra(gc, b, x1, y1, x2, y2)
   end
   -- nudos articulados: todas las barras que concurren son cercha o tienen rotula en ese extremo
   for i = 1, nn do NCNT[i], NRIG[i] = 0, false end
   for e = 1, nb do
     local b = m.barras[e]
-    local ri, rj = (b.tipo == "cercha") or b.rot_i, (b.tipo == "cercha") or b.rot_j
+    local art = b.tipo == "cercha" or b.tipo == "resorte"
+    local ri, rj = art or b.rot_i, art or b.rot_j
     NCNT[b.ni], NCNT[b.nj] = NCNT[b.ni] + 1, NCNT[b.nj] + 1
     if not ri then NRIG[b.ni] = true end
     if not rj then NRIG[b.nj] = true end
@@ -569,7 +607,7 @@ local function modelo(gc, H)
           setc(gc, C.barra); anillo(gc, x2 - ux * 6, y2 - uy * 6, 2.5)
         end
       end
-    elseif (b.rot_i or b.rot_j) and l > 20 then
+    elseif b.tipo ~= "resorte" and (b.rot_i or b.rot_j) and l > 20 then
       local ux, uy = dx / l, dy / l
       if b.rot_i and not (NCNT[b.ni] > 0 and not NRIG[b.ni]) then
         setc(gc, C.rotula); disco(gc, x1 + ux * 8, y1 + uy * 8, 3.5)
@@ -585,7 +623,7 @@ local function modelo(gc, H)
   if sel and sel.t == "barra" and m.barras[sel.i] then
     local b = m.barras[sel.i]
     setc(gc, C.sel); pen(gc, "thick")
-    ln(gc, NX[b.ni], NY[b.ni], NX[b.nj], NY[b.nj])
+    trazo_barra(gc, b, NX[b.ni], NY[b.ni], NX[b.nj], NY[b.nj])
     pen(gc, "thin")
   end
   local hv = H.hover
@@ -594,7 +632,7 @@ local function modelo(gc, H)
   elseif hv and hv.barra and m.barras[hv.barra] and H.tool ~= "nodo" and not (sel and sel.t == "barra" and sel.i == hv.barra) then
     local b = m.barras[hv.barra]
     setc(gc, C.hover); pen(gc, "medium")
-    ln(gc, NX[b.ni], NY[b.ni], NX[b.nj], NY[b.nj])
+    trazo_barra(gc, b, NX[b.ni], NY[b.ni], NX[b.nj], NY[b.nj])
     pen(gc, "thin")
   end
   -- nodos
@@ -851,7 +889,7 @@ end
 -- primitivas que usa ui.resultados (evita duplicar recorte y fuentes)
 P.VERSION = "v2.7"
 P.AUTOR = "App Estructural v2.7 · Adrián Castro Ramírez"
-local PRIM = { setc = setc, pen = pen, ln = ln, txt = txt, r = r, disco = disco, anillo = anillo,
+local PRIM = { zigzag = zigzag, setc = setc, pen = pen, ln = ln, txt = txt, r = r, disco = disco, anillo = anillo,
                punta = punta, fuente = fuente, C = C, ocupado = lb_libre }
 
 function P.pintar(gc, H)

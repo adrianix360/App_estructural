@@ -25,6 +25,9 @@ Regla general: los 26 métodos, el solver y los diagramas solo conocen el modelo
   por medidas). Rellena E, A, I y guarda nombre y canto h. Sin tablas de perfiles comerciales.
 - **Barra rígida**: A e I de cálculo = 1e4 × las mayores del modelo. **Barra resorte**: biarticulada, k en F/m; E·A = k·L.
 
+Implementado en `src/core/calculo.lua` (`ED.calculo`). Campos de barra: `tipo` "rigida"/"resorte", `k`, `rel`, `EI`, `sec`, `h`, `mat`. Con EI relativo no se admiten barras de cercha ni de marco con E, A, I reales,
+asentamientos, temperatura ni el método de holgura. Una rígida con rótula en ambos extremos se calcula como barra de cercha.
+
 ## 3. Apoyos
 
 - **Guías**: combinaciones de ux, uy y rz ya soportadas (rz + ux, rz + uy) con su símbolo. **Rodillo inclinado** con ángulo: en cálculo es una biela biarticulada rígida perpendicular al plano, agregada al final;

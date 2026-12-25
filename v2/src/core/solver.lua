@@ -49,6 +49,7 @@ local function preparar(modelo)
   if type(modelo) ~= "table" or type(modelo.nodos) ~= "table" or #modelo.nodos == 0 then
     return nil, mkerr("SIN_NODOS", "No hay nodos: agregue nodos y barras")
   end
+  if modelo.error then return nil, mkerr("MEZCLA", modelo.error) end
   local nodos = modelo.nodos
   local barras = modelo.barras or {}
   local nn, nb = #nodos, #barras

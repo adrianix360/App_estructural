@@ -3,6 +3,8 @@
 -- pila de deshacer/rehacer (instantaneas, max 30), propiedades globales y biblioteca.
 -- Unidades internas: kN, m (E en kN/m2, A en m2, I en m4). Ver ED.GPA, ED.CM2, ED.CM4.
 -- Las funciones que pueden fallar devuelven nil, "mensaje en espanol".
+local CALC = require("core.calculo")
+
 local ED = {}
 
 local floor, abs, sqrt = math.floor, math.abs, math.sqrt
@@ -127,6 +129,7 @@ function ED.agregar_barra(m, i, j, props)
     ni = i, nj = j, tipo = p.tipo or "portico",
     E = p.E or ED.props.E, A = p.A or ED.props.A, I = p.I or ED.props.I,
     rot_i = false, rot_j = false, cargas = {},
+    rel = p.rel, EI = p.EI, sec = p.sec, h = p.h, mat = p.mat,
   }
   return #m.barras
 end
@@ -168,12 +171,29 @@ function ED.ajustar_todas(m)
   return n
 end
 
+ED.MSG_RESORTE = "La barra resorte no admite cargas de barra"
+
+-- ------------------------------------------------- modelo de calculo
+-- ED.calculo(m): el modelo basico que reciben el solver, los metodos y los diagramas (la misma m
+-- si no hay barras especiales). Se guarda hasta el siguiente cambio (ED.cambio).
+ED.rev = 0
+local ult_m, ult_rev, ult_r
+function ED.calculo(m)
+  m = m or ED.m
+  if not CALC.hace_falta(m) then return m end
+  if m ~= ult_m or ED.rev ~= ult_rev then
+    ult_m, ult_rev, ult_r = m, ED.rev, CALC.traducir(m)
+  end
+  return ult_r
+end
+
 local DIRS = { GY = true, GX = true, L = true, LX = true }
 
 -- Valida una carga de barra; devuelve true o nil, msg
 function ED.validar_carga(m, e, c)
   local b = m.barras[e]
   if not b then return nil, "La barra no existe" end
+  if b.tipo == "resorte" then return nil, ED.MSG_RESORTE end
   local L = ED.longitud(m, e)
   local Ls = ED.fmt(L, 2)
   if c.t == "P" then
@@ -292,6 +312,9 @@ function ED.dividir_barra(m, e, a)
   nuevo.rot_i, nuevo.rot_j = false, b.rot_j and true or false
   nuevo.cargas = c2
   b.nj, b.rot_j, b.cargas = nn, false, c1
+  if b.tipo == "resorte" then      -- dos resortes en serie que equivalen al original
+    nuevo.k, b.k = b.k * L / (L - a), b.k * L / a
+  end
   if b.tipo == "cercha" then
     -- sin cargas P/M/w sigue siendo cercha en ambas mitades (dos barras colineales sin una tercera
     -- en el nodo nuevo son un mecanismo hasta conectarlo: el clasificador lo avisa). Con cargas en el
@@ -311,6 +334,9 @@ function ED.dividir_barra(m, e, a)
 end
 
 -- ------------------------------------------------- marco / cercha (v1.1)
+-- Barra rigida o resorte: los cambios globales de tipo no la tocan
+function ED.especial(b) return b.tipo == "rigida" or b.tipo == "resorte" end
+
 -- Fija el tipo de TODAS las barras del modelo m. "cercha" ya implica extremos articulados; "portico"
 -- (marco) deja nudos rigidos (sin rotulas). Devuelve cuantas barras cambiaron.
 function ED.convertir_todo(m, tipo)
@@ -318,9 +344,11 @@ function ED.convertir_todo(m, tipo)
   local n = 0
   for e = 1, #m.barras do
     local b = m.barras[e]
-    if b.tipo ~= tipo or b.rot_i or b.rot_j then n = n + 1 end
-    b.tipo = tipo
-    b.rot_i, b.rot_j = false, false
+    if not ED.especial(b) then
+      if b.tipo ~= tipo or b.rot_i or b.rot_j then n = n + 1 end
+      b.tipo = tipo
+      b.rot_i, b.rot_j = false, false
+    end
   end
   return n
 end
@@ -352,6 +380,13 @@ function ED.parece_cercha(m)
   ED.convertir_todo(c, "cercha")
   local ok2, cl = pcall(S.clasificar, c)
   return ok2 and type(cl) == "table" and cl.tipo ~= "inestable"
+end
+
+-- ------------------------------------------------------------- propiedades
+-- Copia de `p` (props globales o datos del catalogo) a la barra los campos de seccion y EI relativo
+function ED.aplicar_props(b, p)
+  b.E, b.A, b.I = p.E, p.A, p.I
+  b.rel, b.EI, b.sec, b.h, b.mat = p.rel, p.EI, p.sec, p.h, p.mat
 end
 
 -- ----------------------------------------------------------------- apoyos
@@ -452,14 +487,22 @@ function ED.normalizar(t)
     if type(b) ~= "table" or not m.nodos[b.ni] or not m.nodos[b.nj] or b.ni == b.nj then
       return nil, "Barra " .. e .. " invalida"
     end
+    local tipo = (b.tipo == "cercha") and "cercha" or "portico"
+    if b.tipo == "rigida" then tipo = "rigida"
+    elseif b.tipo == "resorte" and num(b.k) and b.k > 0 then tipo = "resorte" end
     local nb = {
       ni = b.ni, nj = b.nj,
-      tipo = (b.tipo == "cercha") and "cercha" or "portico",
+      tipo = tipo,
       E = (num(b.E) and b.E > 0) and b.E or ED.props.E,
       A = (num(b.A) and b.A > 0) and b.A or ED.props.A,
       I = (num(b.I) and b.I > 0) and b.I or ED.props.I,
       rot_i = b.rot_i and true or false, rot_j = b.rot_j and true or false, cargas = {},
     }
+    if num(b.k) and b.k > 0 then nb.k = b.k end
+    if num(b.EI) and b.EI > 0 then nb.EI = b.EI; nb.rel = b.rel and true or nil end
+    if num(b.h) and b.h > 0 then nb.h = b.h end
+    if type(b.sec) == "string" then nb.sec = b.sec end
+    if type(b.mat) == "string" then nb.mat = b.mat end
     m.barras[e] = nb
   end
   for e = 1, #t.barras do
@@ -482,6 +525,7 @@ local undo, redo = {}, {}
 ED.m = ED.nuevo()
 
 local function cambio()
+  ED.rev = ED.rev + 1
   if ED.on_cambio then ED.on_cambio() end
 end
 ED.cambio = cambio
@@ -623,6 +667,11 @@ function ED.importar(t)
     if num(p.A) and p.A > 0 then ED.props.A = p.A end
     if num(p.I) and p.I > 0 then ED.props.I = p.I end
     ED.props.tipo = (p.tipo == "cercha") and "cercha" or "portico"
+    ED.props.EI = (num(p.EI) and p.EI > 0) and p.EI or nil
+    ED.props.rel = (ED.props.EI and p.rel) and true or nil
+    ED.props.h = (num(p.h) and p.h > 0) and p.h or nil
+    ED.props.sec = (type(p.sec) == "string") and p.sec or nil
+    ED.props.mat = (type(p.mat) == "string") and p.mat or nil
   end
   ED.bib = {}
   if type(t.bib) == "table" then

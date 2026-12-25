@@ -115,7 +115,11 @@ end
 local function aplica(met)
   local res = datos(met)
   if not res and Res.mec then return false, "No aplica: la estructura es inestable." end
-  local ok, si, por = pcall(met.aplica, ED.m, res)
+  local mc = ED.calculo(ED.m)
+  if mc.rel and met.id == "holgura" then
+    return false, "Con EI relativo no se admite: la holgura es un desplazamiento real."
+  end
+  local ok, si, por = pcall(met.aplica, mc, res)
   if not ok then return false, "Error del método: " .. tostring(si), true end
   if not si then return false, por or "El método no aplica a este modelo" end
   return true
@@ -133,7 +137,7 @@ local function lista_opciones()
   local ent = M.METODOS[M.imet]
   local met = cargar(ent)
   if not (datos(met) and met and type(met.opciones) == "function" and aplica(met)) then return {} end
-  local ok, l = pcall(met.opciones, ED.m, datos(met), op_de(id_de(ent)), unidades())
+  local ok, l = pcall(met.opciones, ED.calculo(ED.m), datos(met), op_de(id_de(ent)), unidades())
   local out = {}
   if ok and type(l) == "table" then
     for i = 1, #l do
@@ -157,6 +161,10 @@ end
 
 function unidades()
   local f, e = U.factor, U.etiqueta
+  if ED.calculo(ED.m).rel then      -- EI relativo: E = 1, I = multiplo de EI; desplazamientos ×1/EI
+    return { F = f("fuerza"), uF = e("fuerza"), uM = e("momento"), E = 1, uE = "rel.", A = 1, uA = "rel.",
+             I = 1, uI = "×EI", D = 1, uD = "/EI" }
+  end
   return { F = f("fuerza"), uF = e("fuerza"), uM = e("momento"), E = f("E"), uE = e("E"), A = f("A"), uA = e("A"),
            I = f("I"), uI = e("I"), D = f("desp"), uD = e("desp") }
 end
@@ -165,15 +173,70 @@ local function cap_aviso(tipo, texto)
   return { caps = { { titulo = "Memoria", bloques = function() return { { t = tipo, s = texto } } end } } }
 end
 
+-- ---------------------------------------------------------- EI relativo
+-- Los metodos escriben "m" y "rad" en desplazamientos y giros; con EI relativo esos valores son
+-- ×1/EI y se rotulan "/EI". Las longitudes siguen en m.
+local DESPL = { "^v[%w']*[ %(]", "^M'", "^t[ %(]", "^Δ", "^Q%d", "^Mw ", "^ΣW·", "^δ", "^∂U" }
+local function rel_txt(s)
+  s = s:gsub("m, rad", "/EI"):gsub("rad, m", "/EI")
+  s = s:gsub("%f[%a]m o rad%f[%A]", "/EI")
+  s = s:gsub("%f[%a]rad%f[%A]", "/EI")
+  s = s:gsub("([vM]'?) %[m%]", "%1 [/EI]"):gsub("nodos %[m%]", "nodos [/EI]")
+  s = s:gsub("([vθu]) en m%f[%A]", "%1 en /EI")
+  -- EI y EA tambien son multiplos de EI
+  s = s:gsub("kN·m²", "×EI"):gsub("^(EA.*) kN$", "%1 ×EI")
+  local desp = false
+  for i = 1, #DESPL do
+    if s:find(DESPL[i]) then desp = true end
+  end
+  if desp and not s:find("en x =", 1, true) then
+    -- flexibilidades: desplazamiento por unidad de fuerza o momento
+    s = s:gsub("(%d) m/(kN)", "%1 /EI por %2"):gsub("(%d) m( %()", "%1 /EI%2")
+    s = s:gsub("(%d) m = ([^=]*/EI)$", function(d, resto) return d .. " = " .. resto end)
+    s = s:gsub("(%d) m$", "%1 /EI"):gsub("(%d) m([%.,;%)])", "%1 /EI%2")
+  end
+  return s
+end
+
+local function rotular(v)
+  if type(v) == "string" then return rel_txt(v) end
+  if type(v) ~= "table" then return v end
+  local t = {}
+  for k, x in pairs(v) do
+    if k == "m" then t[k] = x else t[k] = rotular(x) end
+  end
+  return t
+end
+
+local NOTA_REL = "EI relativo: cada barra tiene I = su múltiplo de EI (con E = 1). Desplazamientos y "
+  .. "giros valen ×1/EI."
+
+local function relativo(caps)
+  for i = 1, #caps do
+    local f = caps[i].bloques
+    caps[i] = { titulo = caps[i].titulo, bloques = function()
+      local B = rotular(f())
+      -- las tensiones usarian un area ficticia: se quitan
+      for k = #B, 1, -1 do
+        if type(B[k].s) == "string" and B[k].s:find("^σ") then table.remove(B, k) end
+      end
+      if i == 1 then table.insert(B, 1, { t = "p", s = NOTA_REL }) end
+      return B
+    end }
+  end
+end
+
 local function generar(ent)
   local met, motivo = cargar(ent)
   if not met then return cap_aviso("mal", motivo) end
   local si, por, fallo = aplica(met)
   if not si then return cap_aviso(fallo and "mal" or "p", por) end
-  local ok2, d = pcall(met.generar, ED.m, datos(met), unidades(), op_de(id_de(ent)))
+  local mc = ED.calculo(ED.m)
+  local ok2, d = pcall(met.generar, mc, datos(met), unidades(), op_de(id_de(ent)))
   if not ok2 or type(d) ~= "table" or type(d.caps) ~= "table" or #d.caps == 0 then
     return cap_aviso("mal", "No se pudo generar la memoria: " .. tostring(d))
   end
+  if mc.rel then relativo(d.caps) end
   return d
 end
 
@@ -218,6 +281,11 @@ local function vigente()
   M.icap = i
   titulo_abierto = doc.caps[i].titulo
   return true
+end
+
+-- documento vigente (para las pruebas)
+function M.documento()
+  if vigente() then return doc end
 end
 
 function M.capitulo()

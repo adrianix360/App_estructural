@@ -113,7 +113,8 @@ end
 
 local function barra(m, p, i, j, tipo)
   local b = { ni = i, nj = j, tipo = tipo or "portico", E = p.E, A = p.A, I = p.I,
-              rot_i = false, rot_j = false, cargas = {} }
+              rot_i = false, rot_j = false, cargas = {},
+              rel = p.rel, EI = p.EI, sec = p.sec, h = p.h, mat = p.mat }
   m.barras[#m.barras + 1] = b
   return b
 end

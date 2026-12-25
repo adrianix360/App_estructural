@@ -101,6 +101,12 @@ local function nice_down(v)
   return n * 10 ^ e
 end
 
+-- factor y etiqueta de desplazamiento y giro; con EI relativo los valores son ×1/EI
+function R.unid_desp()
+  if R.res and R.res.rel then return 1, "/EI", 1, "/EI" end
+  return U.factor("desp"), U.etiqueta("desp"), U.factor("giro"), U.etiqueta("giro")
+end
+
 -- ----------------------------------------------------------- clasificacion
 local function solver()
   if R.S then return R.S end
@@ -124,8 +130,11 @@ function R.clasif()
     return nil
   end
   local S = solver()
-  if S then
-    local ok, cl = pcall(S.clasificar, m)
+  local mc = ED.calculo(m)
+  if mc.error then
+    cl_txt = "Revise EI relativo"
+  elseif S then
+    local ok, cl = pcall(S.clasificar, mc)
     if ok and type(cl) == "table" then
       cl_val = cl
       if cl.tipo == "isostatica" then cl_txt = "Isostatica"
@@ -204,7 +213,8 @@ local function resolver_interno(S, modelo)
   local c = R.cur
   local cb, cx, cn, cs
   if c then cb, cx, cn, cs = c.e, c.x, c.nodo, c.src end
-  local ok, res, err = pcall(s.resolver, modelo)
+  local mc = ED.calculo(modelo)
+  local ok, res, err = pcall(s.resolver, mc)
   limpiar_caches()
   R.ver = R.ver + 1
   if not ok then
@@ -214,11 +224,12 @@ local function resolver_interno(S, modelo)
   if not res then
     R.res, R.err = nil, traducir(err)
     if type(err) == "table" and err.cod == "MECANISMO" then
-      local okc, cl = pcall(s.clasificar, modelo)
+      local okc, cl = pcall(s.clasificar, mc)
       R.mec = { clasif = okc and cl or nil, inestable = true }
     end
     return false, R.err
   end
+  res.rel = mc.rel
   R.res, R.err = res, nil
   if R.eb > #modelo.barras then R.eb = max(1, #modelo.barras) end
   -- conserva el punto apuntado si sigue existiendo
@@ -382,8 +393,9 @@ function punto_barra(e, x, src)
   if not c then c = {}; R.cur = c end
   c.e, c.nodo, c.x, c.src = e, nil, x, src
   c.N, c.V, c.M, c.th, c.v, c.u, c.ux, c.uy = N, Vv, M, th, v, u, ux, uy
-  local kF, kM, kD = U.factor("fuerza"), U.factor("momento"), U.factor("desp")
-  local uF, uM, uD = U.etiqueta("fuerza"), U.etiqueta("momento"), U.etiqueta("desp")
+  local kF, kM = U.factor("fuerza"), U.factor("momento")
+  local uF, uM = U.etiqueta("fuerza"), U.etiqueta("momento")
+  local kD, uD = R.unid_desp()
   local sN, sV, sM = num(N * kF), num(Vv * kF), num(M * kM)
   local sd = num(d * kD)
   c.l1 = "Barra " .. e .. "  x=" .. num(x, 3) .. " m"
@@ -404,8 +416,9 @@ function punto_nodo(i, src)
   local c = R.cur
   if not c then c = {}; R.cur = c end
   c.e, c.x, c.nodo, c.src = nil, nil, i, src
-  local kF, kM, kD, kG = U.factor("fuerza"), U.factor("momento"), U.factor("desp"), U.factor("giro")
-  local uF, uM, uD, uG = U.etiqueta("fuerza"), U.etiqueta("momento"), U.etiqueta("desp"), U.etiqueta("giro")
+  local kF, kM = U.factor("fuerza"), U.factor("momento")
+  local uF, uM = U.etiqueta("fuerza"), U.etiqueta("momento")
+  local kD, uD, kG, uG = R.unid_desp()
   c.l1 = "Nodo " .. i
   c.l2 = "ux=" .. num(d.ux * kD) .. "  uy=" .. num(d.uy * kD) .. " " .. uD
   c.l3 = d.rz and ("rz=" .. num(d.rz * kG) .. " " .. uG) or "rz: nudo articulado"
@@ -502,7 +515,7 @@ end
 local function cache_diag(campo)
   local c = cache[campo]
   if c then return c end
-  local res, m = R.res, ED.m
+  local res, m = R.res, ED.calculo(ED.m)
   c = { campo = campo, bars = {}, maxabs = 0, inv = 0, cand = {}, ncand = 0, Lmin = 1e30, Lmax = 0,
         trivial = false, solo_cercha = true, ntruss = 0 }
   local nb = #res.barras
@@ -659,7 +672,7 @@ local function cache_def()
 end
 
 local function factor_def()
-  if R.def_real then return 1 end
+  if R.def_real and not (R.res and R.res.rel) then return 1 end
   if R.def_f then return R.def_f end
   return cache_def().f_auto
 end
@@ -898,6 +911,7 @@ local function pintar_diag(gc, campo)
   local k = kpx_de(c) * R.kd[campo]
   if campo == "M" then k = -k end           -- M del lado traccionado
   if c.inv ~= 0 or c.ntruss > 0 then
+    local m_calc = ED.calculo(ED.m)
     for e = 1, nb do
       local rb, b = res.barras[e], c.bars[e]
       local sx0, sy0 = V0.a_pantalla(rb.xi, rb.yi)
@@ -907,7 +921,9 @@ local function pintar_diag(gc, campo)
         -- barra de cercha en la vista N: sin diagrama; barra gruesa (traccion azul, compresion roja)
         PR.setc(gc, b.cero and COL_CERO or (b.val > 0 and COL_TRAC or COL_COMP))
         PR.pen(gc, "thick")
-        PR.ln(gc, sx0, sy0, sx0 + dx * rb.L, sy0 + dy * rb.L)
+        local mb = m_calc.barras[e]
+        if mb and mb.resorte then PR.zigzag(gc, sx0, sy0, sx0 + dx * rb.L, sy0 + dy * rb.L)
+        else PR.ln(gc, sx0, sy0, sx0 + dx * rb.L, sy0 + dy * rb.L) end
         PR.pen(gc, "thin")
       elseif c.inv ~= 0 then
         -- rayado ligero (perpendicular a la barra)
@@ -1156,9 +1172,11 @@ local function preparar_cabecera()
       else hdr2 = "max " .. num(conv(modo, c.maxabs)) .. " " .. unid(modo) end
     elseif modo == "def" then
       local c = cache_def()
-      hdr1 = "Deformada x " .. num(factor_def(), 3) .. (R.def_real and " (real)" or "")
+      if R.res.rel then hdr1 = "Deformada /EI x " .. num(factor_def(), 3)
+      else hdr1 = "Deformada x " .. num(factor_def(), 3) .. (R.def_real and " (real)" or "") end
       if c.dmax > 1e-12 then
-        hdr2 = "δmax=" .. num(c.dmax * U.factor("desp")) .. " " .. U.etiqueta("desp") .. " (B" .. c.dmax_e
+        local kD, uD = R.unid_desp()
+        hdr2 = "δmax=" .. num(c.dmax * kD) .. " " .. uD .. " (B" .. c.dmax_e
           .. ", x=" .. num(c.dmax_x, 3) .. " m)"
       else
         hdr2 = "sin desplazamientos"
@@ -1280,8 +1298,9 @@ local function construir_tabla()
   local function t(s, bold) rows[#rows + 1] = { k = "t", s = s, b = bold } end
   local function fila(xs, cells, head, izq) rows[#rows + 1] = { k = "c", xs = xs, c = cells, h = head, izq = izq or 1 } end
   t("Clasificacion: " .. (cl_txt ~= "" and cl_txt or "-"), true)
-  local kF, kM, kD, kG = U.factor("fuerza"), U.factor("momento"), U.factor("desp"), U.factor("giro")
-  local uF, uM, uD, uG = U.etiqueta("fuerza"), U.etiqueta("momento"), U.etiqueta("desp"), U.etiqueta("giro")
+  local kF, kM = U.factor("fuerza"), U.factor("momento")
+  local uF, uM = U.etiqueta("fuerza"), U.etiqueta("momento")
+  local kD, uD, kG, uG = R.unid_desp()
   local XN = { 6, 96, 170, 250 }
   t("Desplazamientos nodales", true)
   fila(XN, { "Nodo", "ux [" .. uD .. "]", "uy [" .. uD .. "]", "rz [" .. uG .. "]" }, true)
@@ -1381,6 +1400,7 @@ local function construir_ecs()
   add("Barra " .. e .. "  (nodos " .. rb.ni .. "-" .. rb.nj .. ", L=" .. num(rb.L, 4) .. " m)", "h")
   -- x siempre en m; los coeficientes se escalan para que los valores salgan en las unidades del sistema
   local kF, kM, kD = U.factor("fuerza"), U.factor("momento"), U.factor("desp")
+  if res.rel then kD = 1 end
   local ESC = { V = kF, N = kF, M = kM, th = 1, y = kD }
   for k = 1, #eqs do
     local q = eqs[k]
@@ -1467,7 +1487,9 @@ local function pintar_ecs(gc)
   PR.setc(gc, PR.C.etiq)
   PR.txt(gc, "Barra " .. R.eb .. "/" .. #R.res.barras .. "  (< > cambia)", R0.x + R0.w - 4, R0.y + 3, 7, "r")
   local uF, uM, uD = U.etiqueta("fuerza"), U.etiqueta("momento"), U.etiqueta("desp")
-  PR.txt(gc, "x en m desde el nodo i | N,V en " .. uF .. " | M en " .. uM .. " | θ en rad | y en " .. uD,
+  local uG = "rad"
+  if R.res.rel then uD, uG = "/EI", "/EI" end
+  PR.txt(gc, "x en m desde el nodo i | N,V en " .. uF .. " | M en " .. uM .. " | θ en " .. uG .. " | y en " .. uD,
     R0.x + 4, R0.y + 13, 7, "l")
   PR.txt(gc, "Motor: " .. ecs.fuente, R0.x + 4, R0.y + 21, 7, "l")
   PR.setc(gc, PR.C.tb_borde); gc:drawLine(R0.x, R0.y + 29, R0.x + R0.w - 1, R0.y + 29)
@@ -1502,7 +1524,7 @@ function R.pintar(gc, V, m, PR)
     -- zonas reservadas (cabecera y selector): ni etiquetas ni el recuadro de valores las tapan
     LB[1], LB[2], LB[3], LB[4] = rect_cabecera(gc)
     nlb = 4
-    if modo == "def" then
+    if modo == "def" and not R.res.rel then
       geometria_selector(gc)
       local sd = R.sel_def
       LB[5], LB[6], LB[7], LB[8] = sd.x - 1, sd.y - 1, sd.x + sd.w + 1, sd.y + sd.h + 1
@@ -1530,7 +1552,7 @@ function R.pintar(gc, V, m, PR)
     return
   end
   cabecera(gc, COL[modo] or PR.C.texto)
-  if modo == "def" then pintar_selector(gc) end
+  if modo == "def" and R.sel_def.activo then pintar_selector(gc) end
   pintar_cursor(gc)
 end
 
@@ -1555,7 +1577,8 @@ function R.estado()
   elseif modo == "N" or modo == "V" or modo == "M" then
     t = modo .. " [" .. unid(modo) .. "] esc x" .. num(kd, 3) .. " (+/-) | apunta o usa flechas"
   elseif modo == "def" then
-    t = "Deformada " .. (R.def_real and "real" or ("ampliada x" .. num(factor_def(), 3))) .. " | 0 alterna, +/- factor"
+    if R.res.rel then t = "Deformada /EI x" .. num(factor_def(), 3) .. " | +/- factor"
+    else t = "Deformada " .. (R.def_real and "real" or ("ampliada x" .. num(factor_def(), 3))) .. " | 0 alterna, +/- factor" end
   elseif modo == "tabla" then
     t = "Tabla | flechas desplazan (izq/der: pagina)"
   else
@@ -1613,12 +1636,12 @@ function R.tecla(c)
     elseif modo == "def" and R.res then
       R.def_real = false
       local f = factor_def()
-      R.def_f = mas and min(nice_up(f), 1e6) or max(nice_down(f), 1)
+      R.def_f = mas and min(nice_up(f), 1e6) or max(nice_down(f), R.res.rel and 1e-9 or 1)
       return true
     end
     return false
   end
-  if k == "0" and modo == "def" then
+  if k == "0" and modo == "def" and not (R.res and R.res.rel) then
     R.toggle_def()
     return true
   end

@@ -12,6 +12,7 @@ local U = require("ui.unidades")
 local Mem = require("ui.memoria")
 local CAS = require("ui.cas")
 local PL = require("ui.plantillas")
+local CAT = require("ui.catalogo")
 
 local H = {}
 
@@ -569,6 +570,10 @@ function H.resolver(destino)
   elseif destino == "mem" and Res.mec then
     if V.conviene_encuadrar(m) then V.encuadrar(m); Res.camara_cambio() end
     Res.entrar_mem()
+  elseif ED.calculo(m).error then
+    -- el mensaje no cabe en la barra de estado
+    aviso("Revise EI relativo", true)
+    D.aviso(msg, "No se puede resolver")
   else
     aviso(msg or "No se pudo resolver", true)
   end
@@ -649,46 +654,107 @@ local function dialogo_nodo(i)
   })
 end
 
+local TIPOS = { "portico", "cercha", "rigida", "resorte" }
+local TIPOS_TXT = { "Portico", "Cercha", "Rígida", "Resorte" }
+local function indice_tipo(t)
+  for i = 1, #TIPOS do if TIPOS[i] == t then return i end end
+  return 1
+end
+
+local function opciones_seccion(sec)
+  return { sec or "(a mano)", "Catálogo..." }
+end
+
+local function cambiado(a, b) return abs(a - b) > 1e-5 * max(abs(a), abs(b)) end
+
+-- catalogo para una barra: aplica en un paso de deshacer (quita el EI relativo)
+local function catalogo_barra(e)
+  local b = ED.m.barras[e]
+  CAT.abrir(b, function(p)
+    ED.hacer(function(m)
+      if not m.barras[e] then return nil, "La barra ya no existe" end
+      ED.aplicar_props(m.barras[e], p)
+      return true
+    end)
+    aviso("Barra " .. e .. ": " .. p.sec)
+  end)
+end
+
 local function dialogo_barra(e)
   local m = ED.m
   local b = m.barras[e]
   if not b then return end
   local nc = #b.cargas
+  local rel0 = b.rel and b.EI or 0
   form({
     titulo = "Barra " .. e .. " (nodos " .. b.ni .. "-" .. b.nj .. ", L=" .. fmt(ED.longitud(m, e)) .. " m)",
     campos = {
       { id = "E", etq = ef("E", "E"), valor = vi("E", b.E) },
       { id = "A", etq = ef("A", "A"), valor = vi("A", b.A) },
       { id = "I", etq = ef("I", "I"), valor = vi("I", b.I) },
-      { id = "tipo", etq = "Tipo", tipo = "opcion", opciones = { "Portico", "Cercha" }, valor = (b.tipo == "cercha") and 2 or 1 },
+      { id = "tipo", etq = "Tipo", tipo = "opcion", opciones = TIPOS_TXT, valor = indice_tipo(b.tipo) },
       { id = "ri", etq = "Rotula en nodo i", tipo = "opcion", opciones = { "No", "Si" }, valor = b.rot_i and 2 or 1 },
       { id = "rj", etq = "Rotula en nodo j", tipo = "opcion", opciones = { "No", "Si" }, valor = b.rot_j and 2 or 1 },
       { id = "cg", etq = "Cargas (" .. nc .. ")", tipo = "opcion",
         opciones = { "Conservar", "Borrar todas", "Editar una a una" }, valor = 1 },
+      { id = "EI", etq = "EI relativo (0=no)", valor = rel0, min = 0 },
+      { id = "k", etq = ef("k resorte", "rig"), valor = vi("rig", b.k or 0), min = 0 },
+      { id = "sec", etq = "Sección", tipo = "opcion", opciones = opciones_seccion(b.sec), valor = 1 },
     },
     aceptar = function(v)
+      local tipo = TIPOS[v.tipo]
       if v.E <= 0 then return "E debe ser mayor que 0" end
       if v.A <= 0 then return "A debe ser mayor que 0" end
       if v.I <= 0 then return "I debe ser mayor que 0" end
+      if tipo == "resorte" then
+        if v.k <= 0 then return "Escriba la rigidez k del resorte" end
+        if nc > 0 and v.cg ~= 2 then return "Resorte: sin cargas de barra (Borrar todas)" end
+      end
+      if tipo == "cercha" and v.EI > 0 and cambiado(v.EI, rel0) then
+        return "EI relativo es solo para barras de marco"
+      end
       local ok, msg = ED.hacer(function(mm)
         local bb = mm.barras[e]
         if not bb then return nil, "La barra ya no existe" end
-        bb.E, bb.A, bb.I = ai("E", v.E), ai("A", v.A), ai("I", v.I)
-        bb.tipo = (v.tipo == 2) and "cercha" or "portico"
+        local E, A, I = ai("E", v.E), ai("A", v.A), ai("I", v.I)
+        -- si se cambian a mano, la seccion del catalogo deja de describir la barra
+        if cambiado(A, bb.A) or cambiado(I, bb.I) then bb.sec, bb.h, bb.mat = nil, nil, nil end
+        if cambiado(E, bb.E) then bb.mat = nil end
+        bb.E, bb.A, bb.I = E, A, I
+        local era_cercha = bb.tipo == "cercha"
+        bb.tipo = tipo
         bb.rot_i, bb.rot_j = (v.ri == 2), (v.rj == 2)
+        -- una barra de cercha que pasa a rigida sigue articulada en sus extremos
+        if tipo == "rigida" and era_cercha then bb.rot_i, bb.rot_j = true, true end
+        if tipo == "resorte" then bb.rot_i, bb.rot_j = false, false end
+        if v.k > 0 then bb.k = ai("rig", v.k) end
+        if v.EI > 0 then bb.EI, bb.rel = v.EI, true else bb.EI, bb.rel = nil, nil end
         if v.cg == 2 then bb.cargas = {} end
         return true
       end)
       if not ok then return msg end
       aviso("Barra " .. e .. " actualizada")
-      if v.cg == 3 then H.menu_carga_barra(e, nil) end
+      if v.sec == 2 then catalogo_barra(e)
+      elseif v.cg == 3 then H.menu_carga_barra(e, nil) end
       return nil
     end,
   })
 end
 
+local function aplicar_a_todas(p, tipo)
+  ED.hacer(function(m)
+    for e = 1, #m.barras do
+      local b = m.barras[e]
+      ED.aplicar_props(b, p)
+      if tipo and not ED.especial(b) then b.tipo = tipo end
+    end
+    return true
+  end)
+end
+
 function H.props_globales()
   local p = ED.props
+  local rel0 = p.rel and p.EI or 0
   form({
     titulo = "Propiedades globales (barras nuevas)",
     campos = {
@@ -697,20 +763,26 @@ function H.props_globales()
       { id = "I", etq = ef("I", "I"), valor = vi("I", p.I) },
       { id = "tipo", etq = "Tipo de barra nueva", tipo = "opcion", opciones = { "Portico", "Cercha" }, valor = (p.tipo == "cercha") and 2 or 1 },
       { id = "todas", etq = "Aplicar a", tipo = "opcion", opciones = { "Solo barras nuevas", "Todas las barras" }, valor = 1 },
+      { id = "EI", etq = "EI relativo (0=no)", valor = rel0, min = 0 },
+      { id = "sec", etq = "Sección", tipo = "opcion", opciones = opciones_seccion(p.sec), valor = 1 },
     },
     aceptar = function(v)
       if v.E <= 0 or v.A <= 0 or v.I <= 0 then return "E, A e I deben ser mayores que 0" end
-      p.E, p.A, p.I = ai("E", v.E), ai("A", v.A), ai("I", v.I)
+      local E, A, I = ai("E", v.E), ai("A", v.A), ai("I", v.I)
+      if cambiado(A, p.A) or cambiado(I, p.I) then p.sec, p.h, p.mat = nil, nil, nil end
+      if cambiado(E, p.E) then p.mat = nil end
+      p.E, p.A, p.I = E, A, I
       p.tipo = (v.tipo == 2) and "cercha" or "portico"
-      if v.todas == 2 and #ED.m.barras > 0 then
-        ED.hacer(function(m)
-          for e = 1, #m.barras do
-            local b = m.barras[e]
-            b.E, b.A, b.I = p.E, p.A, p.I
-            b.tipo = p.tipo
-          end
-          return true
+      if v.EI > 0 then p.EI, p.rel = v.EI, true else p.EI, p.rel = nil, nil end
+      local todas = v.todas == 2 and #ED.m.barras > 0
+      if v.sec == 2 then
+        CAT.abrir(p, function(q)
+          p.E, p.A, p.I, p.sec, p.h, p.mat, p.rel, p.EI = q.E, q.A, q.I, q.sec, q.h, q.mat, nil, nil
+          if todas then aplicar_a_todas(p, p.tipo) end
+          aviso((todas and "Todas las barras: " or "Barras nuevas: ") .. q.sec)
         end)
+      elseif todas then
+        aplicar_a_todas(p, p.tipo)
         aviso("Propiedades aplicadas a todas las barras")
       else
         aviso("Propiedades globales actualizadas")
@@ -981,7 +1053,7 @@ local function dialogo_carga_barra(e, tipo, o)
         { id = "du", etq = ef("du uniforme", "temp"), valor = c0 and vi("temp", c0.du) or 20 },
         { id = "dg", etq = ef("dg inf-sup", "temp"), valor = c0 and vi("temp", c0.dg) or 0 },
         { id = "al", etq = ef("alfa", "alfa"), valor = vi("alfa", c0 and c0.alfa or 1.2e-5) },
-        { id = "h", etq = ef("h canto", "canto"), valor = vi("canto", c0 and c0.h or 0.3) },
+        { id = "h", etq = ef("h canto", "canto"), valor = vi("canto", c0 and c0.h or b.h or 0.3) },
       },
       aceptar = function(v)
         if v.al <= 0 then return "alfa debe ser mayor que 0" end
@@ -1057,6 +1129,7 @@ function H.menu_carga_barra(e, a_clic)
   local b = ED.m.barras[e]
   if not b then return end
   H.sel = { t = "barra", i = e }
+  if b.tipo == "resorte" then aviso(ED.MSG_RESORTE, true); return end
   local nc = #b.cargas
   if nc == 0 then menu_tipos(e, a_clic); return end
   local items = { "+ Agregar carga..." }
