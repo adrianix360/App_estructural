@@ -747,6 +747,14 @@ local function cap_comprob(C)
   return B
 end
 
+-- Lo usa metodos/castigliano.lua (docs/memoria.md §12)
+R.base = {
+  num = num, par = par, limpio = limpio, H = H, Pf = Pf, Ec = Ec, Tab = Tab, Mat = Mat, add = add,
+  calcular = calcular, integral = integral, unX = unX, etqX = etqX, tabla_reac = tabla_reac,
+  cap_grado = cap_grado, cap_compat = cap_compat, cap_superp = cap_superp, cap_comprob = cap_comprob,
+  MAX_G = MAX_G, DET_G = DET_G, TOL = TOL, RUIDO = RUIDO,
+}
+
 ---------------------------------------------------------------------- API
 function R.aplica(modelo, res)
   if not res then return false, "Primero hay que poder resolver la estructura." end

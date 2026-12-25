@@ -118,3 +118,71 @@ Hipótesis clásica: las barras no cambian de longitud, por eso difiere un poco 
   coeficientes numéricos); Equilibrio (un bloque por ecuación, con los términos que se suman); Solución; Momentos y cortantes de extremo;
   Comprobación (equilibrio de nudos, residuo y comparación con rigidez).
 - La prueba fuerte: con las áreas multiplicadas por 1e5, rigidez debe dar lo mismo.
+
+## 8. Base común de los métodos de nudos (`metodos/nudos.lua`, `PD.base`)
+
+Cross, Kani y Takabeya resuelven las mismas ecuaciones de §7 (barras inextensibles) por iteración. Lo común ya está hecho y no se repite:
+
+- `PD.base.reducir`: quita los voladizos y pasa sus cargas al nodo de arranque, como se hace a mano.
+- `N.preparar(modelo, u)` devuelve `P`: ver los comentarios del archivo. Los **extremos simples** (nudo libre con una sola barra) no se
+  iteran: su barra usa 3EI/L y su empotramiento modificado, y ese extremo queda con el momento aplicado (0 casi siempre).
+- `N.cortante(P, d, M, D, con_cargas)`: ecuación de cortante del desplazamiento Δd; vale 0 en equilibrio.
+- `N.finales(P, M)`: contexto con los momentos dados en el modelo completo; se pasa a `PD.base.cap_extremos`. `N.diferencia(P, F)`: contra la solución exacta.
+- `N.aplica`, `N.opcion_precision(op)` y `N.precision(op)` (índice en `N.PRECISION`, tolerancia relativa al mayor momento; automática 0.01 %).
+- Números de nodo y barra visibles: siempre `P.R.nodo[i]`, `P.R.barra[e]` y `PD.base.nom_m(P.R, i, j)`, nunca los del modelo reducido.
+- Signo: momentos de extremo antihorarios positivos sobre la barra, igual que §7.
+- **Tablas de iteración**: como mucho 6 columnas; si hay más extremos se parten por grupos. Con más de 12 ciclos se muestran los 9 primeros
+  y los 2 últimos, y un renglón que lo dice. Tope de 200 ciclos; si no converge, bloque `mal`.
+- **Capítulo Comprobación** común: ΣM en cada nudo y cortante de cada Δ dentro de 20 × la tolerancia (`ok`/`mal`), diferencia contra
+  pendiente-deflexión en % del mayor momento (`ok` si ≤ 20 × la tolerancia) y, como párrafo, la diferencia contra `res` (rigidez incluye deformación axial).
+- Los tres métodos empiezan por Datos (`PD.base.cap_datos(P.C)`), y si hubo reducción, un capítulo **Voladizos** (barra, momento y fuerza que pasa al nudo).
+  Luego **Empotramiento** (`PD.base.cap_fem(P.R)`) y terminan en **Momentos y cortantes** (`cap_extremos`) y **Comprobación**.
+  Esos capítulos comunes viven en `nudos.lua`, no copiados en cada método. Título y bloques perezosos, como en §1. Sin `doc.sistema`, salvo el que se indique.
+
+## 9. Hardy Cross (`metodos/cross.lua`)
+
+- **Rigideces y factores**: K = 4EI/L (3EI/L con el otro extremo articulado o simple), factor de distribución FD = K/ΣK del nudo (kr entra en ΣK),
+  factor de transporte = c/a (1/2 o 0).
+- **Caso 0, sin desplazamiento** (Δ = 0): parte de `el.C`, distribuye el desequilibrio −(ΣM − M aplicado) y transporta. Todos los nudos a la vez
+  en cada ciclo (Jacobi, como en la tabla clásica): fila FEM, y por ciclo una fila Distribución y otra Transporte; al final Suma. La última operación es distribuir.
+- **Caso k, desplazamiento Δk** (solo si m > 0): momentos iniciales `el.s·Δ̄` con un Δ̄ elegido para que el mayor sea 100 en la unidad visible, y se distribuye igual.
+- **Superposición**: M = M0 + Σ xk·Mk, con las ecuaciones de cortante `N.cortante` = 0 (el resorte lateral aporta con Δ = xk·Δ̄). `doc.sistema` da ese sistema si m > 0.
+- **Capítulos**: comunes; Factores de distribución; Distribución sin desplazamiento; un capítulo por Δk; Corrección por desplazamiento; comunes.
+
+## 10. Kani y Takabeya (`metodos/kani.lua`, `metodos/takabeya.lua`)
+
+Las dos usan Gauss-Seidel: cada valor nuevo se usa de inmediato. Con m > 1 los Δ se resuelven juntos en cada ciclo, dados los giros.
+
+- **Kani**. Contribución de giro M'ij = (a/2)·θi; de desplazamiento M''ij = s·Δ. Mij = C + 2M'ij + (2c/a_far)·M'ji + M''ij (el factor es 1 en una barra
+  normal y 0 con el otro extremo articulado). Factor de giro μij = −½·a/ΣK, con Σμ = −½ si no hay resorte de giro.
+  M'ij = μij·[ΣC − M aplicado + Σ(transporte de M'ji + M''ij)]. Para el piso, con una sola Δ, M''ij = νij·[cortante del piso con M''=0], νij = −s_ij/(coeficiente de Δ).
+  Tabla de ciclos: M'ij por extremo y M''ij por barra. Resultado: Mij con la sustitución numérica.
+- **Takabeya**. K0 = una rigidez de referencia (I/L menor), k = (EI/L)/(EI/L)0. Incógnitas φi = 2EK0·θi (una por nudo, en momento) y, por Δ, ψ̄ en momento.
+  Barra normal: Mij = k(2φi + φj + ψ̄ij) + C, con ψ̄ij = −6EK0·ψij; con el otro extremo articulado: Mij = k(1.5φi + ½ψ̄ij) + C.
+  φi = φi⁰ − Σ γij(φj + ψ̄ij), φi⁰ = −(ΣC − M aplicado)/ρi, ρi = 2Σk (coeficiente real si hay barras articuladas o resorte), γij = k/ρi.
+  Tabla de ciclos: φ por nudo y Δ (como ψ̄ de una barra representativa o Δ en m). Al final se dan también θi en rad y Δ en m.
+- **Capítulos**: comunes; Factores; Iteración; Momentos (sustitución por barra); comunes.
+
+## 11. Tres momentos (`metodos/tresmom.lua`, id `tresmom`)
+
+- **Aplica** a una viga continua: todas las barras de marco en línea horizontal formando una cadena, sin resortes, al menos un momento de apoyo desconocido.
+  Se admiten barras dibujadas al revés, nodos intermedios sin apoyo (se unen en un vano si EI es igual; sus cargas pasan a cargas del vano),
+  voladizos en los extremos (momento conocido), empotramientos (vano ficticio de longitud 0), asentamientos `dy` y `drz`, rótulas en los apoyos (M = 0),
+  gradiente térmico Δg y momentos nodales en apoyos. Rótula fuera de un apoyo: no aplica. Las cargas axiales y Δu no producen M: se avisa.
+- M positivo tracciona abajo. Un momento nodal antihorario m hace M(derecha) = M(izquierda) − m; la incógnita es la de la izquierda.
+- Ecuación en el apoyo i (φ1 = A1·a1/(L1·EI1), φ2 = A2·b2/(L2·EI2), áreas del diagrama M0 de viga simple; Δg suma ∫κ·x/L dx):
+  M(i−1)·L1/EI1 + 2Mi(L1/EI1 + L2/EI2) + M(i+1)·L2/EI2 = −6φ1 − 6φ2 + 6[(v(i+1) − v(i))/L2 − (v(i) − v(i−1))/L1].
+  Si todos los EI son iguales se muestra multiplicada por EI (forma clásica 6Aa/L). Empotramiento con giro drz: se reemplaza el lado que falta por ese giro.
+- **Capítulos**: Datos (el de rigidez); Vanos y apoyos; Diagrama M0 de cada vano (A, centroide a y b, con la fórmula wL³/24 si es carga uniforme, etc.);
+  Ecuaciones (una por apoyo, con sustitución); Solución; Cortantes y reacciones (V = V0 + ΔM/L, reacción por vano y total); Momento M(x) por vano; Comprobación contra rigidez (exacta).
+- `doc.sistema`: las ecuaciones con sus momentos (clase 2).
+
+## 12. Castigliano, segundo teorema (`metodos/castigliano.lua`)
+
+Trabajo mínimo: ∂U/∂Xk = Δk, con las mismas redundantes que §6. Usa `require("metodos.fuerzas").base` (`calcular`, `cap_grado`, ...); `aplica` y `opciones`, los de fuerzas.
+
+- U = Σ∫M²/2EI dx + Σ∫N²/2EA dx + ΣR²/2k (− ΣR·Δapoyo, más los términos térmicos). Con "Solo M" se omite N en los marcos.
+- **Capítulos**: Datos; Grado y redundantes (`cap_grado`); Energía y condición (la expresión de U y ∂U/∂Xk = 0); **Esfuerzos por barra** (uno por barra:
+  M(x) = M0 + X1·m1 + ... como expresión en x y X por tramo, ∂M/∂Xk, y N igual); **Derivadas** ∂U/∂Xk (un bloque por k: por barra, ∫M·(∂M/∂Xk)/EI dx = coef·X + const, y la suma);
+  Sistema y solución; Fuerzas y reacciones (`cap_superp`); Energía total U (por barra, M y N) ; Comprobación (`cap_comprob`, más ∂U/∂Xk ≈ 0 numérico recalculando U en X ± h).
+- `doc.sistema` igual al de fuerzas.

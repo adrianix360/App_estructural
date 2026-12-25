@@ -260,7 +260,8 @@ local function nombre_tras(g)
 end
 
 local function nom_m(C, i, j)
-  if C.sis.nn > 9 then return "M" .. i .. "-" .. j end
+  i, j = C.nodo[i], C.nodo[j]
+  if C.nmax > 9 then return "M" .. i .. "-" .. j end
   return "M" .. i .. j
 end
 
@@ -269,7 +270,7 @@ local function ensamblar(C)
   local modelo, K, sis = C.modelo, C.K, C.sis
   local n, nth, m = K.n, K.nth, K.m
   local et = {}
-  for k = 1, nth do et[k] = "θ" .. K.th[k] end
+  for k = 1, nth do et[k] = "θ" .. C.nodo[K.th[k]] end
   for k = 1, m do et[nth + k] = "Δ" .. k end
   C.et = et
 
@@ -408,14 +409,16 @@ local function ensamblar(C)
 end
 
 -- Momentos de extremo, reacciones de momento y, donde el equilibrio nodal lo permite, N y R.
+-- C.mom[e] = {Mij, Mji}, si existe, sustituye a los momentos exactos (metodos iterativos).
 local function fuerzas(C)
   local modelo, sis, K, q = C.modelo, C.sis, C.K, C.q
   local eq = assert(S.equilibrio(modelo))
   local esc = 1e-6
   for e = 1, sis.nb do
     local el = C.el[e]
-    el.mij = el.g.ri and 0 or valor(el.Mi, q)
-    el.mji = el.g.rj and 0 or valor(el.Mj, q)
+    local mo = C.mom and C.mom[e]
+    el.mij = mo and mo[1] or (el.g.ri and 0 or valor(el.Mi, q))
+    el.mji = mo and mo[2] or (el.g.rj and 0 or valor(el.Mj, q))
     esc = max(esc, abs(el.mij), abs(el.mji))
     for a = 1, 6 do esc = max(esc, abs(el.f0[a]), abs(el.fs[a])) end
   end
@@ -555,12 +558,18 @@ local function fuerzas(C)
   C.esc = esc
 end
 
-local function contexto(modelo, res, u)
+-- info (facultativo): el de reducir, para rotular nodos y barras con sus numeros originales
+local function contexto(modelo, res, u, info)
   local C
   return function()
     if C then return C end
     local K = assert(cinematica(modelo))
-    local c = { modelo = modelo, res = res, u = u, K = K, sis = K.sis }
+    local c = { modelo = modelo, res = res, u = u, K = K, sis = K.sis, nodo = {}, barra = {}, nmax = 0 }
+    for i = 1, #modelo.nodos do
+      c.nodo[i] = info and info.nodo[i] or i
+      c.nmax = max(c.nmax, c.nodo[i])
+    end
+    for e = 1, #modelo.barras do c.barra[e] = info and info.mapa[e] or e end
     ensamblar(c)
     fuerzas(c)
     C = c
@@ -712,9 +721,7 @@ local function formula_fem(C, B, e)
   local cargas = b.cargas
   if not cargas or #cargas ~= 1 or (g.ri and g.rj) then return false end
   local q, L = cargas[1], g.L
-  local i, j = b.ni, b.nj
-  local sij = (C.sis.nn > 9) and (i .. "-" .. j) or (i .. j)
-  local sji = (C.sis.nn > 9) and (j .. "-" .. i) or (j .. i)
+  local sij, sji = nom_m(C, b.ni, b.nj):sub(2), nom_m(C, b.nj, b.ni):sub(2)
   local hinge = g.ri or g.rj
   local function sg(v) return v < 0 and "−" or "+" end
   local F = u.F
@@ -766,17 +773,18 @@ local function cap_fem(C)
   local filas = {}
   for e, b in ipairs(modelo.barras) do
     local el = C.el[e]
+    local ij = C.nodo[b.ni] .. "-" .. C.nodo[b.nj]
     local g = el.g
     local hay = b.cargas and #b.cargas > 0
     if hay and not (g.ri and g.rj) then
-      H(B, "Barra " .. e .. " (" .. b.ni .. "-" .. b.nj .. ")")
+      H(B, "Barra " .. C.barra[e] .. " (" .. ij .. ")")
       if not formula_fem(C, B, e) then
         Pf(B, "Se obtiene sumando (integrando) el efecto de sus cargas sobre la barra empotrada.")
-        if not g.ri then Ec(B, "FEM en " .. b.ni .. " = " .. num(limpio(el.fc[3], C.esc) * u.F)) end
-        if not g.rj then Ec(B, "FEM en " .. b.nj .. " = " .. num(limpio(el.fc[6], C.esc) * u.F)) end
+        if not g.ri then Ec(B, "FEM en " .. C.nodo[b.ni] .. " = " .. num(limpio(el.fc[3], C.esc) * u.F)) end
+        if not g.rj then Ec(B, "FEM en " .. C.nodo[b.nj] .. " = " .. num(limpio(el.fc[6], C.esc) * u.F)) end
       end
     end
-    filas[e] = { tostring(e), b.ni .. "-" .. b.nj,
+    filas[e] = { tostring(C.barra[e]), ij,
       g.ri and "rótula" or num(limpio(el.fc[3], C.esc) * u.F),
       g.rj and "rótula" or num(limpio(el.fc[6], C.esc) * u.F) }
   end
@@ -1024,6 +1032,116 @@ local function cap_comprobacion(C)
   end
   return B
 end
+
+---------------------------------------------------------------------- base comun
+-- Lo usan los metodos de nudos (Cross, Kani, Takabeya). Contrato: docs/memoria.md §8.
+
+-- Copia de C con los momentos de extremo mom[e] = {Mij, Mji}; recalcula V, N y reacciones.
+local function con_momentos(C, mom)
+  local D = {}
+  for k, v in pairs(C) do D[k] = v end
+  D.mom, D.el = mom, {}
+  for e, el in ipairs(C.el) do
+    local c = {}
+    for k, v in pairs(el) do c[k] = v end
+    D.el[e] = c
+  end
+  fuerzas(D)
+  return D
+end
+
+-- Quita los voladizos (nodo sin apoyo con una sola barra, unida con rigidez al otro nodo) y pasa sus
+-- cargas al nodo de arranque. Devuelve modelo reducido, info:
+--   info.quitadas = { {e, raiz, punta, fx, fy, mz, Mraiz, Mpunta}, ... } en el orden en que se quitaron
+--   info.mapa[e2] = barra original, info.nodo[i2] = nodo original, info.fuera[i] = nodo quitado
+-- Sin voladizos devuelve el mismo modelo e info.quitadas vacia. contexto(red, nil, u, info) rotula con los
+-- numeros originales.
+local function reducir(modelo)
+  local nb = #modelo.barras
+  local viva, grado, info = {}, {}, { quitadas = {}, mapa = {}, nodo = {}, fuera = {} }
+  for e, b in ipairs(modelo.barras) do
+    viva[e] = true
+    grado[b.ni] = (grado[b.ni] or 0) + 1
+    grado[b.nj] = (grado[b.nj] or 0) + 1
+  end
+  local carga = {}
+  for i, n in ipairs(modelo.nodos) do
+    local c = n.carga or {}
+    carga[i] = { c.fx or 0, c.fy or 0, c.mz or 0 }
+  end
+  local quedan, cambio = nb, true
+  while cambio and quedan > 1 do
+    cambio = false
+    for e, b in ipairs(modelo.barras) do
+      if viva[e] and quedan > 1 and b.tipo ~= "cercha" and not b.rot_i and not b.rot_j then
+        local raiz, punta
+        if grado[b.nj] == 1 and not modelo.nodos[b.nj].apoyo then raiz, punta = b.ni, b.nj
+        elseif grado[b.ni] == 1 and not modelo.nodos[b.ni].apoyo then raiz, punta = b.nj, b.ni end
+        if raiz and grado[raiz] > 1 then
+          local a, z = modelo.nodos[raiz], modelo.nodos[punta]
+          local dx, dy = z.x - a.x, z.y - a.y
+          local L = math.sqrt(dx * dx + dy * dy)
+          local ni, nj = modelo.nodos[b.ni], modelo.nodos[b.nj]
+          local c, s = (nj.x - ni.x) / L, (nj.y - ni.y) / L
+          local Em, Am, Im = Elem.props(b, L)
+          -- cargas de barra como viga simple (la temperatura no carga un voladizo)
+          local sin_t = {}
+          for _, q in ipairs(b.cargas or {}) do if q.t ~= "T" then sin_t[#sin_t + 1] = q end end
+          local _, fs = Elem.condensar(Elem.rigidez(Em, Am, Im, L),
+            Elem.empotramiento({ E = b.E, A = b.A, I = b.I, cargas = sin_t }, L, c, s), true, true)
+          local fg = Elem.a_global(fs, c, s)
+          local op, oz = 0, 3                       -- desplazamiento en fg de raiz y punta
+          if raiz == b.nj then op, oz = 3, 0 end
+          local P = carga[punta]
+          -- fuerza que la barra recibe en la punta y que la raiz debe equilibrar
+          local fx = P[1] - fg[oz + 1]
+          local fy = P[2] - fg[oz + 2]
+          local mr = P[3] + dx * fy - dy * fx       -- momento trasladado a la raiz
+          local R0 = carga[raiz]
+          R0[1], R0[2], R0[3] = R0[1] + fx - fg[op + 1], R0[2] + fy - fg[op + 2], R0[3] + mr
+          info.quitadas[#info.quitadas + 1] = { e = e, raiz = raiz, punta = punta,
+            fx = fx - fg[op + 1], fy = fy - fg[op + 2], mz = mr, Mraiz = -mr, Mpunta = P[3] }
+          viva[e], info.fuera[punta] = false, true
+          grado[raiz], grado[punta] = grado[raiz] - 1, 0
+          quedan, cambio = quedan - 1, true
+        end
+      end
+    end
+  end
+  if #info.quitadas == 0 then
+    for e = 1, nb do info.mapa[e] = e end
+    for i = 1, #modelo.nodos do info.nodo[i] = i end
+    return modelo, info
+  end
+  -- renumerar; info.nodo[i2] e info.mapa[e2] dan los numeros originales
+  local m, nuevo = { nodos = {}, barras = {} }, {}
+  for i, n in ipairs(modelo.nodos) do
+    if not info.fuera[i] then
+      local c = carga[i]
+      local k = #m.nodos + 1
+      m.nodos[k] = { x = n.x, y = n.y, apoyo = n.apoyo, carga = { fx = c[1], fy = c[2], mz = c[3] } }
+      info.nodo[k], nuevo[i] = i, k
+    end
+  end
+  for e, b in ipairs(modelo.barras) do
+    if viva[e] then
+      local c = {}
+      for k, v in pairs(b) do c[k] = v end
+      c.ni, c.nj = nuevo[b.ni], nuevo[b.nj]
+      m.barras[#m.barras + 1] = c
+      info.mapa[#m.barras] = e
+    end
+  end
+  return m, info
+end
+
+R.base = {
+  num = num, par = par, limpio = limpio, texto = texto, lin = lin, valor = valor,
+  H = H, Pf = Pf, Ec = Ec, Tab = Tab, Mat = Mat, add = add, nom_m = nom_m,
+  cinematica = cinematica, contexto = contexto, con_momentos = con_momentos, reducir = reducir,
+  cap_datos = cap_datos, cap_incognitas = cap_incognitas, cap_fem = cap_fem, cap_extremos = cap_extremos,
+  MAX_INC = MAX_INC, TOL = TOL, RUIDO = RUIDO,
+}
 
 ---------------------------------------------------------------------- API
 function R.aplica(modelo, res)
