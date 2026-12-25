@@ -1474,7 +1474,7 @@ local AYUDA = {
   "  pendiente-deflexión, Hardy Cross,",
   "  Kani, Takabeya, tres momentos,",
   "  Castigliano, doble integración",
-  "  o Macaulay.",
+  "  Macaulay o área-momento.",
   "  Opciones (o): p. ej. las redundantes;",
   "  marque y elija Listo, o Automático.",
   "  CAS (x): resuelve con la calculadora el",
