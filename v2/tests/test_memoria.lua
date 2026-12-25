@@ -940,6 +940,48 @@ do
   key("1"); H.nuevo()
 end
 
+-- ------------------------------------------------------ cierre de holgura
+print("-- cierre de holgura: capitulos, opcion h y fotos")
+do
+  M.METODOS = todos
+  key("1"); M.reiniciar(); U.set("kN-m"); R.unidades_cambiaron(); mock.set_cas("off"); H.nuevo()
+  ED.hacer(function(m)
+    for _, x in ipairs({ 0, 4, 8 }) do ED.agregar_nodo(m, x, 0) end
+    for i = 1, 2 do ED.agregar_barra(m, i, i + 1, ED.PROPS_DEFECTO) end
+    ED.set_apoyo_tipo(m, 1, "articulado")
+    ED.set_apoyo_tipo(m, 3, "rodilloX")
+    ED.agregar_carga_barra(m, 1, { t = "w", a = 0, b = 4, w1 = -10, w2 = -10, dir = "GY" })
+    ED.agregar_carga_barra(m, 2, { t = "w", a = 0, b = 4, w1 = -10, w2 = -10, dir = "GY" })
+    return true
+  end)
+  key("3"); eq(R.modo, "mem", "en Memoria"); eq(D.activo(), nil, "sin dialogos")
+  check(M.fijar_metodo("holgura"), "Cierre de holgura disponible")
+  mock.paint()
+  local _, n = M.capitulo()
+  eq(n, 7, "capitulos de holgura")
+  for k = 1, n or 0 do
+    M.ir_cap(k); recorrer("holgura cap " .. k)
+    check(not mock.has_text("Error al componer"), "holgura cap " .. k)
+    png(string.format("mem_39_holgura_cap%02d", k))
+  end
+  -- h numerica en mm; se guarda en m y no cambia al cambiar de unidades
+  local function datos_txt() M.ir_cap(1); mock.paint(); return pantalla() end
+  key("o"); check(shown("Holgura h"), "lista de opciones"); key("3")
+  check(shown("Escribir (vale"), "menu de h")
+  key("1"); check(D.activo() ~= nil and shown("Valor [mm]"), "campo en mm")
+  for _, c in ipairs({ "2", "*", "3" }) do key(c) end
+  key("enter"); check(D.activo() == nil, "acepta operaciones")
+  check(datos_txt():find("h = 6 mm", 1, true), "h = 6 mm: " .. datos_txt())
+  U.set("N-m"); R.unidades_cambiaron()
+  check(datos_txt():find("h = 0.006 m", 1, true), "h igual en N-m: " .. datos_txt())
+  U.set("kN-m"); R.unidades_cambiaron()
+  key("o"); key("3"); key("1"); key("9"); key("9"); key("9"); key("enter")
+  mock.paint(); eq(select(2, M.capitulo()), 3, "no cierra: 3 capitulos")
+  M.ir_cap(3); recorrer("holgura no cierra")
+  check(not mock.has_text("Error al componer"), "no cierra")
+  key("1"); H.nuevo()
+end
+
 check(math.evalStr == nil, "mock limpio")
 print(string.format("== test_memoria: %d comprobaciones, %d fallo(s)", checks, fails))
 print("PNG en build/png/: " .. pngs)

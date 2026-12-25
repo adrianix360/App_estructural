@@ -32,6 +32,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 21: portal (aproximado)**, con reparto 1:2:1 o por ancho tributario
 - [x] **Método 22: voladizo (aproximado)**, con áreas reales o iguales
 - [x] **Método 23: líneas de influencia**, con gráfica, máximos y áreas
+- [x] **Método 24: cierre de holgura**, con punto, sentido y tamaño a elegir
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -73,7 +74,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 ## Grupo E. Otras consultas (en curso)
 
 - [x] 23. Líneas de influencia
-- [ ] 24. Cierre de holgura
+- [x] 24. Cierre de holgura
 - [ ] 25. Condición de cortante
 - [ ] 26. Esfuerzos en una sección
 

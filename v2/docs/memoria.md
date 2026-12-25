@@ -327,6 +327,7 @@ todas sus vigas y cada piso con todas sus columnas), una barra por tramo de mall
 
 - **Opción numérica** (§5): `{ id, titulo, tipo = "num", valor = número vigente, unidad = "m", min, max }`. La interfaz abre un campo (acepta operaciones) y guarda
   `op[id] = { número }`; "Automático" la borra. Fuera de rango: aviso y no cambia. El método valida igual.
+  `opciones` recibe además `u` (4.º argumento). Con `factor` en la opción, lo tecleado se guarda como `número/factor` (unidad interna, no cambia al cambiar de unidades).
 - **Bloque gráfica** (§2): `{ t = "graf", s = "título", x = {..}, y = {..}, ux = "m", uy = "", marcas = { {x, y, "texto"} }, cortes = {x} }`. Polilínea con eje cero, relleno suave, máximos rotulados y
   líneas verticales tenues en `cortes` (apoyos). Alto fijo de 90 px; no se parte: si no cabe, pasa entera al desplazar. Los puntos se calculan al componer, nunca en `on.paint`.
 

@@ -42,6 +42,7 @@ M.METODOS = {
   "metodos.portal",
   "metodos.voladizo",
   "metodos.influencia",
+  "metodos.holgura",
 }
 M.imet = 1
 M.icap = 1
@@ -125,11 +126,12 @@ local function op_de(id)
 end
 
 -- Opciones del metodo vigente: lista (vacia si no tiene, no aplica o falla)
+local unidades -- definida abajo
 local function lista_opciones()
   local ent = M.METODOS[M.imet]
   local met = cargar(ent)
   if not (datos(met) and met and type(met.opciones) == "function" and aplica(met)) then return {} end
-  local ok, l = pcall(met.opciones, ED.m, datos(met), op_de(id_de(ent)))
+  local ok, l = pcall(met.opciones, ED.m, datos(met), op_de(id_de(ent)), unidades())
   local out = {}
   if ok and type(l) == "table" then
     for i = 1, #l do
@@ -151,7 +153,7 @@ local function barra_cambio()
   if M.al_cambiar_barra then M.al_cambiar_barra() end
 end
 
-local function unidades()
+function unidades()
   local f, e = U.factor, U.etiqueta
   return { F = f("fuerza"), uF = e("fuerza"), uM = e("momento"), E = f("E"), uE = e("E"), A = f("A"), uA = e("A"),
            I = f("I"), uI = e("I"), D = f("desp"), uD = e("desp") }
@@ -295,7 +297,8 @@ local function menu_numero(o, vigente_aun)
         end
         if lo and x < lo then x = lo end
         if hi and x > hi then x = hi end
-        fijar_opcion(o.id, { x })
+        -- o.factor: lo guardado va en unidades internas
+        fijar_opcion(o.id, { o.factor and x / o.factor or x })
       end })
   end
   D.menu({ titulo = tostring(o.titulo), ancho = 270,
