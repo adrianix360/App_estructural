@@ -658,7 +658,7 @@ for _, nombre in ipairs(ED.ejemplos) do
     for k = 1, n or 0 do
       M.ir_cap(k); recorrer(label .. " cap " .. k)
       check(not mock.has_text("Error al componer"), label .. " cap " .. k)
-      if nombre == (({ tresmom = 1, dobleint = 1, macaulay = 1, areamom = 1, conjugada = 1 })[M.id_metodo()] and "Viga continua" or M.id_metodo() == "nudoscer" and "Cercha" or "Portal") and i > 1 then png(string.format("mem_3%d_%s_cap%02d", i, M.id_metodo(), k)) end
+      if nombre == (({ tresmom = 1, dobleint = 1, macaulay = 1, areamom = 1, conjugada = 1 })[M.id_metodo()] and "Viga continua" or (M.id_metodo() == "nudoscer" or M.id_metodo() == "ritter") and "Cercha" or "Portal") and i > 1 then png(string.format("mem_3%d_%s_cap%02d", i, M.id_metodo(), k)) end
     end
     check(not mock.has_text("No se pudo generar"), label)
     key("x"); check(not pantalla():find("NO coincide", 1, true), label .. ": CAS no contradice")

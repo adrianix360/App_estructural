@@ -36,6 +36,7 @@ M.METODOS = {
   "metodos.castdef",
   "metodos.estab",
   "metodos.nudoscer",
+  "metodos.ritter",
 }
 M.imet = 1
 M.icap = 1
