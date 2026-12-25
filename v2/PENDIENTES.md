@@ -23,6 +23,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 12 de 26: viga conjugada**
 - [x] **Método 13 de 26: trabajo virtual**, en cualquier estructura, con punto, dirección y términos a elegir
 - [x] **Método 14 de 26: energía de deformación**, con comprobación de Clapeyron
+- [x] **Método 15 de 26: Castigliano para deflexiones**, con fuerza ficticia Q
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -36,7 +37,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] 7. Tres momentos
 - [x] 8. Castigliano, segundo teorema
 
-## Grupo B. Deflexiones y energía (en curso)
+## Grupo B. Deflexiones y energía (completo)
 
 Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 
@@ -46,7 +47,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 12. Viga conjugada
 - [x] 13. Trabajo virtual, eligiendo nudo, dirección y términos (M, M+N; falta M+N+V, ver grupo F)
 - [x] 14. Energía de deformación
-- [ ] 15. Castigliano, primer teorema
+- [x] 15. Castigliano, primer teorema
 
 ## Grupo C. Cerchas y estabilidad
 

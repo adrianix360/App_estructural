@@ -33,6 +33,7 @@ M.METODOS = {
   "metodos.conjugada",
   "metodos.virtual",
   "metodos.energia",
+  "metodos.castdef",
 }
 M.imet = 1
 M.icap = 1
