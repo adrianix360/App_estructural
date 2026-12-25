@@ -365,6 +365,125 @@ function Vg.cap_comprobacion(V, K, valores, u)
   return B
 end
 
+---------------------------------------------------------------------- areas de M/EI
+-- Comunes a area-momento y viga conjugada. C = { V, u }; las "areas" son las cargas elasticas.
+local min, concat, format = math.min, table.concat, string.format
+local num, limpio = base.num, base.limpio
+
+function Vg.f7(v) return v == 0 and "0" or format("%.7g", v) end
+function Vg.p7(v) local s = Vg.f7(v); return v < 0 and ("(" .. s .. ")") or s end
+
+-- lista de { coeficiente, factor ("" si es un numero) } -> "a·f - b·g + c"
+function Vg.suma(lista)
+  local s = {}
+  for _, t in ipairs(lista) do
+    local v, f = t[1], t[2]
+    if v ~= 0 then
+      local m = Vg.f7(abs(v))
+      local x = f == "" and m or (m .. f)
+      if #s == 0 then s[1] = (v < 0 and "-" or "") .. x
+      else s[#s + 1] = (v < 0 and " - " or " + ") .. x end
+    end
+  end
+  return #s == 0 and "0" or concat(s)
+end
+
+-- numeros separados por " + "
+function Vg.sumandos(t)
+  local s = {}
+  for i, v in ipairs(t) do s[i] = Vg.p7(v) end
+  return concat(s, " + ")
+end
+
+function Vg.X_de(C, i) return i == 0 and 0 or C.T[i].x1 end
+
+-- c[i] = coeficiente de s^(i-1) de M (unidades visibles), s = x - x0.
+local function pieza(C, tr, x0, x1)
+  local V, F = C.V, C.u.F
+  local q = P.shift(tr.M, x0)
+  local t = { x0 = x0, x1 = x1, h = x1 - x0, EI = tr.EI, kap = tr.kap, Mx = tr.M, c = {}, f = {} }
+  for i = 1, #q do
+    local v = abs(q[i]) * V.L ^ (i - 1) <= 1e-9 * C.escM and 0 or q[i]
+    t.c[i] = v * F
+    t.f[i] = v / tr.EI
+  end
+  t.f[1] = (t.f[1] or 0) + tr.kap
+  local h, S, Q = t.h, 0, 0
+  for i = 1, #t.f do
+    S = S + t.f[i] * h ^ i / i
+    Q = Q + t.f[i] * h ^ (i + 1) / (i + 1)
+  end
+  t.S, t.Q = limpio(S, C.escT), limpio(Q, C.escV)
+  -- area casi nula con momento de area: el centroide no sirve (se va al infinito)
+  t.directo = t.Q ~= 0 and abs(t.S) * h <= 0.01 * abs(t.Q)
+  if t.S ~= 0 and not t.directo then t.xc = x0 + t.Q / t.S end
+  return t
+end
+
+-- Corta los tramos de Vg en cada nodo. Deja C.T (el borde i es el extremo derecho del tramo i; el 0 es
+-- x = 0), C.pt[borde] = punto de V (con .borde y .k), las escalas escM, escT, escV y EImin.
+function Vg.areas(C)
+  local V = C.V
+  C.T, C.pt = {}, {}
+  local M = Vg.escalas(V)
+  local EImin, tol = math.huge, 1e-9 * V.L
+  for _, t in ipairs(V.tramos) do EImin = min(EImin, t.EI) end
+  C.escM, C.escT, C.escV = M, M * V.L / EImin, M * V.L * V.L / EImin
+
+  for _, tr in ipairs(V.tramos) do
+    local x0 = tr.x0
+    for _, p in ipairs(V.puntos) do
+      if p.x > x0 + tol and p.x < tr.x1 - tol then
+        C.T[#C.T + 1] = pieza(C, tr, x0, p.x)
+        x0 = p.x
+      end
+    end
+    C.T[#C.T + 1] = pieza(C, tr, x0, tr.x1)
+  end
+  for i = 0, #C.T do
+    for k, p in ipairs(V.puntos) do
+      if abs(p.x - Vg.X_de(C, i)) <= tol then C.pt[i], p.borde, p.k = p, i, k end
+    end
+  end
+  C.EImin = EImin
+end
+
+-- momento del area de los tramos i+1..j respecto a x = X
+function Vg.t_de(C, i, j, X)
+  local r = 0
+  for k = i + 1, j do
+    local t = C.T[k]
+    r = r + t.S * (X - t.x0) - t.Q
+  end
+  return r
+end
+
+function Vg.s_de(C, i, j)
+  local r = 0
+  for k = i + 1, j do r = r + C.T[k].S end
+  return r
+end
+
+-- el mismo t escrito: un sumando por tramo, respecto al borde j
+function Vg.t_texto(C, i, j)
+  local out, X = {}, C.T[j].x1
+  for k = i + 1, j do
+    local t = C.T[k]
+    if t.directo then
+      out[#out + 1] = "(" .. Vg.p7(t.S) .. "·(" .. Vg.f7(X) .. " − " .. Vg.f7(t.x0) .. ") − " .. Vg.p7(t.Q) .. ")"
+    elseif t.xc then
+      out[#out + 1] = Vg.p7(t.S) .. "·(" .. Vg.f7(X) .. " − " .. Vg.p7(t.xc) .. ")"
+    end
+  end
+  return #out == 0 and "0" or concat(out, " + ")
+end
+
+function Vg.s_texto(C, i, j)
+  local t = {}
+  for k = i + 1, j do t[#t + 1] = C.T[k].S end
+  return #t == 0 and "0" or Vg.sumandos(t)
+end
+
 function Vg.aplica(modelo, res)
   if not res then return false, "Primero hay que poder resolver la estructura." end
   local G, motivo = Vg.geometria(modelo)
