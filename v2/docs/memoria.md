@@ -188,3 +188,47 @@ Trabajo mínimo: ∂U/∂Xk = Δk, con las mismas redundantes que §6. Usa `requ
 - `doc.sistema` igual al de fuerzas.
 
 Los textos visibles no usan caracteres combinados (una raya sobre la letra): se escribe Δ', ψ'.
+
+## 13. Base de deflexión en vigas (`metodos/viga.lua`)
+
+Doble integración, Macaulay, área-momento y viga conjugada valen para **vigas horizontales seguidas** (isostáticas o hiperestáticas): `Vg.aplica`.
+Parten de M(x) ya conocido: en isostáticas sale del equilibrio; en hiperestáticas se dice que las reacciones vienen de resolverla (rigidez).
+
+- `V = Vg.preparar(modelo, res)`: puntos (nodos de izquierda a derecha con flecha y giro conocidos) y tramos con M(x) y V(x) en la x de la viga (0 en su extremo izquierdo).
+  `V.EI` es el EI si es único, o nil. Los nodos se nombran con el número del modelo; los tramos, 1..n de izquierda a derecha.
+- `K = Vg.constantes(V)`: EIθ = F + C y EIv = H + Cx + D por tramo; condiciones usadas y sobrantes (en hiperestáticas las sobrantes se verifican). Es la referencia de los cuatro métodos.
+- `Vg.th`, `Vg.v`, `Vg.extremos`, `Vg.exacto` (valores del núcleo, para la comprobación).
+- Signos: v hacia arriba, θ antihorario, M positivo tracciona abajo, EI·v'' = M (+ EI·κ con gradiente térmico). Flechas en `u.uD`, giros en rad.
+- **Comprobación** común (`Vg.cap_comprobacion`): flecha y giro en los nodos y en el punto de flecha máxima contra `Vg.exacto`.
+- Opción común **Punto x** (`id = "x"`) solo donde se indique: una lista de nodos y puntos medios de vano; no hay campo numérico en las opciones.
+
+### 13.1 Doble integración (`metodos/dobleint.lua`, id `dobleint`)
+Capítulos: Datos; Reacciones y tramos (reacciones usadas y M(x) de cada tramo); Integración (por tramo: EIv'' , EIθ, EIv con sus constantes);
+Condiciones (cada una escrita como v(x) = valor o continuidad, y la ecuación numérica en las C y D; las sobrantes aparte con su verificación); Constantes (valores; `doc.sistema`
+si 2n ≤ 12); Giro y flecha (expresiones finales por tramo; tabla en los nodos; flecha máxima con el x donde θ = 0 y su sustitución); Comprobación.
+
+### 13.2 Macaulay (`metodos/macaulay.lua`, id `macaulay`)
+Una sola expresión con ⟨x−a⟩ⁿ. Requiere EI único. Reacciones, puntuales → ⟨⟩¹; momentos → ⟨⟩⁰; uniformes → ⟨⟩² (y se resta desde donde termina); trapeciales → ⟨⟩³;
+gradiente térmico por barra → EI·κ⟨⟩⁰; rótula interna en a → un salto de giro α: término EIα⟨x−a⟩¹ en EIv, incógnita extra (con M(a) = 0 ya cumplido).
+Incógnitas: C1, C2 y los α. Capítulos: Datos; Reacciones y cargas (tabla de términos); M(x) en una línea; Integración; Condiciones y constantes;
+Giro y flecha (evaluación detallada en la flecha máxima, con los corchetes activos; tabla en nodos); Comprobación.
+
+### 13.3 Área-momento (`metodos/areamom.lua`, id `areamom`)
+Teoremas: θB − θA = área de M/EI entre A y B (+κ); t(B/A) = momento de esa área respecto a B. Capítulos: Datos; Diagrama M/EI (por tramo, con valores en los bordes);
+Áreas y centroides (por tramo); Tangente de referencia (empotramiento, o dos apoyos: θA = [(vB − vA) − t(B/A)]/L); Giros y flechas en los nodos (paso a paso de un nodo al siguiente,
+cruzando rótulas con su salto, que sale del siguiente apoyo); Flecha máxima (punto con θ = 0: área acumulada = −θA); Comprobación.
+
+### 13.4 Viga conjugada (`metodos/conjugada.lua`, id `conjugada`)
+Apoyos conjugados: extremo articulado ↔ articulado, empotrado ↔ libre, apoyo intermedio ↔ rótula, rótula ↔ apoyo intermedio. Carga M/EI (+κ) hacia arriba si es positiva; entonces V' = θ y M' = v.
+Asentamientos y giros impuestos entran como momento o fuerza concentrada en la viga conjugada. Capítulos: Datos; Viga conjugada (tabla de equivalencias por nodo); Carga elástica (por tramo: resultante y su posición);
+Reacciones conjugadas (ecuaciones de equilibrio por segmento entre rótulas, con números); Giro y flecha (V' y M' en nodos y en el máximo); Comprobación.
+
+## 14. Métodos de energía en cualquier estructura
+
+Punto y dirección a elegir: opción `punto` (id), con items "u de nodo 2", "v de nodo 2", "θ de nodo 2" para todo grado de libertad no restringido. Automático: el de mayor desplazamiento relativo
+(v con más valor; si no, u). Opción `terminos`: "M y N", "Solo M" (las cerchas siempre usan N).
+
+- **Trabajo virtual** (`metodos/virtual.lua`, id `virtual`): carga unitaria en el punto. En hiperestáticas la carga virtual se aplica a una primaria isostática (teorema de reducción) tomada de
+  `fuerzas.base`; los esfuerzos reales M, N son los de `res`. δ = Σ∫M·m/EI + Σ∫N·n/EA + Σ R·r/k + Σ∫(n·α·Δu + m·κ) − Σ r·Δapoyo.
+- **Energía de deformación** (`metodos/energia.lua`, id `energia`): U por barra (M y N) con sustitución, resortes, y comprobación de Clapeyron (trabajo externo ½ΣPδ + ½∫w·v, solo si no hay temperatura ni asentamientos).
+- **Castigliano, primer teorema de deflexiones** (`metodos/castdef.lua`, id `castdef`): fuerza ficticia Q en el punto; M(x) = M + Q·m(x), ∂U/∂Q con Q = 0.
