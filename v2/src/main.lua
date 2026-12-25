@@ -1,6 +1,6 @@
 platform.apiLevel = '2.4'
 
--- main.lua - Punto de entrada de App Estructural v2.4 (TI-Nspire CX II CAS).
+-- main.lua - Punto de entrada de App Estructural v2.5 (TI-Nspire CX II CAS).
 -- Autor: Adrián Castro Ramírez.
 -- Solo cablea los eventos on.* hacia ui.herramientas / ui.dialogo, dibuja con ui.dibujo y
 -- guarda/restaura el documento. La logica vive en src/ui/*.lua.

@@ -38,6 +38,7 @@ M.METODOS = {
   "metodos.nudoscer",
   "metodos.ritter",
   "metodos.henneberg",
+  "metodos.aprvert",
 }
 M.imet = 1
 M.icap = 1

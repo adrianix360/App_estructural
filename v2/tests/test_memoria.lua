@@ -687,6 +687,27 @@ do
   mock.set_cas("off"); key("1"); H.nuevo()
 end
 
+-- ------------------------------------------------------ portico de 2 vanos y 2 pisos
+print("-- memoria de un portico (aproximado: cargas verticales)")
+do
+  local x = require("casos_portico").casos["2x2"]
+  M.METODOS = todos
+  key("1"); M.reiniciar(); mock.set_cas("simult"); H.nuevo()
+  ED.hacer(function(m) m.nodos, m.barras = x.nodos, x.barras; return true end)
+  key("3")
+  check(M.fijar_metodo("aprvert"), "Aproximado vertical disponible")
+  mock.paint()
+  local _, n = M.capitulo()
+  eq(n, 12, "capitulos del aproximado")
+  for k = 1, n or 0 do
+    M.ir_cap(k); recorrer("2x2 aprvert cap " .. k)
+    check(not mock.has_text("Error al componer"), "2x2 aprvert cap " .. k)
+    png(string.format("mem_39_aprvert_cap%02d", k))
+  end
+  check(not mock.has_text("No se pudo generar"), "2x2 aprvert")
+  mock.set_cas("off"); key("1"); H.nuevo()
+end
+
 -- ------------------------------------------------------ estructura inestable
 print("-- memoria de una estructura inestable")
 do

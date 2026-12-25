@@ -3,7 +3,7 @@
 Lista para llegar al nivel de la app de referencia (ESTRUCTURAS H TI de SolverHPV), según lo que publica su ficha.
 Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el orden de los grupos.
 
-## Ya incluido en la v2.4
+## Ya incluido en la v2.5
 
 - [x] Todo lo de Estructural v1.1: vigas, marcos y cerchas, apoyos, resortes, asentamientos, temperatura, rótulas, reacciones,
       N, V, M, deformada, tabla, ecuaciones por tramo, clasificación, deshacer, ejemplos y modelos guardados
@@ -28,6 +28,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 18: nudos**, para cerchas isostáticas, con barras de fuerza cero
 - [x] **Método 19: secciones (Ritter)**, eligiendo barra y corte
 - [x] **Método 17: matriz de equilibrio y Henneberg** (sustitución de una barra en cerchas complejas)
+- [x] **Método 20: cargas verticales (aproximado)**, para pórticos rectangulares
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -60,9 +61,9 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 18. Método de los nudos
 - [x] 19. Método de las secciones (Ritter)
 
-## Grupo D. Métodos aproximados (pórticos rectangulares)
+## Grupo D. Métodos aproximados (pórticos rectangulares) (en curso)
 
-- [ ] 20. Cargas verticales
+- [x] 20. Cargas verticales
 - [ ] 21. Portal
 - [ ] 22. Voladizo
 
