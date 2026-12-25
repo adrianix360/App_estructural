@@ -6,6 +6,7 @@ local P = require("core.poly")
 local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
 local LA = require("core.linalg")
+local base = require("metodos.fuerzas").base
 
 local Vg = {}
 local abs, max = math.abs, math.max
@@ -264,6 +265,104 @@ function Vg.exacto(V, x)
   local a = x - V.puntos[k].x
   local _, _, _, th, v = E.eval(V.res, e, s > 0 and a or L - a)
   return v * s, th
+end
+
+---------------------------------------------------------------------- textos comunes
+-- Escalas para quitar ruido: M de la viga (con curvatura, asentamientos y giros impuestos), EI·θ y EI·v.
+function Vg.escalas(V)
+  local L, M = V.L, V.esc
+  for _, t in ipairs(V.tramos) do M = max(M, abs(t.EI * t.kap)) end
+  for _, p in ipairs(V.puntos) do
+    local t = V.tramos[1]
+    M = max(M, t.EI * abs(p.v or 0) / (L * L), t.EI * abs(p.th or 0) / L)
+  end
+  return M, M * L, M * L * L
+end
+
+-- Polinomio en x como texto, con espacios entre terminos para que la interfaz pueda partirlo.
+function Vg.poli(p, xref)
+  local s = P.tostring_sig(p, "x", 7, false, xref)
+  s = s:gsub("([^eE^(])([%+%-])", "%1 %2 "):gsub("%*", "·")
+  return s
+end
+
+-- Numero del nodo del modelo en el punto k de la viga; lado = "izq" | "der" en una rotula.
+function Vg.nombre_punto(V, k, lado)
+  return tostring(V.puntos[k].nodo) .. (lado and (" " .. lado) or "")
+end
+
+-- Reacciones usadas en la flexion y de donde salen (hiper = sobran condiciones).
+function Vg.bloques_reacciones(B, V, hiper, u)
+  local F, num, limpio = u.F, base.num, base.limpio
+  base.H(B, "Reacciones usadas")
+  if hiper then
+    base.Pf(B, "Viga hiperestática: el equilibrio no basta. Las reacciones vienen de resolverla por rigidez.")
+  else
+    base.Pf(B, "Viga isostática: las reacciones salen del equilibrio (ΣFy = 0 y ΣM = 0).")
+  end
+  local filas = {}
+  for k, p in ipairs(V.puntos) do
+    local ap = V.modelo.nodos[p.nodo].apoyo
+    if p.apoyo and ap then
+      local r = V.res.reac[p.nodo]
+      local hay_v = ap.uy or (ap.ky or 0) > 0
+      local hay_m = ap.rz or (ap.kr or 0) > 0
+      filas[#filas + 1] = { Vg.nombre_punto(V, k), num(p.x),
+        hay_v and num(limpio(r.ry, V.esc / V.L) * F) or "-",
+        hay_m and num(limpio(r.mz, V.esc) * F) or "-" }
+    end
+  end
+  base.Tab(B, { "Nodo", "x [m]", "Ry [" .. u.uF .. "]", "M [" .. u.uM .. "]" }, filas)
+  base.Pf(B, "Positivas: hacia arriba y antihorario.")
+end
+
+-- Flecha y giro exactos; lado "izq": extremo derecho de la barra anterior al nodo.
+local function exacto_lado(V, x, lado)
+  if lado == "izq" then
+    for k = 2, #V.puntos do
+      if abs(V.puntos[k].x - x) <= 1e-9 * V.L then
+        local e = V.G.barra[k - 1]
+        local s = V.G.sentido[e]
+        local _, _, _, th, v = E.eval(V.res, e, s > 0 and V.res.barras[e].L or 0)
+        return v * s, th
+      end
+    end
+  end
+  return Vg.exacto(V, x)
+end
+
+-- Capitulo Comprobacion comun. valores = { {nombre, x, v, th, lado = "izq"|nil}, ... } del metodo.
+function Vg.cap_comprobacion(V, K, valores, u)
+  local num, limpio = base.num, base.limpio
+  local B = {}
+  local ref, ev, et = {}, 0, 0
+  for i, q in ipairs(valores) do
+    local v, th = exacto_lado(V, q.x, q.lado)
+    ref[i] = { v = v, th = th }
+    ev, et = max(ev, abs(v)), max(et, abs(th))
+  end
+  -- escala minima: si todo es nulo, el redondeo no cuenta como diferencia
+  local _, eth, ev0 = Vg.escalas(V)
+  local EI = V.tramos[1].EI
+  ev, et = max(ev, 1e-6 * ev0 / EI), max(et, 1e-6 * eth / EI)
+  base.H(B, "Contra el método de rigidez")
+  local ft, fv, malos = {}, {}, {}
+  for i, q in ipairs(valores) do
+    local r = ref[i]
+    ft[i] = { q.nombre, num(q.x), num(limpio(q.th, et)), num(limpio(r.th, et)) }
+    fv[i] = { q.nombre, num(q.x), num(limpio(q.v, ev) * u.D), num(limpio(r.v, ev) * u.D) }
+    if abs(q.v - r.v) > 1e-6 * ev or abs(q.th - r.th) > 1e-6 * et then malos[#malos + 1] = q.nombre end
+  end
+  base.Pf(B, "Giros θ [rad]:")
+  base.Tab(B, { "Punto", "x [m]", "Método", "Rigidez" }, ft)
+  base.Pf(B, "Flechas v [" .. u.uD .. "]:")
+  base.Tab(B, { "Punto", "x [m]", "Método", "Rigidez" }, fv)
+  if #malos == 0 then
+    base.add(B, "ok", "Flechas y giros coinciden.")
+  else
+    base.add(B, "mal", "No coincide en: " .. table.concat(malos, ", ") .. ".")
+  end
+  return B
 end
 
 function Vg.aplica(modelo, res)

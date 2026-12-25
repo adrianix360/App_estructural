@@ -3,7 +3,7 @@
 Lista para llegar al nivel de la app de referencia (ESTRUCTURAS H TI de SolverHPV), según lo que publica su ficha.
 Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el orden de los grupos.
 
-## Ya incluido en la v2.2
+## Ya incluido en la v2.3
 
 - [x] Todo lo de Estructural v1.1: vigas, marcos y cerchas, apoyos, resortes, asentamientos, temperatura, rótulas, reacciones,
       N, V, M, deformada, tabla, ecuaciones por tramo, clasificación, deshacer, ejemplos y modelos guardados
@@ -17,6 +17,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 6 de 26: Takabeya**, con desplazamiento lateral y precisión a elegir
 - [x] **Método 7 de 26: tres momentos**, para vigas continuas, con asentamientos y voladizos
 - [x] **Método 8 de 26: Castigliano (trabajo mínimo)**, con redundantes a elegir
+- [x] **Método 9 de 26: doble integración**, para vigas
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -30,11 +31,11 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] 7. Tres momentos
 - [x] 8. Castigliano, segundo teorema
 
-## Grupo B. Deflexiones y energía (siguiente)
+## Grupo B. Deflexiones y energía (en curso)
 
 Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 
-- [ ] 9. Doble integración
+- [x] 9. Doble integración
 - [ ] 10. Macaulay
 - [ ] 11. Área-momento
 - [ ] 12. Viga conjugada
