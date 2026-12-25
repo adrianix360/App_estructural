@@ -352,3 +352,11 @@ todas sus vigas y cada piso con todas sus columnas), una barra por tramo de mall
 - **Opciones** `barra` y `x` (numérica, automática: donde |M| es máximo; en cerchas L/2). **Capítulos**: Datos; Fuerzas en el extremo i (de `res`, giradas a ejes locales); Corte por la izquierda (diagrama de
   cuerpo libre: tabla de fuerzas y brazos; ΣFx, ΣFy, ΣM con números; resultantes de las repartidas parciales); Corte por la derecha (lo mismo, debe coincidir); Resultado (N, V, M con signo y qué cara queda
   traccionada; σ = N/A); Comprobación contra `core.esfuerzos`. Si en x hay una carga puntual, se dan los valores a la izquierda y a la derecha.
+
+## 27. Condición de cortante (`metodos/cortante.lua`, id `cortante`)
+
+Se toma como la ecuación de cortante de piso de los pórticos (la que completa pendiente-deflexión y Cross con desplazamiento lateral). Decisión provisional: ampliable a "dónde V = 0".
+
+- Aplica a pórticos con columnas verticales o inclinadas agrupables en pisos: corte horizontal a cada nivel; usa la malla de `portico.lua` si se puede y, si no, cortes entre niveles de nodos distintos.
+- **Capítulos**: Datos; Pisos (columnas de cada corte); por piso: cargas horizontales por encima, cortante de cada columna a partir de sus momentos de extremo V = (Mi + Mj)/L ± carga de la columna, con
+  números, y ΣV = ΣH; Deriva de piso (Δ, Δ/H); Comprobación contra `res`. Se dice cuándo la condición es innecesaria (sin desplazamiento lateral).
