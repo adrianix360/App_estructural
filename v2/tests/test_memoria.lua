@@ -1014,6 +1014,28 @@ do
   key("1"); H.nuevo()
 end
 
+-- ------------------------------------------------------ condicion de cortante
+print("-- memoria de la condicion de cortante: capitulos y fotos")
+do
+  local C = require("casos_portico")
+  local x = C.lateral(C.casos["2x2"], "nodos der")
+  M.METODOS = todos
+  key("1"); M.reiniciar(); U.set("kN-m"); R.unidades_cambiaron(); mock.set_cas("off"); H.nuevo()
+  ED.hacer(function(m) m.nodos, m.barras = x.nodos, x.barras; return true end)
+  key("3")
+  check(M.fijar_metodo("cortante"), "Condición de cortante disponible")
+  mock.paint()
+  local _, n = M.capitulo()
+  eq(n, 6, "capitulos de cortante")
+  for k = 1, n or 0 do
+    M.ir_cap(k); recorrer("2x2 cortante cap " .. k)
+    check(not mock.has_text("Error al componer"), "2x2 cortante cap " .. k)
+    png(string.format("mem_39_cortante_cap%02d", k))
+  end
+  check(not mock.has_text("No se pudo generar"), "2x2 cortante")
+  key("1"); H.nuevo()
+end
+
 check(math.evalStr == nil, "mock limpio")
 print(string.format("== test_memoria: %d comprobaciones, %d fallo(s)", checks, fails))
 print("PNG en build/png/: " .. pngs)

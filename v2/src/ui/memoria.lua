@@ -44,6 +44,7 @@ M.METODOS = {
   "metodos.influencia",
   "metodos.holgura",
   "metodos.seccion",
+  "metodos.cortante",
 }
 M.imet = 1
 M.icap = 1

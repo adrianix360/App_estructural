@@ -1498,6 +1498,7 @@ local AYUDA = {
   "  Líneas de influencia (carga móvil).",
   "  Cierre de holgura (tope con juego).",
   "  Esfuerzos en una sección (corte).",
+  "  Condición de cortante de piso.",
   "  Opciones (o): p. ej. las redundantes;",
   "  marque y elija Listo, o Automático.",
   "  CAS (x): resuelve con la calculadora el",
