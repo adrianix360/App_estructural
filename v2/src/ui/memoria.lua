@@ -28,6 +28,7 @@ M.METODOS = {
   "metodos.tresmom",
   "metodos.castigliano",
   "metodos.dobleint",
+  "metodos.macaulay",
 }
 M.imet = 1
 M.icap = 1

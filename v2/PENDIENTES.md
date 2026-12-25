@@ -18,6 +18,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 7 de 26: tres momentos**, para vigas continuas, con asentamientos y voladizos
 - [x] **Método 8 de 26: Castigliano (trabajo mínimo)**, con redundantes a elegir
 - [x] **Método 9 de 26: doble integración**, para vigas
+- [x] **Método 10 de 26: Macaulay**, para vigas de EI constante, también con rótulas
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -36,7 +37,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 
 - [x] 9. Doble integración
-- [ ] 10. Macaulay
+- [x] 10. Macaulay
 - [ ] 11. Área-momento
 - [ ] 12. Viga conjugada
 - [ ] 13. Trabajo virtual, eligiendo nudo, dirección y términos (M, M+N, M+N+V)
