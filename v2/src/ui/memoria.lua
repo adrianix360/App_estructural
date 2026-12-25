@@ -35,6 +35,7 @@ M.METODOS = {
   "metodos.energia",
   "metodos.castdef",
   "metodos.estab",
+  "metodos.nudoscer",
 }
 M.imet = 1
 M.icap = 1

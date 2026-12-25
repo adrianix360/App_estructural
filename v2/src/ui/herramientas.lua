@@ -1489,6 +1489,7 @@ local AYUDA = {
   "  de deformación, Castigliano para",
   "  deflexiones, o equilibrio y",
   "  estabilidad (también si es inestable).",
+  "  En cerchas: método de los nudos.",
   "  Opciones (o): p. ej. las redundantes;",
   "  marque y elija Listo, o Automático.",
   "  CAS (x): resuelve con la calculadora el",
