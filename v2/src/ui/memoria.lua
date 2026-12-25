@@ -31,6 +31,7 @@ M.METODOS = {
   "metodos.macaulay",
   "metodos.areamom",
   "metodos.conjugada",
+  "metodos.virtual",
 }
 M.imet = 1
 M.icap = 1

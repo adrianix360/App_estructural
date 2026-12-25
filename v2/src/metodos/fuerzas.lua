@@ -747,8 +747,16 @@ local function cap_comprob(C)
   return B
 end
 
--- Lo usa metodos/castigliano.lua (docs/memoria.md §12)
+-- Redundantes automaticas: { {col = columna de S.equilibrio, etq}, ... }
+local function automaticas(modelo, eq)
+  local inc, t = incognitas(modelo, eq), {}
+  for k, i in ipairs((redundantes(modelo, eq, inc))) do t[k] = inc[i] end
+  return t
+end
+
+-- Lo usan castigliano.lua (docs/memoria.md §12) y punto.lua (§14)
 R.base = {
+  automaticas = automaticas,
   num = num, par = par, limpio = limpio, H = H, Pf = Pf, Ec = Ec, Tab = Tab, Mat = Mat, add = add,
   calcular = calcular, integral = integral, unX = unX, etqX = etqX, tabla_reac = tabla_reac,
   cap_grado = cap_grado, cap_compat = cap_compat, cap_superp = cap_superp, cap_comprob = cap_comprob,

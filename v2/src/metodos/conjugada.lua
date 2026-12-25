@@ -230,7 +230,8 @@ local function cap_conj(C)
   local V = C.V
   local B = {}
   Pf(B, "Viga conjugada: del mismo largo, cargada con w' = M/EI (más κ), hacia arriba si es positiva.")
-  Ec(B, "dV'/dx = w'    dM'/dx = V'")
+  Ec(B, "dV'/dx = w'")
+  Ec(B, "dM'/dx = V'")
   Pf(B, "Su cortante V' es el giro θ de la viga real y su momento M' es la flecha v.")
   H(B, "Equivalencias")
   local filas = {}
