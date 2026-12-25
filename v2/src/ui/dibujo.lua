@@ -849,8 +849,8 @@ end
 
 -- --------------------------------------------------------------------- todo
 -- primitivas que usa ui.resultados (evita duplicar recorte y fuentes)
-P.VERSION = "v2.1"
-P.AUTOR = "App Estructural v2.1 · Adrián Castro Ramírez"
+P.VERSION = "v2.2"
+P.AUTOR = "App Estructural v2.2 · Adrián Castro Ramírez"
 local PRIM = { setc = setc, pen = pen, ln = ln, txt = txt, r = r, disco = disco, anillo = anillo,
                punta = punta, fuente = fuente, C = C, ocupado = lb_libre }
 

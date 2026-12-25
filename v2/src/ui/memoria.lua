@@ -22,6 +22,7 @@ M.METODOS = {
   "metodos.rigidez",
   "metodos.fuerzas",
   "metodos.pendiente",
+  "metodos.cross",
 }
 M.imet = 1
 M.icap = 1

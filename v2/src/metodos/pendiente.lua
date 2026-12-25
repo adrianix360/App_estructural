@@ -912,6 +912,7 @@ local function cap_extremos(C)
   local modelo, sis, u = C.modelo, C.sis, C.u
   local F = u.F
   local B = {}
+  local function limpio(x, esc) return abs(x) <= (C.corte or RUIDO) * esc and 0 or x end
   local function v(x) return num(limpio(x, C.esc) * F) end
 
   H(B, "Momentos de extremo")

@@ -100,14 +100,17 @@ end
 ---------------------------------------------------------------------- resultados
 -- Momentos de extremo del modelo completo a partir de M[e] del reducido, con V, N y reacciones.
 -- Devuelve un contexto apto para PD.base.cap_extremos.
-function N.finales(P, M)
+-- tol: precision de la iteracion; los valores menores que tol × escala se muestran como 0.
+function N.finales(P, M, tol)
   local mom = {}
   for e2, e in ipairs(P.info.mapa) do mom[e] = { M[e2][1], M[e2][2] } end
   for _, q in ipairs(P.info.quitadas) do
     local b = P.C.modelo.barras[q.e]
     mom[q.e] = q.raiz == b.ni and { q.Mraiz, q.Mpunta } or { q.Mpunta, q.Mraiz }
   end
-  return Bs.con_momentos(P.C, mom)
+  local F = Bs.con_momentos(P.C, mom)
+  F.corte = tol
+  return F
 end
 
 -- Mayor diferencia de momentos contra pendiente-deflexion (exacta con la misma hipotesis) y el mayor momento.
@@ -146,6 +149,150 @@ N.ITEMS_PRECISION = { "0.1 % del mayor momento", "0.01 % del mayor momento", "M�
 function N.precision(op) return op and op.prec and op.prec[1] or 2 end
 function N.opcion_precision(op)
   return { id = "prec", titulo = "Precisión de la iteración", items = N.ITEMS_PRECISION, n = 1, sel = { N.precision(op) } }
+end
+
+---------------------------------------------------------------------- capitulos comunes
+local floor, log10, format = math.floor, math.log10, string.format
+
+-- Capitulo Voladizos (solo si hubo reduccion): lo que cada voladizo pasa a su nudo de arranque.
+function N.cap_voladizos(P)
+  local C, u = P.C, P.u
+  local F, B = u.F, {}
+  local function v(x) return Bs.num(Bs.limpio(x, C.esc) * F) end
+  Bs.Pf(B, "Un voladizo es isostático: se quita y sus cargas pasan al nudo de arranque. Fuerzas en "
+    .. u.uF .. " y momentos en " .. u.uM .. ", antihorarios positivos.")
+  local filas = {}
+  for k, q in ipairs(P.info.quitadas) do
+    filas[k] = { tostring(q.e), tostring(q.raiz), v(q.fx), v(q.fy), v(q.mz) }
+  end
+  Bs.Tab(B, { "Barra", "Nudo", "Fx", "Fy", "M" }, filas)
+  Bs.H(B, "Momento en el arranque")
+  Bs.Pf(B, "Por equilibrio del voladizo, el momento en su extremo es el opuesto del que entrega al nudo.")
+  for _, q in ipairs(P.info.quitadas) do
+    Bs.Ec(B, Bs.nom_m(C, q.raiz, q.punta) .. " = " .. v(q.Mraiz))
+  end
+  return B
+end
+
+-- Tabla de iteracion con un encabezado por extremo; se parte en grupos de 5 extremos (6 columnas).
+-- op = { primera = "Paso", cabs = {..}, inicio = { {etq, vals}, .. }, nc = ciclos,
+--        ciclo = function(k) -> { {etq, vals}, .. }, fin = { {etq, vals}, .. }, fmt = function(v),
+--        sumar = true si el renglon de los ciclos omitidos da su suma (tablas de incrementos) }
+-- Un valor de vals puede ser numero o texto. Con mas de 12 ciclos: los 9 primeros y los 2 ultimos.
+function N.tabla_ciclos(B, op)
+  local n, nc = #op.cabs, op.nc or 0
+  if n == 0 then return end
+  local filas, omit = {}, nc > 12
+  local function poner(l) for _, f in ipairs(l or {}) do filas[#filas + 1] = f end end
+  poner(op.inicio)
+  local k = 1
+  while k <= nc do
+    if omit and k == 10 then
+      local vals = {}
+      for j = 1, n do vals[j] = op.sumar and 0 or "…" end
+      if op.sumar then
+        for c = 10, nc - 2 do
+          for _, f in ipairs(op.ciclo(c)) do
+            for j = 1, n do vals[j] = vals[j] + f[2][j] end
+          end
+        end
+      end
+      filas[#filas + 1] = { "10-" .. (nc - 2), vals }
+      k = nc - 1
+    else
+      poner(op.ciclo(k))
+      k = k + 1
+    end
+  end
+  poner(op.fin)
+  for g = 1, n, 5 do
+    local ult = math.min(n, g + 4)
+    local cab, t = { op.primera or "Paso" }, {}
+    for j = g, ult do cab[#cab + 1] = op.cabs[j] end
+    for r, f in ipairs(filas) do
+      local fila = { f[1] }
+      for j = g, ult do
+        local x = f[2][j]
+        fila[#fila + 1] = type(x) == "number" and op.fmt(x) or x
+      end
+      t[r] = fila
+    end
+    Bs.Tab(B, cab, t)
+  end
+  if omit then
+    Bs.Pf(B, "Se omiten los ciclos 10 a " .. (nc - 2) .. (op.sumar and "; ese renglón es su suma." or "."))
+  end
+end
+
+-- Formato de tabla: decimales comunes segun la escala (unas 5 cifras), sin ruido ni "-0".
+function N.formato(esc)
+  local dec = esc > 0 and math.min(8, max(0, 4 - floor(log10(esc)))) or 2
+  return function(x)
+    if abs(x) <= Bs.RUIDO * esc then return "0" end
+    local s = format("%." .. dec .. "f", x)
+    if dec > 0 then s = s:gsub("0+$", ""):gsub("%.$", "") end
+    if s == "-0" then s = "0" end
+    return s
+  end
+end
+
+-- Capitulo Comprobacion. F = N.finales(P, M), M momentos del modelo reducido, D desplazamientos Δ,
+-- res del solver, tol tolerancia relativa de la iteracion.
+function N.cap_comprobacion(P, F, M, D, res, tol)
+  local u, B = P.u, {}
+  local uF, sis, modelo = u.F, F.sis, F.modelo
+  local function juicio(ok, s) Bs.add(B, ok and "ok" or "mal", s) end
+  local dif, ref = N.diferencia(P, F)
+  if ref <= Bs.RUIDO * F.esc then ref = N.escala(P) end
+  local lim = 20 * tol * ref
+  local function v(x, esc) return Bs.num(Bs.limpio(x, esc) * uF) end
+
+  Bs.H(B, "Equilibrio de nudos")
+  local hay = false
+  for i = 1, sis.nn do
+    if sis.tg[3 * i] == 1 then
+      hay = true
+      local s = sis.kres[3 * i] * F.d[3 * i] - sis.carga[3 * i]
+      for e, b in ipairs(modelo.barras) do
+        if b.ni == i then s = s + F.el[e].mij end
+        if b.nj == i then s = s + F.el[e].mji end
+      end
+      juicio(abs(s) <= lim, "Nudo " .. i .. ": ΣM = " .. v(s, ref) .. " " .. u.uM)
+    end
+  end
+  if not hay then Bs.Pf(B, "No hay nudos con giro libre.") end
+
+  if P.m > 0 then
+    Bs.H(B, "Cortante de cada Δ")
+    for d = 1, P.m do
+      local psi = 0
+      for e = 1, #P.el do psi = max(psi, abs(P.el[e].psi[d])) end
+      local esc = ref * (psi > 0 and psi or 1)
+      local r = N.cortante(P, d, M, D, true)
+      juicio(abs(r) <= 20 * tol * esc, "Δ" .. d .. ": residuo = " .. v(r, esc) .. " " .. u.uF)
+    end
+  end
+
+  Bs.H(B, "Contra pendiente-deflexión")
+  local pct = 100 * dif / ref
+  if pct < 1e-4 then pct = 0 end
+  juicio(dif <= lim, "Diferencia máxima: " .. Bs.num(pct) .. " % del mayor momento.")
+
+  Bs.H(B, "Contra rigidez")
+  local d2, r2 = 0, 0
+  for e = 1, sis.nb do
+    local fl, el = res.barras[e].fl, F.el[e]
+    d2 = max(d2, abs(el.mij - fl[3]), abs(el.mji - fl[6]))
+    r2 = max(r2, abs(fl[3]), abs(fl[6]))
+  end
+  if r2 <= Bs.RUIDO * F.esc then
+    Bs.Pf(B, "Rigidez da momentos nulos; diferencia máxima: " .. v(d2, F.esc) .. " " .. u.uM .. ".")
+  else
+    local p2 = 100 * d2 / r2
+    if p2 < 1e-4 then p2 = 0 end
+    Bs.Pf(B, "Diferencia máxima: " .. Bs.num(p2) .. " %. Rigidez sí considera la deformación axial.")
+  end
+  return B
 end
 
 return N
