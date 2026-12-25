@@ -40,6 +40,7 @@ M.METODOS = {
   "metodos.henneberg",
   "metodos.aprvert",
   "metodos.portal",
+  "metodos.voladizo",
 }
 M.imet = 1
 M.icap = 1

@@ -319,4 +319,6 @@ todas sus vigas y cada piso con todas sus columnas), una barra por tramo de mall
   todas las vigas conservan la inflexión a media luz con ΣM = 0 en cada nudo.
 - **Voladizo**: centroide de las áreas de las columnas, axiales proporcionales a la distancia (N/A ∝ x), con ΣM en el corte por las inflexiones de cada piso. **Opción `areas`**: "Reales" (automática) o
   "Iguales". Luego V de vigas por ΣFy del nudo, M = V·L/2, momentos de columna por ΣM y sus cortantes; ΣV de piso debe cerrar.
+  Con bases mixtas, las inflexiones del piso 1 no están a la misma altura: ΣM del corte incluye los cortantes de columna, V = p·λ + q
+  (N = λ·A·d), y de ahí sale λ; así ΣV y el equilibrio de todo el pórtico cierran.
 - **Capítulos**: Datos; Hipótesis; un capítulo por piso, de arriba hacia abajo, con sus ecuaciones y números; Reacciones; Resumen; Comprobación. Con más de 4 pisos, igual un capítulo por piso.

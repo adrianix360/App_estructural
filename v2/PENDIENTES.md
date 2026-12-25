@@ -30,6 +30,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 17: matriz de equilibrio y Henneberg** (sustitución de una barra en cerchas complejas)
 - [x] **Método 20: cargas verticales (aproximado)**, para pórticos rectangulares
 - [x] **Método 21: portal (aproximado)**, con reparto 1:2:1 o por ancho tributario
+- [x] **Método 22: voladizo (aproximado)**, con áreas reales o iguales
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -62,11 +63,11 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 18. Método de los nudos
 - [x] 19. Método de las secciones (Ritter)
 
-## Grupo D. Métodos aproximados (pórticos rectangulares) (en curso)
+## Grupo D. Métodos aproximados (pórticos rectangulares) (completo)
 
 - [x] 20. Cargas verticales
 - [x] 21. Portal
-- [ ] 22. Voladizo
+- [x] 22. Voladizo
 
 ## Grupo E. Otras consultas
 
