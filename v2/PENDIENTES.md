@@ -22,6 +22,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 11 de 26: área-momento**, para vigas
 - [x] **Método 12 de 26: viga conjugada**
 - [x] **Método 13 de 26: trabajo virtual**, en cualquier estructura, con punto, dirección y términos a elegir
+- [x] **Método 14 de 26: energía de deformación**, con comprobación de Clapeyron
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -44,7 +45,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 11. Área-momento
 - [x] 12. Viga conjugada
 - [x] 13. Trabajo virtual, eligiendo nudo, dirección y términos (M, M+N; falta M+N+V, ver grupo F)
-- [ ] 14. Energía de deformación
+- [x] 14. Energía de deformación
 - [ ] 15. Castigliano, primer teorema
 
 ## Grupo C. Cerchas y estabilidad

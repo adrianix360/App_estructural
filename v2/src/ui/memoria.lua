@@ -32,6 +32,7 @@ M.METODOS = {
   "metodos.areamom",
   "metodos.conjugada",
   "metodos.virtual",
+  "metodos.energia",
 }
 M.imet = 1
 M.icap = 1
