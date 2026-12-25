@@ -1,0 +1,194 @@
+platform.apiLevel = '2.4'
+
+-- main.lua - Punto de entrada de App Estructural v2.0 (TI-Nspire CX II CAS).
+-- Autor: Adrián Castro Ramírez.
+-- Solo cablea los eventos on.* hacia ui.herramientas / ui.dialogo, dibuja con ui.dibujo y
+-- guarda/restaura el documento. La logica vive en src/ui/*.lua.
+local ED = require("ui.modelo_ed")
+local V = require("ui.vista")
+local D = require("ui.dialogo")
+local P = require("ui.dibujo")
+local H = require("ui.herramientas")
+local U = require("ui.unidades")
+local Res = require("ui.resultados")
+local Mem = require("ui.memoria")
+
+H.init()
+
+local function redraw()
+  if platform and platform.window then platform.window:invalidate() end
+end
+
+local function tamano()
+  local w, h = 318, 212
+  local ok, a, b = pcall(function() return platform.window:width(), platform.window:height() end)
+  if ok and type(a) == "number" and type(b) == "number" and a > 50 and b > 50 then w, h = a, b end
+  return w, h
+end
+
+local function aplicar_tamano(w, h)
+  P.size(w, h)
+  H.resize(w, h)
+end
+
+local function registrar_menu()
+  if not (toolpalette and toolpalette.register) then return end
+  local ej = {}
+  for i = 1, #ED.ejemplos do
+    local nom = ED.ejemplos[i]
+    ej[#ej + 1] = { "Ejemplo: " .. nom, function() H.ejemplo(nom) end }
+  end
+  local archivo = { "Archivo", { "Nuevo", H.nuevo_menu } }
+  for i = 1, #ej do archivo[#archivo + 1] = ej[i] end
+  archivo[#archivo + 1] = { "Guardar como...", H.guardar_como }
+  archivo[#archivo + 1] = { "Abrir...", H.abrir }
+  archivo[#archivo + 1] = { "Borrar guardado...", H.borrar_guardado }
+  toolpalette.register({
+    archivo,
+    { "Herramientas",
+      { "Seleccionar / mover (S)", function() H.set_tool("sel") end },
+      { "Nodo (N)", function() H.set_tool("nodo") end },
+      { "Barra (B)", function() H.set_tool("barra") end },
+      { "Marco / Cercha (K)", H.alternar_modo },
+      { "Apoyo (A)", function() H.set_tool("apoyo") end },
+      { "Carga (C)", function() H.set_tool("carga") end },
+      { "Resolver (R)", H.resolver },
+      { "Coordenadas exactas (X)", H.dialogo_coordenadas },
+      { "Deshacer (U)", H.deshacer },
+      { "Rehacer (Y)", H.rehacer } },
+    { "Vista",
+      { "Estructura (1)", function() H.ir("est") end },
+      { "Diagramas (2)", function() H.ir("dia") end },
+      { "Memoria (3)", function() H.ir("mem") end },
+      { "Encuadrar (E)", H.encuadrar },
+      { "Acercar (+)", function() H.zoom(1.4) end },
+      { "Alejar (-)", function() H.zoom(1 / 1.4) end },
+      { "Deformada real / ampliada (0)", H.toggle_def } },
+    { "Ajustes",
+      { "Unidades... (Q)", H.menu_unidades },
+      { "Rejilla (G)", H.toggle_rejilla },
+      { "Snap... (J)", H.menu_snap },
+      { "E, A, I y tipo de barra (P)", H.props_globales },
+      { "Convertir todo a cercha", function() H.convertir_todo("cercha") end },
+      { "Convertir todo a marco", function() H.convertir_todo("portico") end } },
+    { "Ayuda",
+      { "Guia rapida (H)", H.ayuda },
+      { "Leyenda de signos (L)", H.leyenda },
+      { "Acerca de", H.acerca } },
+  })
+end
+
+function on.construction()
+  local w, h = tamano()
+  aplicar_tamano(w, h)
+  V.encuadrar(ED.m)
+  registrar_menu()
+  if #ED.m.nodos == 0 then H.preguntar_inicio() end
+  redraw()
+end
+
+function on.resize(w, h)
+  aplicar_tamano(w, h)
+  if #ED.m.nodos == 0 then V.vista_inicial() end
+  redraw()
+end
+
+function on.paint(gc)
+  P.pintar(gc, H)
+  D.pintar(gc)
+end
+
+-- ------------------------------------------------------------------ raton
+function on.mouseDown(x, y)
+  if D.mouseDown(x, y) then return end
+  H.mouseDown(x, y)
+end
+
+function on.mouseUp(x, y)
+  if D.activo() then return end
+  H.mouseUp(x, y)
+end
+
+function on.mouseMove(x, y)
+  if D.mouseMove(x, y) then return end
+  H.mouseMove(x, y)
+end
+
+function on.grabDown(x, y)
+  if D.activo() then return end
+  H.grabDown()
+end
+
+-- ----------------------------------------------------------------- teclado
+function on.charIn(c)
+  if D.charIn(c) then return end
+  H.charIn(c)
+end
+
+function on.arrowKey(k)
+  if D.arrow(k) then return end
+  H.arrow(k)
+end
+
+function on.enterKey()
+  if D.enter() then return end
+  H.enter()
+end
+
+function on.escapeKey()
+  if D.esc() then return end
+  H.esc()
+end
+
+function on.backspaceKey()
+  if D.backspace() then return end
+  H.del()
+end
+
+function on.deleteKey()
+  if D.backspace() then return end
+  H.del()
+end
+
+function on.tabKey()
+  if D.tab() then return end
+  H.tab()
+end
+
+-- ------------------------------------------------------------- persistencia
+function on.save()
+  local t = ED.exportar()
+  t.cfg = { rejilla = V.rejilla, snap_i = V.snap_i, tool = H.tool_prev or H.tool, s = V.s, ox = V.ox, oy = V.oy,
+            unidades = U.actual, def_real = Res.def_real and true or false, auto = V.auto and true or false }
+  return t
+end
+
+function on.restore(t)
+  if type(t) ~= "table" then return end
+  H.salir_resultados()          -- el documento siempre se reabre en la pestana Estructura
+  Mem.reiniciar()
+  ED.importar(t)
+  H.sel, H.barra_a, H.cadena_sucia, H.pend, H.sug_hecho = nil, nil, false, nil, false
+  -- el selector de arranque (modelo vacio) sobra si el documento trae un modelo
+  if H.dialogo_inicio and D.activo() == H.dialogo_inicio and #ED.m.nodos > 0 then D.cerrar() end
+  local c = t.cfg
+  if type(c) == "table" then
+    if type(c.unidades) == "string" then U.set(c.unidades) end
+    if type(c.def_real) == "boolean" then Res.def_real = c.def_real end
+    Res.unidades_cambiaron()
+    if type(c.rejilla) == "boolean" then V.rejilla = c.rejilla end
+    if type(c.snap_i) == "number" and V.pasos[c.snap_i] then V.snap_i = c.snap_i end
+    if c.tool == "sel" or c.tool == "nodo" or c.tool == "barra" or c.tool == "apoyo" or c.tool == "carga" then
+      H.tool = c.tool
+    end
+    if type(c.s) == "number" and type(c.ox) == "number" and type(c.oy) == "number" and c.s >= V.S_MIN and c.s <= V.S_MAX then
+      V.s, V.ox, V.oy = c.s, c.ox, c.oy
+      V.auto = (c.auto == true)
+    else
+      V.encuadrar(ED.m)
+    end
+  else
+    V.encuadrar(ED.m)
+  end
+  redraw()
+end

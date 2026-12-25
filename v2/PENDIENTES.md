@@ -1,0 +1,85 @@
+# App Estructural v2: funciones pendientes
+
+Lista para llegar al nivel de la app de referencia (ESTRUCTURAS H TI de SolverHPV), según lo que publica su ficha.
+Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el orden de los grupos.
+
+## Ya incluido en la v2.0
+
+- [x] Todo lo de Estructural v1.1: vigas, marcos y cerchas, apoyos, resortes, asentamientos, temperatura, rótulas, reacciones,
+      N, V, M, deformada, tabla, ecuaciones por tramo, clasificación, deshacer, ejemplos y modelos guardados
+- [x] Pestañas Estructura, Diagramas y Memoria
+- [x] Memoria por capítulos con índice, matrices y tablas
+- [x] **Método 1 de 26: rigidez matricial**, paso a paso
+- [x] Comprobación de K·d = F con el CAS
+- [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
+
+## Grupo A. Hiperestáticas (siguiente)
+
+- [ ] 2. Método de las fuerzas (flexibilidad), eligiendo las redundantes
+- [ ] 3. Pendiente-deflexión
+- [ ] 4. Hardy Cross
+- [ ] 5. Kani
+- [ ] 6. Takabeya
+- [ ] 7. Tres momentos
+- [ ] 8. Castigliano, segundo teorema
+
+## Grupo B. Deflexiones y energía
+
+Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
+
+- [ ] 9. Doble integración
+- [ ] 10. Macaulay
+- [ ] 11. Área-momento
+- [ ] 12. Viga conjugada
+- [ ] 13. Trabajo virtual, eligiendo nudo, dirección y términos (M, M+N, M+N+V)
+- [ ] 14. Energía de deformación
+- [ ] 15. Castigliano, primer teorema
+
+## Grupo C. Cerchas y estabilidad
+
+- [ ] 16. Equilibrio y estabilidad
+- [ ] 17. Matriz de equilibrio y Henneberg
+- [ ] 18. Método de los nudos
+- [ ] 19. Método de las secciones (Ritter)
+
+## Grupo D. Métodos aproximados (pórticos rectangulares)
+
+- [ ] 20. Cargas verticales
+- [ ] 21. Portal
+- [ ] 22. Voladizo
+
+## Grupo E. Otras consultas
+
+- [ ] 23. Líneas de influencia
+- [ ] 24. Cierre de holgura
+- [ ] 25. Condición de cortante
+- [ ] 26. Esfuerzos en una sección
+
+## Grupo F. Modelado
+
+- [ ] Plantillas con vista previa: viga de varios tramos, pórtico de vanos por pisos, cercha Pratt, Howe y Warren, arco
+- [ ] Grilla X Y con separaciones propias (hoy hay rejilla uniforme con snap)
+- [ ] Barras: arco circular, resorte, rígida y de sección variable
+- [ ] Apoyos: rodillo inclinado y guías
+- [ ] Cargas: momento repartido, por proyección horizontal o vertical, puntual inclinada y error de fabricación
+- [ ] Propiedades: EI relativo, y catálogo de material y sección
+- [ ] Deformación por cortante (necesaria para M+N+V)
+
+## Grupo G. Resultados e interfaz
+
+- [ ] "Buscar x": dónde N, V o M toma un valor dado (evaluar en x ya se puede con el cursor)
+- [ ] Más sistemas de unidades (hay 3; la referencia ofrece 30)
+- [ ] Tema oscuro
+- [ ] Inglés
+
+## Extra, fuera de la referencia
+
+- [ ] Resultados en letras (`w`, `P`, `L`) con el CAS en vigas de pocos tramos
+
+## Pruebas finales en la calculadora
+
+- [ ] Que las tres pestañas y la Memoria se lean bien, sin textos cortados ni símbolos raros (θ, √, Σ, κ, ε, ³)
+- [ ] Que "Comprobar CAS" conteste y cuánto tarda con 3, 6 y 12 grados de libertad
+- [ ] Qué escriben las teclas √, π y x² dentro de un campo
+- [ ] Que las ecuaciones por tramo digan "Motor: CAS"
+- [ ] Velocidad con unos 20 nodos

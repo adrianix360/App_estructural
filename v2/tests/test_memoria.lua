@@ -1,0 +1,500 @@
+-- test_memoria.lua - Pestanas, pestana Memoria, comprobacion con CAS y expresiones en los campos.
+-- Uso: desde la raiz, tras `python -I tools/build.py --no-tns` (lo hace tools/run_tests.sh).
+local mock = dofile("tests/mock_nspire.lua")
+local env = mock.load_app("build/app.lua")
+
+local fails, checks = 0, 0
+local function check(cond, msg)
+  checks = checks + 1
+  if not cond then
+    fails = fails + 1
+    if fails <= 40 then print("FALLO: " .. tostring(msg)) end
+  end
+end
+local function eq(a, b, msg)
+  check(a == b, (msg or "eq") .. ": esperado " .. tostring(b) .. ", obtenido " .. tostring(a))
+end
+
+local ED = env.require("ui.modelo_ed")
+local V = env.require("ui.vista")
+local D = env.require("ui.dialogo")
+local H = env.require("ui.herramientas")
+local R = env.require("ui.resultados")
+local U = env.require("ui.unidades")
+local M = env.require("ui.memoria")
+local CAS = env.require("ui.cas")
+
+local function key(k) mock.key(k) end
+local function shown(s) mock.paint(); return (mock.has_text(s)) end
+local pngs = 0
+local function png(name)
+  mock.paint()
+  mock.dump_ops("build/png/" .. name .. ".json")
+  mock.render_png(name)
+  pngs = pngs + 1
+end
+-- todo texto dentro de la pantalla y ningun par de textos solapados
+local function limpio(label)
+  mock.paint()
+  local t = mock.screen_text()
+  for i = 1, #t do
+    local a = t[i]
+    check(a.x >= 0 and a.y >= 0 and a.x + a.w <= mock.W and a.y + a.h <= mock.H + 1,
+      label .. ": fuera de pantalla '" .. a.text .. "' x=" .. a.x .. " w=" .. a.w .. " y=" .. a.y)
+    for j = i + 1, #t do
+      local b = t[j]
+      -- alto visible del texto ~ tamano de letra (la caja del mock incluye el interlineado)
+      check(not (a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.size and b.y < a.y + a.size),
+        label .. ": solape '" .. a.text .. "' / '" .. b.text .. "' en y=" .. a.y)
+    end
+  end
+end
+-- recorre el capitulo entero revisando cada pantalla
+local function recorrer(label)
+  M.scroll = 0
+  local previo = -1
+  local n = 0
+  while M.scroll ~= previo and n < 400 do
+    previo = M.scroll
+    limpio(label .. " s=" .. M.scroll)
+    for _ = 1, 9 do key("down") end
+    mock.paint()
+    n = n + 1
+  end
+  M.scroll = 0
+end
+local function pestana(id)
+  for _, t in ipairs(H.pestanas) do
+    if t.id == id then mock.click(t.x + 4, 5) end
+  end
+end
+local function boton(id)
+  for _, b in ipairs(H.botones) do if b.id == id then return b end end
+end
+local function clic_boton(id)
+  local b = assert(boton(id), "falta el boton " .. id)
+  mock.click(b.x + 3, b.y + 3)
+end
+
+key("escape")           -- selector de arranque
+
+-- ------------------------------------------------------------------ pestanas
+print("-- pestanas")
+eq(H.TAB_H, 14, "alto de pestanas"); eq(H.TB_H, 36, "alto total"); eq(V.rect.y, 36, "el lienzo empieza en 36")
+eq(H.pestana(), "est", "arranca en Estructura")
+for _, s in ipairs({ "Estructura", "Diagramas", "Memoria", "kN-m" }) do check(shown(s), "fila de pestanas: " .. s) end
+limpio("Estructura vacia")
+-- con error se queda en Estructura
+key("2"); eq(R.modo, nil, "sin barras no entra en Diagramas"); check(shown("Crea al menos una barra"), "mensaje igual que R")
+key("3"); eq(R.modo, nil, "sin barras no entra en Memoria"); check(shown("Crea al menos una barra"), "mensaje en Memoria")
+H.nuevo(); ED.hacer(function(m) ED.agregar_nodo(m, 0, 0); ED.agregar_nodo(m, 4, 0); ED.agregar_barra(m, 1, 2); return true end)
+pestana("mem"); eq(R.modo, nil, "sin apoyos se queda en Estructura"); check(shown("Falta un apoyo"), "explica el error")
+
+H.ejemplo("Viga apoyada")
+key("2"); eq(R.modo, "reac", "2 entra en Diagramas"); eq(H.pestana(), "dia")
+key("m"); eq(R.modo, "M")
+key("3"); eq(R.modo, "mem", "3 entra en Memoria"); eq(R.ultimo, "M", "la ultima vista sigue siendo M")
+key("2"); eq(R.modo, "M", "Diagramas recupera la ultima vista")
+key("1"); eq(R.modo, nil, "1 vuelve a Estructura")
+key("3"); eq(R.modo, "mem", "Memoria desde Estructura resuelve"); check(R.res ~= nil and R.ultimo == "M")
+key("1"); key("2"); eq(R.modo, "M")
+pestana("est"); eq(R.modo, nil, "clic en Estructura")
+pestana("mem"); eq(R.modo, "mem", "clic en Memoria")
+pestana("dia"); eq(R.modo, "M", "clic en Diagramas")
+key("3"); key("r"); eq(R.modo, "reac", "R desde Memoria va a Diagramas")
+key("1"); key("3"); H.resolver(); eq(R.modo, "reac", "Resolver desde Memoria va a Diagramas")
+do
+  local visto = {}
+  for _ = 1, 14 do key("tab"); visto[R.modo] = true end
+  check(not visto.mem and visto.ecs and visto.tabla, "TAB en Diagramas recorre solo los diagramas")
+end
+key("3"); key("tab"); eq(R.modo, "mem", "TAB no cambia en Memoria")
+key("1")
+-- unidades desde la etiqueta
+mock.click(H.unidad.x + 5, 5); check(D.activo() ~= nil and shown("Unidades de presentacion"), "clic en la unidad abre el menu")
+key("2"); eq(U.actual, "N-m"); check(shown("N-m"), "etiqueta de unidad actualizada"); U.set("kN-m")
+-- las teclas 1 2 3 no cambian de pestana con un dialogo abierto
+H.menu_unidades(); key("1"); eq(R.modo, nil, "con dialogo, el digito es del dialogo")
+-- las barras de herramientas de siempre, solo mas abajo
+eq(#H.botones, 11, "11 botones de modelado")
+for _, b in ipairs(H.botones) do check(b.y >= H.TAB_H and b.y + b.h <= V.rect.y, "boton bajo las pestanas " .. b.id) end
+key("2")
+eq(#H.botones, 10, "10 botones de diagramas")
+for _, v in ipairs({ "r", "n", "v", "m", "d", "t", "e" }) do key(v); limpio("cabecera y pestanas " .. v) end
+key("1")
+
+-- menu de la paleta
+do
+  local items = {}
+  for _, mn in ipairs(mock.toolpalette_menu) do
+    for i = 2, #mn do items[mn[i][1]] = mn[i][2] end
+  end
+  items["Memoria (3)"](); eq(R.modo, "mem", "menu Memoria")
+  items["Diagramas (2)"](); check(R.modo ~= nil and R.modo ~= "mem", "menu Diagramas")
+  items["Estructura (1)"](); eq(R.modo, nil, "menu Estructura")
+end
+
+-- ---------------------------------------------------------- metodo de prueba
+print("-- memoria con un metodo de prueba")
+local real = M.METODOS[1]
+local generados = 0
+local function falso(ncaps)
+  return {
+    id = "falso", nombre = "Falso",
+    aplica = function() return true end,
+    generar = function(modelo, res, u)
+      local caps = {}
+      for k = 1, ncaps do
+        caps[k] = { titulo = "Capitulo " .. k, bloques = function()
+          generados = generados + 1
+          local m, fil, col = {}, {}, {}
+          for j = 1, 9 do col[j] = "θ" .. j end
+          for i = 1, 9 do
+            fil[i] = "u" .. i; m[i] = {}
+            for j = 1, 9 do m[i][j] = (i - j) * 12345.6789 end
+          end
+          m[1][4], m[1][6] = 1e-20, 333333.333
+          return {
+            { t = "h", s = "Subtitulo " .. k },
+            { t = "p", s = "Un parrafo largo que se tiene que partir en varias lineas porque no cabe de ninguna manera "
+              .. "en los trescientos dieciocho puntos de ancho. Unidad " .. u.uF },
+            { t = "ec", s = "k11 = E·A/L = 200000000*0.01/6 = 333333.33 kN/m + 12·E·I/L^3 = 1111.11 + otrapalabramuylargasinespaciosquenocabeenunalineaniaunqueseaunaecuacion" },
+            { t = "tab", cab = { "Nodo", "x [m]", "y [m]", "Apoyo", "Fx [kN]", "Fy [kN]" },
+              filas = { { "1", "0", "0", "empotrado con resorte y asentamiento", "1234567.89", "-10" }, { "2", "6", "0", "-", "0", "0" } } },
+            { t = "mat", s = "K global", u = u.uF .. ", m", fil = fil, col = col, m = m },
+            { t = "mat", s = "F", u = u.uF, fil = { "u1", "v1" }, col = { "" }, m = { { 10 }, { -20.5 } } },
+            { t = "ok", s = "Residuo: correcto" }, { t = "mal", s = "Continuidad: revisar" },
+          }
+        end }
+      end
+      return { metodo = "Falso", caps = caps }
+    end,
+  }
+end
+M.METODOS[1] = falso(23)
+H.ejemplo("Viga apoyada")
+key("3")
+eq(R.modo, "mem")
+check(shown("Capitulo 1") and shown("1/23") and shown("Subtitulo 1"), "cabecera con titulo y 1/23")
+eq(boton("m_prev") and boton("m_next") and boton("m_ind") and boton("r_volver") and true, true, "barra de la memoria")
+CAS.disponible()
+check(boton("m_cas") == nil, "sin CAS no hay boton Comprobar CAS")
+check(boton("m_met") == nil, "con un metodo no hay boton Metodo")
+png("mem_01_inicio")
+recorrer("falso")
+do
+  -- numeros compactos y columnas en grupos de 6
+  local visto = {}
+  M.scroll = 0
+  for _ = 1, 80 do
+    mock.paint()
+    for _, t in ipairs(mock.screen_text()) do visto[t.text] = t end
+    key("down")
+  end
+  local g7 = { getStringWidth = function(_, t) return mock.string_width(t, "r", 7) end }
+  local function fm(v, tope) return M.numero(g7, v, tope or math.abs(v), 43) end
+  check(fm(-1.23456789e-7):match("^%-1%.23%d*e%-7$"), "cientifica para pequenos: " .. fm(-1.23456789e-7))
+  eq(fm(9.87654321e12), "9.8765e12", "cientifica para grandes")
+  eq(fm(1e-8, 100), "0", "|v| < 1e-9 max como 0"); eq(fm(200000), "2e5"); eq(fm(0.0012346), "0.0012346")
+  check(visto["3.3333e5"], "cientifica desde 1e5")
+  check(visto["-12346"], "cinco cifras")
+  check(visto["θ6"] and visto["θ7"] and visto["θ9"], "todas las columnas")
+  check(visto["θ7"].x < visto["θ6"].x, "la columna 7 empieza un grupo nuevo")
+  check(visto["0"] ~= nil, "valor despreciable como 0")
+  check(visto["Residuo: correcto"].color[2] == 140, "ok en verde")
+  check(visto["Continuidad: revisar"].color[1] == 190, "mal en rojo")
+  M.scroll = 0
+end
+-- desplazamiento, indicadores y nota de unidades
+mock.paint(); check(mock.has_text("v"), "indicador de que hay mas abajo")
+key("down"); eq(M.scroll, 1, "abajo desplaza una linea"); key("up"); key("up"); eq(M.scroll, 0, "arriba no baja de 0")
+for _ = 1, 14 do key("down") end
+check(shown("[kN, m]"), "nota de unidad de la matriz visible en la cabecera"); png("mem_02_matriz")
+for _ = 1, 300 do key("down") end
+mock.paint()
+check(shown("Continuidad: revisar"), "se llega al final")
+png("mem_03_final")
+local tope = M.scroll
+key("up"); eq(M.scroll, tope - 1, "al final, arriba responde a la primera")
+-- capitulos
+key("right"); eq(M.icap, 2); eq(M.scroll, 0); check(shown("2/23"))
+key("left"); key("left"); eq(M.icap, 23, "izquierda desde el primero va al ultimo")
+key("right"); eq(M.icap, 1)
+clic_boton("m_next"); eq(M.icap, 2, "boton >"); clic_boton("m_prev"); eq(M.icap, 1, "boton <")
+-- se compone una sola vez
+mock.paint()
+local g0 = generados
+for _ = 1, 20 do mock.paint(); key("down") end
+eq(generados, g0, "pintar y desplazar no vuelve a componer el capitulo")
+-- indice
+key("i"); check(D.activo() ~= nil and shown("Capitulo 1"), "i abre el indice"); png("mem_04_indice")
+key("escape"); eq(R.modo, "mem", "ESC cierra solo el indice")
+key("enter"); check(D.activo() ~= nil, "ENTER abre el indice")
+key("7"); check(D.activo() == nil, "digito elige"); eq(M.icap, 7)
+key("i")
+for _ = 1, 14 do key("down") end
+check(shown("Capitulo 21"), "el indice se desplaza"); check(not mock.has_text("Capitulo 3 "), "arriba quedo fuera")
+key("3"); check(D.activo() == nil, "digito con el indice desplazado"); eq(M.icap, 3); eq(R.modo, "mem")
+key("i"); for _ = 1, 9 do key("down") end; key("enter"); eq(M.icap, 12, "flechas + ENTER")
+clic_boton("m_ind"); check(D.activo() ~= nil, "boton Indice"); key("escape")
+
+-- teclas que no deben hacer nada raro
+local s0, sx = V.s, #ED.m.nodos
+key("+"); key("-"); key("f"); key("z"); key("delete"); key("backspace")
+eq(V.s, s0, "sin zoom en la memoria"); eq(#ED.m.nodos, sx, "DEL no borra")
+mock.click(150, 120); mock.move(100, 100); mock.drag(100, 100, 160, 130); mock.grab()
+eq(R.modo, "mem"); eq(V.s, s0); check(D.activo() == nil, "clic en la memoria no abre nada")
+
+-- ------------------------------------------------------------- invalidacion
+print("-- invalidacion")
+M.ir_cap(5); mock.paint(); g0 = generados
+key("q"); eq(U.actual, "N-m"); mock.paint()
+check(generados == g0 + 1 and M.icap == 5, "cambio de unidades recompone y conserva el capitulo")
+check(shown("Capitulo 5"))
+U.set("kN-m"); R.unidades_cambiaron(); mock.paint(); g0 = generados
+ED.hacer(function(m) return ED.set_carga_nodo(m, 2, 0, -5, 0) end); mock.paint()
+check(generados == g0 + 1 and M.icap == 5 and R.modo == "mem", "cambio de modelo recompone")
+g0 = generados
+key("u"); mock.paint(); check(generados == g0 + 1 and R.modo == "mem" and R.res, "deshacer en Memoria vuelve a resolver")
+key("y"); mock.paint(); check(R.modo == "mem" and R.res, "rehacer en Memoria")
+M.METODOS[1] = falso(3); mock.paint(); eq(M.icap, 1, "capitulo que ya no existe: vuelve al primero")
+-- estado de error
+ED.hacer(function(m) m.nodos[1].apoyo = nil; m.nodos[2].apoyo = nil; return true end)
+eq(R.modo, "mem"); check(shown("No se puede resolver") and shown("Falta un apoyo"), "cuadro de error de siempre")
+key("down"); key("right"); key("i"); key("enter"); key("x"); check(D.activo() == nil, "en error no hay indice")
+png("mem_05_error")
+key("u"); key("u"); mock.paint(); check(R.res ~= nil and mock.has_text("Capitulo"), "al corregir vuelve la memoria")
+key("escape"); eq(R.modo, nil, "ESC vuelve a Estructura")
+
+-- metodo que no aplica / que falla / que no existe
+M.METODOS[1] = { nombre = "No", aplica = function() return false, "Solo sirve para vigas" end, generar = error }
+H.ejemplo("Viga apoyada"); key("3"); check(shown("Solo sirve para vigas"), "motivo de aplica"); key("1")
+M.METODOS[1] = { nombre = "Roto", aplica = function() return true end, generar = function() error("boom") end }
+key("3"); check(shown("No se pudo generar"), "generar que falla"); key("1")
+M.METODOS[1] = { nombre = "Roto2", aplica = function() return true end,
+  generar = function() return { caps = { { titulo = "X", bloques = function() error("bum") end } } } end }
+key("3"); check(shown("Error al componer"), "bloques que falla"); key("1")
+M.METODOS[1] = "metodos.no_existe"
+key("3"); check(shown("no disponible"), "modulo ausente"); key("1")
+-- dos metodos: aparece el boton
+M.METODOS[1] = falso(3)
+M.METODOS[2] = { nombre = "Otro", aplica = function() return true end,
+  generar = function() return { caps = { { titulo = "Otro cap", bloques = function() return {} end } } } end }
+mock.set_cas("simult")
+key("3"); check(boton("m_met") and boton("m_cas"), "botones Metodo y Comprobar CAS")
+limpio("barra con dos metodos"); png("mem_06_dos_metodos")
+clic_boton("m_met"); check(D.activo() ~= nil and shown("Otro"), "menu de metodos"); key("2")
+check(shown("Otro cap"), "cambia de metodo")
+M.METODOS[2] = nil; M.elegir_metodo(1); key("1")
+mock.set_cas("off")
+
+-- --------------------------------------------------------------------- CAS
+print("-- comprobacion con CAS")
+do
+  local txt = CAS.texto_simult({ { 2, -1e-5 }, { -3.5, 4e20 } }, { -1, 0.5 }, 2)
+  eq(txt, "simult([[2,(-1*10^(-5))][(-3.5),4*10^(20)]],[[(-1)][0.5]])", "texto de simult")
+  eq(CAS.simult({ { 1 } }, { 1 }, 1), nil, "sin CAS: nil")
+  local function con(respuesta)
+    math.evalStr = function() return respuesta end
+    local v, por = CAS.simult({ { 1, 0 }, { 0, 1 } }, { 1, 2 }, 2)
+    math.evalStr = nil
+    return v, por
+  end
+  for _, s in ipairs({ "[[1][2]]", "[[1],[2]]", "{1, 2}", " [ [1.] [2.E0] ] ", "[[2/2][2\238\128\1280]]" }) do
+    local v = con(s)
+    check(v and v[1] == 1 and v[2] == 2, "parse " .. s)
+  end
+  local v = con("[[\226\136\1461.5\238\128\128\226\136\1462][2]]")
+  check(v and math.abs(v[1] + 0.015) < 1e-12, "menos U+2212 y E cientifica")
+  for _, s in ipairs({ "", "[[x1][x2]]", "simult(...)", "[[1]]", "[[undef][1]]" }) do
+    local r, por = con(s)
+    check(r == nil and type(por) == "string" and por ~= "", "rechaza '" .. s .. "'")
+  end
+end
+M.METODOS[1] = falso(3)
+local function ir_final() for _ = 1, 400 do key("down") end; mock.paint() end
+local function pantalla()
+  mock.paint()
+  local t = {}
+  for _, x in ipairs(mock.screen_text()) do if x.y >= V.rect.y and x.y < mock.H - 16 then t[#t + 1] = x.text end end
+  return table.concat(t, " ")
+end
+H.ejemplo("Portal")
+mock.set_cas("simult")
+key("3")
+for _ = 1, 60 do mock.paint() end
+eq(mock.cas_llamadas, 0, "on.paint nunca llama al CAS")
+key("x")
+eq(mock.cas_llamadas, 1, "una llamada por pulsacion")
+check(mock.cas_ultima:find("^approx%(simult%(%[%["), "expresion enviada")
+check(shown("CAS: coincide"), "aviso en la barra de estado")
+check(pantalla():find("coincide con la solución propia", 1, true), "el resultado se ve enseguida")
+limpio("CAS ok"); png("mem_07_cas_ok")
+clic_boton("m_cas"); eq(mock.cas_llamadas, 2, "boton Comprobar CAS")
+for _, caso in ipairs({ { "eco", "no numérico" }, { "nil", "no contestó" }, { "error", "dio un error" } }) do
+  mock.set_cas(caso[1])
+  local ok = pcall(mock.key, "x")
+  check(ok, "el CAS " .. caso[1] .. " no revienta")
+  check(pantalla():find(caso[2], 1, true), "explica el fallo: " .. caso[1] .. " -> " .. pantalla())
+  eq(R.modo, "mem")
+  limpio("CAS " .. caso[1])
+end
+-- respuesta numerica pero distinta
+math.evalStr = function()
+  local S = env.require("core.solver")
+  local n = S.sistema(ED.m).nf
+  local t = {}
+  for i = 1, n do t[i] = "[1]" end
+  return "[" .. table.concat(t) .. "]"
+end
+key("x")
+check(pantalla():find("NO coincide", 1, true), "discrepancia en rojo"); limpio("CAS mal"); png("mem_08_cas_mal")
+-- documento con 6 cifras (Flotante 6): el redondeo no se confunde con una discrepancia
+do
+  local d, S = {}, env.require("core.solver")
+  local sis = S.sistema(ED.m)
+  for f = 1, sis.nf do
+    local g = sis.inv[f]
+    local nd = R.res.d[math.floor((g - 1) / 3) + 1]
+    d[f] = string.format("[%.5e]", ({ nd.ux, nd.uy, nd.rz })[(g - 1) % 3 + 1]):gsub("e", "\238\128\128")
+  end
+  local previo = math.evalStr
+  math.evalStr = function() return "[" .. table.concat(d) .. "]" end
+  key("x")
+  check(shown("CAS: coincide"), "6 cifras: coincide")
+  math.evalStr = previo
+  key("x")
+end
+-- cambiar el modelo borra la comprobacion
+ED.hacer(function(m) return ED.set_carga_nodo(m, 2, 3, 0, 0) end)
+ir_final(); check(not pantalla():find("NO coincide", 1, true), "la comprobacion vieja se descarta")
+-- mas de 12 GDL
+mock.set_cas("simult")
+H.nuevo()
+ED.hacer(function(m)
+  for i = 0, 5 do ED.agregar_nodo(m, i * 2, 0) end
+  for i = 1, 5 do ED.agregar_barra(m, i, i + 1) end
+  ED.set_apoyo_tipo(m, 1, "empotrado")
+  return true
+end)
+key("3"); eq(R.modo, "mem"); key("x")
+eq(mock.cas_llamadas, 0, "nf > 12: no se llama al CAS")
+check(pantalla():find("15 GDL libres", 1, true), "explica el limite")
+-- nf = 0
+H.nuevo()
+ED.hacer(function(m)
+  ED.agregar_nodo(m, 0, 0); ED.agregar_nodo(m, 4, 0); ED.agregar_barra(m, 1, 2)
+  ED.set_apoyo_tipo(m, 1, "empotrado"); ED.set_apoyo_tipo(m, 2, "empotrado")
+  return true
+end)
+key("3"); key("x"); eq(mock.cas_llamadas, 0, "nf = 0: no se llama"); check(pantalla():find("no hay grados de libertad", 1, true))
+-- CAS ausente
+mock.set_cas("off")
+key("1"); H.ejemplo("Portal"); key("3")
+check(boton("m_cas") == nil, "sin CAS no hay boton")
+key("x"); check(shown("CAS: sin comprobar") and pantalla():find("no está disponible", 1, true), "tecla x sin CAS lo dice")
+key("1")
+
+-- -------------------------------------------------------------------- basura
+print("-- basura por on.paint")
+do
+  H.ejemplo("Portal"); key("3")
+  for _ = 1, 8 do key("down") end
+  mock.paint()
+  local noop, w30 = function() end, function() return 30 end
+  local nulo = setmetatable({}, { __index = function(_, k)
+    if k == "getStringWidth" then return w30 end
+    return noop
+  end })
+  env.on.paint(nulo); env.collectgarbage("collect")
+  local m0 = env.collectgarbage("count")
+  for _ = 1, 100 do env.on.paint(nulo) end
+  local kb = (env.collectgarbage("count") - m0) / 100
+  print(string.format("   basura por on.paint (memoria): %.2f KB", kb))
+  check(kb < 1.5, "on.paint en Memoria casi no genera basura: " .. kb)
+  key("1")
+end
+
+-- ------------------------------------------------------------------- guardar
+print("-- guardar y restaurar")
+H.ejemplo("Portal"); H.set_tool("carga"); key("3")
+local doc = mock.save()
+eq(doc.cfg.tool, "carga", "se guarda la herramienta de modelado")
+mock.restore(doc); eq(R.modo, nil, "restore vuelve a Estructura"); eq(H.tool, "carga")
+
+-- ----------------------------------------------------------------- expresiones
+print("-- expresiones")
+for s, v in pairs({ ["2*3"] = 6, ["5/2"] = 2.5, ["sqrt(2)"] = math.sqrt(2), ["2^3"] = 8, ["(1+2)*4"] = 12,
+    ["-2^2"] = -4, ["2^-1"] = 0.5, ["2^3^2"] = 512, ["pi/2"] = math.pi / 2, ["\207\128*2"] = 2 * math.pi,
+    ["1e-3"] = 1e-3, ["2,5*2"] = 5, ["\226\136\1463+1"] = -2, ["--2"] = 2, ["1.5E+2"] = 150, [".5"] = 0.5,
+    ["10-2-3"] = 5, ["12/2/3"] = 2, ["\226\136\154(9)"] = 3, ["3\194\178"] = 9, [" 7 "] = 7, ["sqrt(sqrt(16))*2"] = 4 }) do
+  local r = D.parse_num(s)
+  check(r and math.abs(r - v) < 1e-12, "expresion " .. s .. " = " .. tostring(r))
+end
+for _, s in ipairs({ "", "1/0", "0/0", "2+", "(2", "2)", "0x10", "nan", "inf", "abc", "1..2", "sqrt(-1)", "sqrt2",
+    "2e", "1/(2-2)", "10^1000", "2pi", "*3", "()" }) do
+  eq(D.parse_num(s), nil, "no es numero: '" .. s .. "'")
+end
+do
+  local val
+  D.form({ titulo = "t", campos = { { id = "a", etq = "a (m)", valor = 1 } }, aceptar = function(v) val = v.a end })
+  for _, c in ipairs({ "(", "1", "+", "2", ")", "*", "4", "^", "2", "/", "s", "q", "r", "t", "(", "4", ")" }) do key(c) end
+  check(shown("(1+2)*4^2/sqrt(4)|"), "el campo muestra la expresion completa");   for _ = 1, 8 do key("9") end
+  mock.paint()
+  local ok, t = mock.has_text("(1+2)")
+  check(ok and #t.text == 21 and t.x + t.w < 305, "limite de 20 caracteres dentro de la caja")
+  png("mem_09_expresion")
+  for _ = 1, 3 do key("backspace") end
+  key("enter"); eq(val, 24, "ENTER evalua")
+  D.form({ titulo = "t", campos = { { id = "a", etq = "a", valor = 1 } }, aceptar = function(v) val = v.a end })
+  key("\207\128"); key("backspace"); key("2"); mock.env.on.charIn("\226\136\154("); key("4"); key("enter")
+  check(D.activo() ~= nil, "2sqrt sin operador no es valido"); key("escape")
+  D.form({ titulo = "t", campos = { { id = "n", etq = "n", tipo = "texto", valor = "" } }, aceptar = function(v) val = v.n end })
+  for c in ("abcdefghijklmnopqrst"):gmatch(".") do key(c) end
+  key("enter"); eq(#val, 14, "el texto sigue en 14")
+end
+
+-- ayuda y leyenda
+H.ayuda()
+do
+  local todo = ""
+  for _ = 1, 80 do todo = todo .. pantalla(); key("down") end
+  for _, s in ipairs({ "PESTAÑAS", "MEMORIA", "sqrt(2)", "HERRAMIENTAS" }) do check(todo:find(s, 1, true), "ayuda: " .. s) end
+  key("escape")
+end
+
+-- ------------------------------------------------------------ metodo de verdad
+print("-- rigidez real")
+M.METODOS[1] = real
+M.reiniciar()
+if pcall(env.require, "metodos.rigidez") then
+  mock.set_cas("simult")
+  for _, nombre in ipairs(ED.ejemplos) do
+    for _, un in ipairs({ "kN-m", "N-m", "tf-m" }) do
+      U.set(un); R.unidades_cambiaron()
+      H.ejemplo(nombre); key("3")
+      eq(R.modo, "mem", nombre)
+      local _, n = M.capitulo()
+      check(n and n >= 8, nombre .. ": capitulos " .. tostring(n))
+      for k = 1, n or 0 do
+        M.ir_cap(k)
+        recorrer(nombre .. " " .. un .. " cap " .. k)
+        check(not mock.has_text("Error al componer"), nombre .. " cap " .. k)
+        if un == "kN-m" and nombre == "Portal" then png(string.format("mem_10_portal_cap%02d", k)) end
+      end
+      key("x")
+      local p = pantalla()
+      check(not p:find("NO coincide", 1, true), nombre .. " " .. un .. ": CAS no contradice")
+      key("1")
+    end
+  end
+  U.set("kN-m"); R.unidades_cambiaron()
+  mock.set_cas("off")
+else
+  print("   (metodos.rigidez todavia no existe)")
+end
+
+check(math.evalStr == nil, "mock limpio")
+print(string.format("== test_memoria: %d comprobaciones, %d fallo(s)", checks, fails))
+print("PNG en build/png/: " .. pngs)
+os.exit(fails == 0 and 0 or 1)
