@@ -1,4 +1,4 @@
-# App Estructural v2.0
+# App Estructural v2.1
 
 App nueva para la TI-Nspire CX II CAS, en desarrollo. Parte de Estructural v1.1, que sigue intacta en la raíz del repositorio.
 
@@ -20,7 +20,9 @@ Pase `App_Estructural_v2.tns` a la calculadora con TI-Nspire Computer Link. Las 
 | `1` `2` `3` | Estructura, Diagramas, Memoria |
 | flechas | en Memoria: arriba/abajo desplazan, izquierda/derecha cambian de capítulo |
 | `i` o `enter` | en Memoria: índice |
-| `x` | en Memoria: comprobar el sistema con el CAS (hasta 12 grados de libertad) |
+| `tab` | en Memoria: elegir el método (rigidez, fuerzas, pendiente-deflexión) |
+| `o` | en Memoria: opciones del método, como las redundantes |
+| `x` | en Memoria: comprobar el sistema del método con el CAS (hasta 12 incógnitas) |
 
 ## Generar y probar
 

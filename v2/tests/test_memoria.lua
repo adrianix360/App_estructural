@@ -108,7 +108,8 @@ do
   for _ = 1, 14 do key("tab"); visto[R.modo] = true end
   check(not visto.mem and visto.ecs and visto.tabla, "TAB en Diagramas recorre solo los diagramas")
 end
-key("3"); key("tab"); eq(R.modo, "mem", "TAB no cambia en Memoria")
+key("3"); key("tab"); eq(R.modo, "mem", "TAB no sale de la Memoria")
+check(D.activo() ~= nil and shown("Método de la memoria"), "TAB abre el menu de metodos"); key("escape")
 key("1")
 -- unidades desde la etiqueta
 mock.click(H.unidad.x + 5, 5); check(D.activo() ~= nil and shown("Unidades de presentacion"), "clic en la unidad abre el menu")
@@ -136,7 +137,10 @@ end
 
 -- ---------------------------------------------------------- metodo de prueba
 print("-- memoria con un metodo de prueba")
-local real = M.METODOS[1]
+local real, todos = M.METODOS[1], M.METODOS
+eq(todos[1] == "metodos.rigidez" and todos[2] == "metodos.fuerzas" and todos[3] == "metodos.pendiente", true,
+   "lista de metodos")
+M.METODOS = { real }          -- las pruebas siguientes usan su propia lista
 local generados = 0
 local function falso(ncaps)
   return {
@@ -311,7 +315,7 @@ do
     check(r == nil and type(por) == "string" and por ~= "", "rechaza '" .. s .. "'")
   end
 end
-M.METODOS[1] = falso(3)
+M.METODOS[1] = real
 local function ir_final() for _ = 1, 400 do key("down") end; mock.paint() end
 local function pantalla()
   mock.paint()
@@ -493,6 +497,174 @@ if pcall(env.require, "metodos.rigidez") then
 else
   print("   (metodos.rigidez todavia no existe)")
 end
+
+-- ------------------------------------------------ metodos, opciones y sistema
+print("-- metodo, opciones y sistema")
+local visto_op, visto_opc
+local sis_x = { 12.5, -40 }
+local function con_opciones(lista_n)
+  return {
+    id = "conop", nombre = "Método de las fuerzas",
+    aplica = function() return true end,
+    opciones = function(modelo, res, op)
+      visto_opc = op
+      local out = {}
+      for k, n in ipairs(lista_n) do
+        local id = (n == 1) and "terminos" or "red"
+        local items = (n == 1) and { "M y N", "Solo M" } or { "R1y", "R2y", "R3y", "M de extremo 1-i", "N barra 2" }
+        local auto = (n == 1) and { 1 } or { 1, 2, 3 }
+        out[k] = { id = id, titulo = (n == 1) and "Términos" or "Redundantes", items = items, n = n,
+                   sel = (op and op[id]) or auto }
+      end
+      return out
+    end,
+    generar = function(modelo, res, u, op)
+      visto_op = op
+      return { metodo = "Método de las fuerzas",
+        caps = { { titulo = "Compatibilidad y solución", bloques = function() return { { t = "p", s = "δ·X = −δ0" } } end } },
+        sistema = function()
+          return { A = { { 2, 1 }, { 1, 3 } }, b = { 2 * sis_x[1] + sis_x[2], sis_x[1] + 3 * sis_x[2] },
+                   x = { sis_x[1], sis_x[2] }, etq = { "X1", "X2" }, clase = { 3, 4 } }
+        end }
+    end,
+  }
+end
+local function lista(t) return t and table.concat(t, ",") or "nil" end
+local no_aplica = { id = "pend", nombre = "Pendiente-deflexión",
+  aplica = function() return false, "No aplica a cerchas puras" end,
+  opciones = function() return { { id = "z", titulo = "Z", items = { "a" }, n = 1 } } end, generar = error }
+
+-- todas las combinaciones de la barra de herramientas
+local n_png = 11
+for _, varios in ipairs({ false, true }) do
+  for _, opc in ipairs({ false, true }) do
+    for _, cas in ipairs({ false, true }) do
+      key("1"); M.reiniciar(); mock.set_cas(cas and "simult" or "off")
+      local met = con_opciones(opc and { 3 } or {})
+      M.METODOS = varios and { met, no_aplica } or { met }
+      H.ejemplo("Portal"); key("3")
+      local label = "barra metodo=" .. tostring(varios) .. " opc=" .. tostring(opc) .. " cas=" .. tostring(cas)
+      eq(boton("m_met") ~= nil, varios, label .. " Método")
+      eq(boton("m_opc") ~= nil, opc, label .. " Opciones")
+      eq(boton("m_cas") ~= nil, cas, label .. " CAS")
+      local previo = 0
+      for _, b in ipairs(H.botones) do
+        check(b.x >= previo and b.x + b.w <= mock.W and b.y >= H.TAB_H and b.y + b.h <= V.rect.y, label .. " " .. b.id)
+        previo = b.x + b.w
+      end
+      eq(H.botones[#H.botones].id, "r_volver", label .. " Modelar al final")
+      check(shown("Método de las fuerzas"), label .. ": nombre del metodo en la cabecera")
+      limpio(label)
+      png(string.format("mem_%02d_barra_%d%d%d", n_png, varios and 1 or 0, opc and 1 or 0, cas and 1 or 0))
+      n_png = n_png + 1
+    end
+  end
+end
+
+-- metodo que no aplica
+mock.set_cas("simult")
+key("tab"); check(shown("Pendiente-deflexión (no aplica)"), "marca (no aplica)")
+png("mem_19_menu_metodo")
+key("2"); check(shown("No aplica a cerchas puras"), "el motivo es el unico capitulo")
+eq(select(2, M.capitulo()), 1); eq(boton("m_opc"), nil, "sin Opciones si no aplica")
+key("o"); check(D.activo() == nil, "o sin opciones no abre nada")
+key("x"); check(pantalla():find("no tiene aquí un sistema", 1, true), "CAS sin sistema"); eq(mock.cas_llamadas, 0)
+eq(M.id_metodo(), "pend")
+-- un modulo ausente no aparece en el menu
+M.METODOS = { "metodos.no_existe", con_opciones({}), no_aplica }; M.elegir_metodo(2)
+eq(#M.disponibles(), 2, "modulo ausente fuera del menu")
+M.METODOS = { con_opciones({ 3 }), no_aplica }; M.elegir_metodo(1)
+
+-- multiple: marcar, contar, Listo, ESC, Automático
+eq(visto_op, nil); mock.paint(); eq(visto_op, nil, "sin eleccion: op = nil")
+key("o"); check(D.activo() ~= nil and shown("Redundantes 3/3"), "o abre la lista con contador")
+check(shown("[x] R3y") and shown("[ ] M de extremo 1-i") and shown("Listo") and shown("Automático"), "marcas")
+png("mem_20_redundantes")
+key("3"); check(shown("Redundantes 2/3") and shown("[ ] R1y"), "desmarcar reabre"); eq(D.activo().sel, 3, "misma posicion")
+key("1"); check(D.activo() ~= nil and shown("Marque exactamente 3 (lleva 2)."), "Listo con 2 explica y sigue")
+png("mem_21_listo_mal")
+key("escape"); check(D.activo() == nil and R.modo == "mem", "ESC descarta"); mock.paint(); eq(visto_op, nil)
+clic_boton("m_opc"); check(shown("Redundantes 3/3"), "boton Opciones; lo descartado no queda")
+key("3"); key("6"); check(shown("Redundantes 3/3") and shown("[x] M de extremo 1-i"))
+key("1"); check(D.activo() == nil, "Listo cierra"); mock.paint()
+eq(lista(visto_op and visto_op.red), "2,3,4", "op llega a generar")
+key("o"); for _ = 1, 4 do key("down") end; key("enter"); eq(D.activo().sel, 5, "flechas + ENTER conservan posicion")
+key("escape")
+key("o"); key("2"); mock.paint(); eq(visto_op, nil, "Automático borra la eleccion")
+-- el menu largo conserva el desplazamiento
+do
+  local largo = { id = "largo", nombre = "Largo", aplica = function() return true end,
+    opciones = function() local it = {}; for i = 1, 30 do it[i] = "R" .. i end
+      return { { id = "red", titulo = "Redundantes", items = it, n = 2, sel = { 1, 2 } } } end,
+    generar = function() return { caps = { { titulo = "c", bloques = function() return {} end } } } end }
+  M.METODOS = { largo }; M.elegir_metodo(1); key("o")
+  for _ = 1, 20 do key("down") end
+  local top, sel = D.activo().top, D.activo().sel
+  key("enter"); check(D.activo().top == top and D.activo().sel == sel and top > 1, "reabre en el mismo sitio")
+  key("escape")
+  M.METODOS = { con_opciones({ 3 }), no_aplica }; M.elegir_metodo(1)
+end
+
+-- las elecciones se guardan por metodo y se borran al cambiar el modelo
+key("o"); key("3"); key("6"); key("1")
+M.elegir_metodo(2); M.elegir_metodo(1); mock.paint()
+eq(lista(visto_op and visto_op.red), "2,3,4", "se conserva al cambiar de metodo")
+key("q"); mock.paint(); eq(lista(visto_op and visto_op.red), "2,3,4", "se conserva al cambiar unidades")
+U.set("kN-m"); R.unidades_cambiaron()
+visto_op = "?"; ED.hacer(function(m) return ED.set_carga_nodo(m, 2, 3, 0, 0) end); mock.paint()
+eq(visto_op, nil, "cambio de modelo: vuelve a automatico"); eq(visto_opc, nil)
+-- varias opciones: primero se elige cual; n = 1 fija directamente
+M.METODOS = { con_opciones({ 3, 1 }) }; M.elegir_metodo(1)
+key("o"); check(shown("Opciones del método") and shown("Términos") and shown("Redundantes"), "menu de opciones")
+png("mem_22_opciones")
+key("2"); check(shown("Solo M") and shown("Automático"), "lista n = 1")
+key("2"); check(D.activo() == nil, "n = 1 fija directo"); mock.paint()
+eq(lista(visto_op and visto_op.terminos), "2")
+key("o"); key("1"); eq(D.activo().sel, 1); key("escape")
+key("o"); key("2"); eq(D.activo().sel, 2, "marca lo vigente"); key("3"); mock.paint(); eq(visto_op, nil, "Automático n = 1")
+
+-- CAS sobre un sistema que no es el de rigidez
+mock.set_cas("simult"); key("x")
+eq(mock.cas_llamadas, 1)
+check(mock.cas_ultima:find("simult([[2,1][1,3]]", 1, true), "resuelve el sistema del documento: " .. mock.cas_ultima)
+check(shown("CAS: coincide") and pantalla():find("Método de las fuerzas: coincide", 1, true), "nombra el metodo")
+limpio("CAS fuerzas"); png("mem_23_cas_fuerzas")
+math.evalStr = function() return "[[12.5][-41]]" end
+key("x"); check(pantalla():find("NO coincide", 1, true) and pantalla():find("X2", 1, true), "incognita X2")
+math.evalStr = nil
+mock.set_cas("off")
+
+-- persistencia del metodo
+M.METODOS = { real, con_opciones({}) }
+key("1"); M.reiniciar(); H.ejemplo("Portal"); key("3"); M.elegir_metodo(2); key("1"); key("3")
+eq(M.id_metodo(), "conop", "persiste con el documento abierto")
+ED.hacer(function(m) return ED.set_carga_nodo(m, 2, 4, 0, 0) end); eq(M.id_metodo(), "conop", "y al cambiar el modelo")
+local guardado = mock.save(); eq(guardado.cfg.metodo, "conop", "cfg.metodo")
+M.reiniciar(); mock.restore(guardado)
+eq(R.modo, nil, "se reabre en Estructura"); eq(M.id_metodo(), "conop", "metodo restaurado")
+guardado.cfg.metodo = nil; mock.restore(guardado); eq(M.id_metodo(), "rigidez", "documento viejo")
+guardado.cfg.metodo = "no_existe"; mock.restore(guardado); eq(M.id_metodo(), "rigidez", "metodo desconocido")
+guardado.cfg = nil; mock.restore(guardado); eq(M.id_metodo(), "rigidez", "sin cfg")
+
+-- los metodos reales que ya existan
+M.METODOS = todos
+for _, nombre in ipairs(ED.ejemplos) do
+  key("1"); M.reiniciar(); mock.set_cas("simult"); H.ejemplo(nombre); key("3")
+  for _, i in ipairs(M.disponibles()) do
+    M.elegir_metodo(i); mock.paint()
+    local label = nombre .. " " .. tostring(M.id_metodo())
+    limpio(label)
+    local _, n = M.capitulo()
+    for k = 1, n or 0 do
+      M.ir_cap(k); recorrer(label .. " cap " .. k)
+      check(not mock.has_text("Error al componer"), label .. " cap " .. k)
+      if nombre == "Portal" and i > 1 then png(string.format("mem_3%d_%s_cap%02d", i, M.id_metodo(), k)) end
+    end
+    check(not mock.has_text("No se pudo generar"), label)
+    key("x"); check(not pantalla():find("NO coincide", 1, true), label .. ": CAS no contradice")
+  end
+end
+mock.set_cas("off"); key("1")
 
 check(math.evalStr == nil, "mock limpio")
 print(string.format("== test_memoria: %d comprobaciones, %d fallo(s)", checks, fails))

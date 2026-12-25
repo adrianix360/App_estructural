@@ -1,6 +1,6 @@
 platform.apiLevel = '2.4'
 
--- main.lua - Punto de entrada de App Estructural v2.0 (TI-Nspire CX II CAS).
+-- main.lua - Punto de entrada de App Estructural v2.1 (TI-Nspire CX II CAS).
 -- Autor: Adrián Castro Ramírez.
 -- Solo cablea los eventos on.* hacia ui.herramientas / ui.dialogo, dibuja con ui.dibujo y
 -- guarda/restaura el documento. La logica vive en src/ui/*.lua.
@@ -159,7 +159,8 @@ end
 function on.save()
   local t = ED.exportar()
   t.cfg = { rejilla = V.rejilla, snap_i = V.snap_i, tool = H.tool_prev or H.tool, s = V.s, ox = V.ox, oy = V.oy,
-            unidades = U.actual, def_real = Res.def_real and true or false, auto = V.auto and true or false }
+            unidades = U.actual, def_real = Res.def_real and true or false, auto = V.auto and true or false,
+            metodo = Mem.id_metodo() }
   return t
 end
 
@@ -175,6 +176,7 @@ function on.restore(t)
   if type(c) == "table" then
     if type(c.unidades) == "string" then U.set(c.unidades) end
     if type(c.def_real) == "boolean" then Res.def_real = c.def_real end
+    if type(c.metodo) == "string" then Mem.fijar_metodo(c.metodo) end
     Res.unidades_cambiaron()
     if type(c.rejilla) == "boolean" then V.rejilla = c.rejilla end
     if type(c.snap_i) == "number" and V.pasos[c.snap_i] then V.snap_i = c.snap_i end

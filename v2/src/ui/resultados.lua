@@ -1557,7 +1557,7 @@ function R.leyenda()
     "Reacciones (magenta): flecha en el sentido de la fuerza que ejerce el apoyo; Mz + antihorario.",
     "Circulos sobre la barra: puntos de V=0 o M=0.",
     "PESTAÑAS: 1 Estructura, 2 Diagramas, 3 Memoria (o clic arriba).",
-    "MEMORIA: arriba/abajo desplazan, izq/der cambian de capitulo, i o ENTER abre el indice, x comprueba K·d = F con el CAS, ESC vuelve a Estructura.",
+    "MEMORIA: arriba/abajo desplazan, izq/der cambian de capitulo, i o ENTER abre el indice, TAB elige el metodo, o abre sus opciones (redundantes, etc.), x comprueba con el CAS el sistema del metodo, ESC vuelve a Estructura.",
     "CAMPOS numericos: aceptan operaciones, p. ej. 2*3, 5/2, sqrt(2), 2^3, (1+2)*4, pi.",
     "TECLAS: r Reac, n N, v V, m M, d Deformada, t Tabla, e Ecuaciones, TAB siguiente vista.",
     "+/- escala del diagrama o factor de la deformada; 0 = deformada real.",

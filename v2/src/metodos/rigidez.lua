@@ -738,7 +738,21 @@ function R.generar(modelo, res, u)
   cap("Fuerzas de barra", cap_fuerzas)
   cap("Reacciones", cap_reacciones)
   cap("Comprobación", cap_comprobacion)
-  return { metodo = R.nombre, caps = caps }
+  -- sistema que resuelve el metodo, en unidades internas (boton CAS)
+  local function sistema()
+    local C = ctx()
+    local sis = C.sis
+    local x, lab, clase = {}, {}, {}
+    for f = 1, sis.nf do
+      local g = sis.inv[f]
+      x[f] = desp(C.res, g) or 0
+      lab[f] = etq(g)
+      clase[f] = (g % 3 == 0) and 2 or 1      -- 1 traslaciones, 2 giros
+    end
+    return { A = sis.K, b = sis.F, x = x, etq = lab, clase = clase,
+             nombre = "K·d = F", incognitas = "GDL libres", vacio = "grados de libertad libres" }
+  end
+  return { metodo = R.nombre, caps = caps, sistema = sistema }
 end
 
 return R

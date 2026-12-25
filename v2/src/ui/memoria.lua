@@ -1,7 +1,11 @@
 -- ui/memoria.lua - Pestana Memoria: muestra el documento de un metodo (docs/memoria.md).
 --   M.METODOS          lista de modulos en src/metodos/ (agregar un metodo = una linea)
 --   M.pintar(gc, V, PR)   M.arrow(k)   M.tecla(c)   M.invalidar()   M.indice()   M.estado()
---   M.comprobar() -> ok, msg   resuelve K·d = F con el CAS y lo compara (solo por accion de la persona)
+--   M.comprobar() -> ok, msg   resuelve el sistema del metodo (doc.sistema) con el CAS y lo compara
+--                              (solo por accion de la persona)
+--   M.menu_metodo()  M.menu_opciones()  M.hay_opciones()  M.disponibles()  M.modelo_cambiado()
+--   M.id_metodo()  M.fijar_metodo(id)   (para on.save / on.restore)
+--   M.al_cambiar_barra   callback: cambio algo que afecta a la barra de herramientas
 -- El capitulo abierto se compone UNA vez en lineas planas (parrafos partidos, matrices en grupos de
 -- 6 columnas) y on.paint solo recorre las visibles, sin crear tablas.
 local ED = require("ui.modelo_ed")
@@ -16,6 +20,8 @@ local M = {}
 -- Cada entrada es el nombre de un modulo (o la tabla del metodo, p. ej. en las pruebas)
 M.METODOS = {
   "metodos.rigidez",
+  "metodos.fuerzas",
+  "metodos.pendiente",
 }
 M.imet = 1
 M.icap = 1
@@ -35,6 +41,8 @@ local hoja                   -- capitulo compuesto: lineas + cabecera
 local titulo_abierto         -- para conservar el capitulo al rehacer el documento
 local extra = {}             -- bloques anadidos (comprobacion CAS) por capitulo
 local al_final = false
+local ops = {}               -- ops[id de metodo] = { [id de opcion] = {indices} }
+local ver_modelo = 0         -- un menu abierto sobre otro modelo se descarta
 
 local function redraw()
   if platform and platform.window then platform.window:invalidate() end
@@ -54,6 +62,63 @@ function M.nombre_metodo(i)
   return met and met.nombre or tostring(M.METODOS[i])
 end
 
+-- Identificador estable de una entrada de METODOS ("metodos.fuerzas" -> "fuerzas")
+local function id_de(ent)
+  if type(ent) == "table" then return ent.id or ent.nombre end
+  return ent and tostring(ent):match("([^.]+)$")
+end
+
+function M.id_metodo()
+  return id_de(M.METODOS[M.imet])
+end
+
+-- Indices de METODOS cuyo modulo se puede cargar
+function M.disponibles()
+  local t = {}
+  for i = 1, #M.METODOS do
+    if cargar(M.METODOS[i]) then t[#t + 1] = i end
+  end
+  return t
+end
+
+-- true | false, motivo   (un metodo que falla cuenta como que no aplica)
+local function aplica(met)
+  local ok, si, por = pcall(met.aplica, ED.m, Res.res)
+  if not ok then return false, "Error del método: " .. tostring(si), true end
+  if not si then return false, por or "El método no aplica a este modelo" end
+  return true
+end
+
+local function op_de(id)
+  local o = id and ops[id]
+  if o and next(o) ~= nil then return o end
+  return nil
+end
+
+-- Opciones del metodo vigente: lista (vacia si no tiene, no aplica o falla)
+local function lista_opciones()
+  local ent = M.METODOS[M.imet]
+  local met = cargar(ent)
+  if not (Res.res and met and type(met.opciones) == "function" and aplica(met)) then return {} end
+  local ok, l = pcall(met.opciones, ED.m, Res.res, op_de(id_de(ent)))
+  local out = {}
+  if ok and type(l) == "table" then
+    for i = 1, #l do
+      local o = l[i]
+      if type(o) == "table" and o.id and type(o.items) == "table" and #o.items > 0 then out[#out + 1] = o end
+    end
+  end
+  return out
+end
+
+function M.hay_opciones()
+  return #lista_opciones() > 0
+end
+
+local function barra_cambio()
+  if M.al_cambiar_barra then M.al_cambiar_barra() end
+end
+
 local function unidades()
   local f, e = U.factor, U.etiqueta
   return { F = f("fuerza"), uF = e("fuerza"), uM = e("momento"), E = f("E"), uE = e("E"), A = f("A"), uA = e("A"),
@@ -61,20 +126,19 @@ local function unidades()
 end
 
 local function cap_aviso(tipo, texto)
-  return { { titulo = "Memoria", bloques = function() return { { t = tipo, s = texto } } end } }
+  return { caps = { { titulo = "Memoria", bloques = function() return { { t = tipo, s = texto } } end } } }
 end
 
 local function generar(ent)
   local met, motivo = cargar(ent)
   if not met then return cap_aviso("mal", motivo) end
-  local ok, si, por = pcall(met.aplica, ED.m, Res.res)
-  if not ok then return cap_aviso("mal", "Error del método: " .. tostring(si)) end
-  if not si then return cap_aviso("p", por or "El método no aplica a este modelo") end
-  local ok2, d = pcall(met.generar, ED.m, Res.res, unidades())
+  local si, por, fallo = aplica(met)
+  if not si then return cap_aviso(fallo and "mal" or "p", por) end
+  local ok2, d = pcall(met.generar, ED.m, Res.res, unidades(), op_de(id_de(ent)))
   if not ok2 or type(d) ~= "table" or type(d.caps) ~= "table" or #d.caps == 0 then
     return cap_aviso("mal", "No se pudo generar la memoria: " .. tostring(d))
   end
-  return d.caps
+  return d
 end
 
 function M.invalidar()
@@ -83,7 +147,14 @@ function M.invalidar()
   al_final = false
 end
 
+-- El modelo cambio: las elecciones de redundantes, etc. ya no valen
+function M.modelo_cambiado()
+  ops = {}
+  ver_modelo = ver_modelo + 1
+end
+
 function M.reiniciar()
+  M.modelo_cambiado()
   M.invalidar()
   M.imet, M.icap, M.scroll, titulo_abierto = 1, 1, 0, nil
 end
@@ -94,7 +165,10 @@ local function vigente()
   local ent = M.METODOS[M.imet]
   if doc and doc.res == Res.res and doc.uver == U.ver and doc.ent == ent then return true end
   M.invalidar()
-  doc = { res = Res.res, uver = U.ver, ent = ent, caps = generar(ent) }
+  local d = generar(ent)
+  local met = cargar(ent)
+  doc = { res = Res.res, uver = U.ver, ent = ent, caps = d.caps, sistema = d.sistema,
+          metodo = met and met.nombre }
   -- conserva el capitulo si sigue existiendo (por titulo; si no, por posicion)
   local i
   for k = 1, #doc.caps do
@@ -129,7 +203,107 @@ function M.elegir_metodo(k)
   if not M.METODOS[k] then return end
   M.imet, M.icap, M.scroll, titulo_abierto = k, 1, 0, nil
   M.invalidar()
+  barra_cambio()
   redraw()
+end
+
+function M.fijar_metodo(id)
+  for _, i in ipairs(M.disponibles()) do
+    if id_de(M.METODOS[i]) == id then M.elegir_metodo(i); return true end
+  end
+  return false
+end
+
+-- -------------------------------------------------------- metodo y opciones
+function M.menu_metodo()
+  local idx = M.disponibles()
+  if #idx == 0 then return end
+  local items, sel = {}, 1
+  for k, i in ipairs(idx) do
+    local met = cargar(M.METODOS[i])
+    local nombre = tostring(met.nombre or M.METODOS[i])
+    if Res.res and not aplica(met) then nombre = nombre .. " (no aplica)" end
+    items[k] = nombre
+    if i == M.imet then sel = k end
+  end
+  D.menu({ titulo = "Método de la memoria", items = items, sel = sel, ancho = 270,
+           elegir = function(k) M.elegir_metodo(idx[k]) end })
+end
+
+-- indices = nil vuelve a la eleccion automatica
+local function fijar_opcion(id_op, indices)
+  local id = M.id_metodo()
+  ops[id] = ops[id] or {}
+  ops[id][id_op] = indices
+  M.scroll = 0
+  M.invalidar()
+  redraw()
+end
+
+local function menu_opcion(o)
+  local ver, idmet = ver_modelo, M.id_metodo()
+  local function vigente_aun() return ver == ver_modelo and idmet == M.id_metodo() end
+  local n = o.n or 1
+  local ni = #o.items
+  if n == 1 then
+    local items = {}
+    for i = 1, ni do items[i] = tostring(o.items[i]) end
+    items[ni + 1] = "Automático"
+    local propio = ops[idmet] and ops[idmet][o.id]
+    D.menu({ titulo = tostring(o.titulo), items = items, ancho = 290,
+             sel = (o.sel and o.sel[1]) or (propio and propio[1]) or 1,
+             elegir = function(k)
+               if vigente_aun() then fijar_opcion(o.id, (k <= ni) and { k } or nil) end
+             end })
+    return
+  end
+  -- varios a la vez: se marcan y "Listo" confirma (ESC descarta)
+  local marca, cuenta = {}, 0
+  for _, i in ipairs(o.sel or {}) do
+    if i >= 1 and i <= ni and not marca[i] then marca[i] = true; cuenta = cuenta + 1 end
+  end
+  local function abrir(pos, top, msg)
+    local items = { "Listo", "Automático" }
+    for i = 1, ni do items[i + 2] = (marca[i] and "[x] " or "[ ] ") .. tostring(o.items[i]) end
+    local d
+    d = D.menu({ titulo = tostring(o.titulo) .. " " .. cuenta .. "/" .. n, items = items, sel = pos, msg = msg,
+      ancho = 290,
+      elegir = function(k)
+        if not vigente_aun() then return end
+        if k == 1 then
+          if cuenta ~= n then
+            abrir(1, 1, "Marque exactamente " .. n .. " (lleva " .. cuenta .. ").")
+            return
+          end
+          local t = {}
+          for i = 1, ni do if marca[i] then t[#t + 1] = i end end
+          fijar_opcion(o.id, t)
+        elseif k == 2 then
+          fijar_opcion(o.id, nil)
+        else
+          local i = k - 2
+          marca[i] = not marca[i] or nil
+          cuenta = cuenta + (marca[i] and 1 or -1)
+          abrir(k, d.top)
+        end
+      end })
+    d.top = top or 1
+    D.asegurar_visible(d)
+  end
+  abrir(1)
+end
+
+function M.menu_opciones()
+  if not vigente() then return end
+  local l = lista_opciones()
+  if #l == 0 then return false end
+  if #l == 1 then menu_opcion(l[1]); return true end
+  local items = {}
+  for i = 1, #l do items[i] = tostring(l[i].titulo) end
+  local ver = ver_modelo
+  D.menu({ titulo = "Opciones del método", items = items, ancho = 270,
+           elegir = function(k) if ver == ver_modelo then menu_opcion(l[k]) end end })
+  return true
 end
 
 -- ------------------------------------------------------------------ formato
@@ -364,9 +538,17 @@ local function componer(gc, PR, w)
   for i = 1, #L do
     if L[i].u then wu = max(wu, gc:getStringWidth(L[i].u)) end
   end
+  local libre = w - 4 - wc - 8 - (wu > 0 and wu + 8 or 0)     -- borde derecho para titulo y metodo
   PR.fuente(gc, "b", 9)
   hoja = { w = w, L = L, cuenta = cuenta, xc = w - 4 - wc, xu = w - 4 - wc - 8,
-           titulo = recortar(gc, tostring(cap.titulo), w - 4 - wc - 8 - (wu > 0 and wu + 8 or 0) - 4) }
+           titulo = recortar(gc, tostring(cap.titulo), libre - 4) }
+  -- el nombre del metodo solo si cabe entero junto al titulo
+  if doc.metodo then
+    local wt = gc:getStringWidth(hoja.titulo)
+    PR.fuente(gc, "r", 7)
+    local wm = gc:getStringWidth(doc.metodo)
+    if 4 + wt + 10 + wm <= libre then hoja.metodo, hoja.xm = doc.metodo, libre - wm end
+  end
 end
 
 -- ------------------------------------------------------------------- pintar
@@ -391,6 +573,7 @@ function M.pintar(gc, V, PR)
   PR.txt(gc, hoja.titulo, R.x + 4, R.y + 1, 9, "l", "b")
   PR.setc(gc, C.etiq)
   PR.txt(gc, hoja.cuenta, R.x + hoja.xc, R.y + 3, 7, "l")
+  if hoja.metodo then PR.txt(gc, hoja.metodo, R.x + hoja.xm, R.y + 3, 7, "l") end
   for k = 1, vis do
     local l = L[M.scroll + k]
     if not l then break end
@@ -443,66 +626,68 @@ function M.tecla(c)
   local k = c:lower()
   if k == "i" then M.indice(); return true end
   if k == "x" then return true, M.comprobar() end
+  if k == "o" then M.menu_opciones(); return true end
   return false
 end
 
 local EST = "^v < > capítulo | i índice"
 local EST_CAS = "^v < > cap. | i índice | x CAS"
+local EST_OPC = "^v < > cap. | i índice | o opc."
+local EST_TODO = "<> cap. | i índice | o opc. | x CAS"
+local con_opciones = false     -- lo fija la barra de herramientas
+function M.fijar_con_opciones(v) con_opciones = v end
 function M.estado()
-  return CAS.disponible() and EST_CAS or EST
+  if CAS.disponible() then return con_opciones and EST_TODO or EST_CAS end
+  return con_opciones and EST_OPC or EST
 end
 
 -- ------------------------------------------------------- comprobacion con CAS
-local NOMBRE_GDL = { "u", "v", "θ" }
-
--- Compara la solucion del CAS con res.d; devuelve el bloque y el mensaje corto
+-- Compara la solucion del CAS con la del sistema del documento; devuelve ok, tipo de bloque y texto
 local function comparar()
-  if not CAS.disponible() then return false, "p", "Comprobación con CAS: el CAS no está disponible." end
-  local ok, S = pcall(require, "core.solver")
-  if not ok or type(S) ~= "table" then return false, "p", "Comprobación con CAS: solver no disponible." end
-  local sis, err = S.sistema(ED.m)
-  if not sis then
-    return false, "p", "Comprobación con CAS: " .. tostring(err and err.msg or "no hay sistema")
+  local PRE = "Comprobación con CAS: "
+  local FIN = " La solución propia no cambia."
+  if not CAS.disponible() then return false, "p", PRE .. "el CAS no está disponible." end
+  if type(doc.sistema) ~= "function" then
+    return false, "p", PRE .. "este método no tiene aquí un sistema de ecuaciones que comprobar."
   end
-  local nf = sis.nf
-  if nf < 1 then
-    return false, "p", "Comprobación con CAS: no hay grados de libertad libres, no hay sistema que resolver."
+  local ok, sis = pcall(doc.sistema)
+  if not ok or type(sis) ~= "table" or type(sis.A) ~= "table" or type(sis.b) ~= "table" or type(sis.x) ~= "table" then
+    return false, "p", PRE .. "no se pudo armar el sistema del método." .. FIN
   end
-  if nf > M.MAX_GDL_CAS then
-    return false, "p", "Comprobación con CAS: el modelo tiene " .. nf .. " GDL libres y solo se usa el CAS hasta "
-      .. M.MAX_GDL_CAS .. " (sería muy lento). La solución propia no cambia."
+  local met = tostring(doc.metodo or "este método")
+  local nombre = sis.nombre or ((met:find("^Método") and "el sistema del " or "el sistema de ") .. met)
+  local incognitas = sis.incognitas or "incógnitas"
+  local n = #sis.b
+  if n < 1 then
+    return false, "p", PRE .. "no hay " .. (sis.vacio or incognitas) .. ", no hay sistema que resolver."
   end
-  local x, motivo = CAS.simult(sis.K, sis.F, nf)
+  if n > M.MAX_GDL_CAS then
+    return false, "p", PRE .. nombre .. " tiene " .. n .. " " .. incognitas .. " y solo se usa el CAS hasta "
+      .. M.MAX_GDL_CAS .. " (sería muy lento)." .. FIN
+  end
+  local x, motivo = CAS.simult(sis.A, sis.b, n)
   if not x then
-    return false, "p", "Comprobación con CAS: no se pudo, " .. motivo .. ". La solución propia no cambia."
+    return false, "p", PRE .. "no se pudo, " .. motivo .. "." .. FIN
   end
-  -- tolerancia relativa al mayor valor de cada clase (traslaciones y giros)
-  local propio, cas, clase, nombre = {}, {}, {}, {}
-  local tope = { 0, 0 }
-  for g = 1, sis.ng do
-    local f = sis.libre[g]
-    if f > 0 then
-      local i = floor((g - 1) / 3) + 1
-      local k = g - 3 * (i - 1)
-      local d = Res.res.d[i]
-      local v = (k == 1 and d.ux) or (k == 2 and d.uy) or (d.rz or 0)
-      local c = (k == 3) and 2 or 1
-      propio[f], cas[f], clase[f], nombre[f] = v, x[f], c, NOMBRE_GDL[k] .. i
-      tope[c] = max(tope[c], abs(v), abs(x[f]))
-    end
+  -- tolerancia relativa al mayor valor de cada clase (traslaciones, giros, fuerzas, momentos)
+  local clase, tope = sis.clase or {}, {}
+  for i = 1, n do
+    local c = clase[i] or 1
+    tope[c] = max(tope[c] or 0, abs(sis.x[i] or 0), abs(x[i]))
   end
-  local peor, fp = 0, 1
-  for f = 1, nf do
-    local dif = abs(propio[f] - cas[f])
-    local rel = (dif <= 1e-12) and 0 or dif / tope[clase[f]]
-    if rel > peor then peor, fp = rel, f end
+  local peor, ip = 0, 1
+  for i = 1, n do
+    local dif = abs((sis.x[i] or 0) - x[i])
+    local rel = (dif <= 1e-12) and 0 or dif / tope[clase[i] or 1]
+    if rel > peor then peor, ip = rel, i end
   end
   if peor <= M.TOL_CAS then
-    return true, "ok", "CAS (simult): coincide con la solución propia en los " .. nf
-      .. " GDL libres (diferencia relativa máx. " .. format("%.1e", peor) .. ")."
+    return true, "ok", "CAS (simult), " .. nombre .. ": coincide con la solución propia en los " .. n .. " "
+      .. incognitas .. " (diferencia relativa máx. " .. format("%.1e", peor) .. ")."
   end
-  return false, "mal", "CAS (simult): NO coincide. Peor GDL " .. nombre[fp] .. ": propio "
-    .. format("%.6g", propio[fp]) .. ", CAS " .. format("%.6g", cas[fp]) .. " (diferencia relativa "
+  local etq = sis.etq and sis.etq[ip] or ("X" .. ip)
+  return false, "mal", "CAS (simult), " .. nombre .. ": NO coincide. Peor incógnita " .. etq .. ": propio "
+    .. format("%.6g", sis.x[ip] or 0) .. ", CAS " .. format("%.6g", x[ip]) .. " (diferencia relativa "
     .. format("%.1e", peor) .. "). Si el documento muestra pocas cifras, suba Mostrar dígitos y repita."
 end
 

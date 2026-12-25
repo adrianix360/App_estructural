@@ -3,20 +3,22 @@
 Lista para llegar al nivel de la app de referencia (ESTRUCTURAS H TI de SolverHPV), según lo que publica su ficha.
 Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el orden de los grupos.
 
-## Ya incluido en la v2.0
+## Ya incluido en la v2.1
 
 - [x] Todo lo de Estructural v1.1: vigas, marcos y cerchas, apoyos, resortes, asentamientos, temperatura, rótulas, reacciones,
       N, V, M, deformada, tabla, ecuaciones por tramo, clasificación, deshacer, ejemplos y modelos guardados
 - [x] Pestañas Estructura, Diagramas y Memoria
 - [x] Memoria por capítulos con índice, matrices y tablas
 - [x] **Método 1 de 26: rigidez matricial**, paso a paso
-- [x] Comprobación de K·d = F con el CAS
+- [x] **Método 2 de 26: fuerzas (flexibilidad)**, con redundantes automáticas o elegidas, hasta grado 12
+- [x] **Método 3 de 26: pendiente-deflexión**, con desplazamiento lateral, hasta 12 incógnitas
+- [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
-## Grupo A. Hiperestáticas (siguiente)
+## Grupo A. Hiperestáticas (en curso)
 
-- [ ] 2. Método de las fuerzas (flexibilidad), eligiendo las redundantes
-- [ ] 3. Pendiente-deflexión
+- [x] 2. Método de las fuerzas (flexibilidad), eligiendo las redundantes
+- [x] 3. Pendiente-deflexión
 - [ ] 4. Hardy Cross
 - [ ] 5. Kani
 - [ ] 6. Takabeya

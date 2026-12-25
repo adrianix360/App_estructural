@@ -88,9 +88,12 @@ local function layout_botones()
   if Res.modo == "mem" then
     boton("m_prev", "<", 22); boton("m_ind", "Índice", 46); boton("m_next", ">", 22)
     x = x + 8
-    if #Mem.METODOS > 1 then boton("m_met", "Método", 50) end
-    if CAS.disponible() then boton("m_cas", "Comprobar CAS", 92) end
-    x = x + 8
+    if #Mem.disponibles() > 1 then boton("m_met", "Método", 50) end
+    local opc = Mem.hay_opciones()
+    Mem.fijar_con_opciones(opc)
+    if opc then boton("m_opc", "Opciones", 58) end
+    if CAS.disponible() then boton("m_cas", "CAS", 32) end
+    x = x + 6
     boton("r_volver", "Modelar", 50)
     return
   end
@@ -145,9 +148,15 @@ function H.init()
     end
     if H.barra_a and not m.nodos[H.barra_a] then H.barra_a = nil end
     Res.invalidar()
+    Mem.modelo_cambiado()
     Mem.invalidar()
+    if Res.modo == "mem" then layout_botones() end
     if document and document.markChanged then document.markChanged() end
     redraw()
+  end
+  Mem.al_cambiar_barra = function()
+    layout_botones()
+    if document and document.markChanged then document.markChanged() end
   end
   Res.barra_sel = function()
     local s = H.sel
@@ -569,13 +578,6 @@ end
 function H.comprobar_cas()
   local ok, msg = Mem.comprobar()
   aviso(msg, not ok)
-end
-
-local function metodo_menu()
-  local items = {}
-  for i = 1, #Mem.METODOS do items[i] = Mem.nombre_metodo(i) end
-  D.menu({ titulo = "Método de la memoria", items = items, sel = Mem.imet,
-           elegir = function(k) Mem.elegir_metodo(k); redraw() end })
 end
 
 -- ------------------------------------------------------------- dialogos
@@ -1275,7 +1277,8 @@ local function accion_boton(id)
   elseif id == "m_next" then if Res.res then Mem.arrow("right") end
   elseif id == "m_ind" then Mem.indice()
   elseif id == "m_cas" then H.comprobar_cas()
-  elseif id == "m_met" then metodo_menu()
+  elseif id == "m_met" then Mem.menu_metodo()
+  elseif id == "m_opc" then Mem.menu_opciones()
   elseif id == "r_mas" then if not Res.tecla("+") then H.zoom(1.4) end
   elseif id == "r_menos" then if not Res.tecla("-") then H.zoom(1 / 1.4) end
   elseif id == "r_def" and Res.modo == "def" then Res.toggle_def()
@@ -1466,8 +1469,13 @@ local AYUDA = {
   "  Clic en la unidad (arriba der.): cambia.",
   "MEMORIA: flechas arriba/abajo desplazan,",
   "  izq/der cambian de capítulo, i o ENTER",
-  "  abre el índice, x comprueba con el CAS,",
-  "  ESC vuelve a Estructura.",
+  "  abre el índice, ESC vuelve a Estructura.",
+  "  Método (TAB): rigidez, fuerzas o",
+  "  pendiente-deflexión.",
+  "  Opciones (o): p. ej. las redundantes;",
+  "  marque y elija Listo, o Automático.",
+  "  CAS (x): resuelve con la calculadora el",
+  "  sistema del método y lo compara.",
   "CAMPOS numéricos: aceptan 2*3, 5/2,",
   "  sqrt(2), 2^3, (1+2)*4, pi.",
   "RESULTADOS: R N V M D T E; 0 o el",
@@ -1478,11 +1486,11 @@ local AYUDA = {
   "El modelo siempre se guarda en kN, m.",
   "Supuestos: Euler-Bernoulli,",
   "pequeñas deformaciones, 2D lineal.",
-  "App Estructural v2.0 · Adrián Castro Ramírez",
+  "App Estructural v2.1 · Adrián Castro Ramírez",
 }
 
 local ACERCA = {
-  "App Estructural v2.0",
+  "App Estructural v2.1",
   "Autor: Adrián Castro Ramírez",
   "Análisis estructural 2D de vigas, marcos y cerchas por el método de rigidez directa, con diagramas N, V, M y deformada.",
   "Supuestos: elementos Euler-Bernoulli, pequeñas deformaciones, material lineal elástico, análisis 2D estático (sin P-Δ ni cortante).",
@@ -1513,6 +1521,7 @@ function H.charIn(c)
     -- teclas propias de la memoria; el zoom y el encuadre no aplican
     if k == "i" then Mem.indice(); redraw(); return end
     if k == "x" then H.comprobar_cas(); redraw(); return end
+    if k == "o" then Mem.menu_opciones(); redraw(); return end
     if k == "f" or k == "z" or k == "+" or k == "=" or k == "-" or k == "_" or k == "\226\136\146"
        or k == "0" or k == "m" and not Res.res then return end
   end
@@ -1637,7 +1646,7 @@ function H.del()
 end
 
 function H.tab()
-  if Res.modo == "mem" then return end
+  if Res.modo == "mem" then Mem.menu_metodo(); redraw(); return end
   if Res.modo then Res.siguiente(1); redraw(); return end
   -- Tab: siguiente herramienta
   local orden = { "sel", "nodo", "barra", "apoyo", "carga" }

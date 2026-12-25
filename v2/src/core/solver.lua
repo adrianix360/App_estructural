@@ -161,8 +161,11 @@ local function preparar(modelo)
   return { nn = nn, nb = nb, geo = geo, elim = elim }
 end
 
--- Clasificacion numerica por el rango de la matriz de equilibrio B (docs §1).
-local function clasificar_datos(modelo, pr)
+-- Matriz de equilibrio B de los nodos. Incognitas: por barra N, Mi, Mj (si no estan liberados) y
+-- por apoyo cada reaccion (incluidos los resortes).
+--   eq = { B, n_ec, n_inc, fila[i][k] = ecuacion | 0, colb[e] = { cN, cMi | 0, cMj | 0 }, colr[i][k] = col | 0 }
+-- Cada fila suma las fuerzas que barras y apoyos hacen SOBRE el nodo. N > 0 = traccion; Mi, Mj = fl[3], fl[6].
+local function equilibrio(modelo, pr)
   local nn, nb, geo, elim = pr.nn, pr.nb, pr.geo, pr.elim
   local nodos, barras = modelo.nodos, modelo.barras
   -- filas (ecuaciones)
@@ -237,7 +240,24 @@ local function clasificar_datos(modelo, pr)
       if col > 0 then B[fila[i][k]][col] = 1 end
     end
   end
-  local rango = LA.rank(B, 1e-9, n_ec, n_inc)
+  return { B = B, n_ec = n_ec, n_inc = n_inc, fila = fila, colb = colb, colr = colr }
+end
+
+-- Equilibrio nodal para los metodos que trabajan con fuerzas. Devuelve eq, nil | nil, err.
+-- Agrega a eq: geo[e] = {L, c, s, ri, rj}, elim[i], nn, nb.
+function S.equilibrio(modelo)
+  local pr, err = preparar(modelo)
+  if not pr then return nil, err end
+  local eq = equilibrio(modelo, pr)
+  eq.geo, eq.elim, eq.nn, eq.nb = pr.geo, pr.elim, pr.nn, pr.nb
+  return eq, nil
+end
+
+-- Clasificacion numerica por el rango de la matriz de equilibrio B (docs §1).
+local function clasificar_datos(modelo, pr)
+  local eq = equilibrio(modelo, pr)
+  local n_ec, n_inc = eq.n_ec, eq.n_inc
+  local rango = LA.rank(eq.B, 1e-9, n_ec, n_inc)
   local cl = { n_ec = n_ec, n_inc = n_inc, rango = rango }
   cl.grado = n_inc - rango
   if rango < n_ec then
