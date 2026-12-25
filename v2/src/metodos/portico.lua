@@ -36,12 +36,18 @@
 --     los nudos (se informa la fuerza que falta por nivel, no es error)
 --   P.comparar(B, sol, res, u)  tabla de momentos de extremo contra rigidez (informativa)
 -- Ayudas: P.nombre(sol, e) -> "viga 2, vano 1".
+-- CARGA LATERAL (portal y voladizo, §21)
+--   P.leer_lateral(modelo) -> g, c | nil, motivo (exige carga horizontal sobre la base)
+--   P.h_infl(g, k, i)  altura de la inflexion sobre el pie de la columna (0 en base articulada)
+--   P.hip_lateral()    lineas comunes de hipotesis
+--   P.axiales(sol, k)  N de las vigas del piso por ΣFx; antes, las columnas de los pisos k y k+1
+--   P.ec_cortante(B, sol, k, u)  P.ec_axiales(B, sol, k, u)  sus ecuaciones
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local F = require("metodos.fuerzas")
 
 local Fb = F.base
-local num, limpio = Fb.num, Fb.limpio
+local num, limpio, par = Fb.num, Fb.limpio, Fb.par
 local add, H, Pf, Ec, Tab = Fb.add, Fb.H, Fb.Pf, Fb.Ec, Fb.Tab
 
 local abs, max, sqrt = math.abs, math.max, math.sqrt
@@ -302,6 +308,9 @@ function P.avisos(B, c, usa)
   if usa.h and c.ncol > 0 then
     Pf(B, "Cargas de columna: van a sus nodos como viga simple.")
   end
+  if usa.h and c.nhv > 0 then
+    Pf(B, "Horizontales en vigas: van a sus nodos como viga simple.")
+  end
   if mz and not usa.mz then Pf(B, "Los momentos aplicados en nodos NO entran.") end
   local resto = 0
   for _, o in ipairs(c.otras) do
@@ -310,6 +319,34 @@ function P.avisos(B, c, usa)
   if resto > 0 then Pf(B, "Hay cargas puntuales o parciales en vigas: NO entran.") end
   if c.temp then Pf(B, "La temperatura NO entra en este método.") end
   if c.asent then Pf(B, "Los asentamientos NO entran en este método.") end
+end
+
+---------------------------------------------------------------------- carga lateral
+function P.leer_lateral(modelo)
+  local g, motivo = P.leer(modelo)
+  if not g then return nil, motivo end
+  local c = P.cargas(modelo, g)
+  for k = 1, g.np do
+    for i = 1, g.nv + 1 do
+      if abs(c.nodo[k][i].fx) > 1e-12 then return g, c end
+    end
+  end
+  return nil, "No hay carga horizontal en el pórtico."
+end
+
+function P.h_infl(g, k, i)
+  if k == 1 and g.base[i] == "art" then return 0 end
+  return g.H[k] / 2
+end
+
+function P.hip_lateral()
+  return {
+    "Método aproximado para carga horizontal.",
+    "Columnas: M = 0 a media altura.",
+    "Base articulada: M = 0 en la base.",
+    "Vigas: M = 0 a media luz.",
+    "Las cargas verticales no entran.",
+  }
 end
 
 ---------------------------------------------------------------------- solucion
@@ -380,6 +417,16 @@ function P.app(sol, e)
   return sol.N[e], sol.Vi[e], -sol.Mi[e], sol.N[e], -sol.Vj[e], sol.Mj[e]
 end
 
+-- ΣFx del nudo, de izquierda a derecha: N der = N izq + V abajo − V arriba − Fx
+function P.axiales(sol, k)
+  local g, n = sol.g, 0
+  for i = 1, g.nv do
+    local arriba = k < g.np and P.de_col(sol, k + 1, i).Vt or 0
+    n = n + P.de_col(sol, k, i).Vt - arriba - sol.P[k][i].fx
+    sol.N[g.viga[k][i]] = n
+  end
+end
+
 function P.esc(sol)
   local g, f, m = sol.g, 1e-9, 1e-9
   local tam = 1
@@ -402,6 +449,36 @@ function P.nombre(sol, e)
 end
 
 ---------------------------------------------------------------------- capitulos
+function P.ec_cortante(B, sol, k, u)
+  local g, c = sol.g, sol.c
+  local ef = P.esc(sol)
+  local t = {}
+  for n = g.np, k, -1 do t[#t + 1] = par(limpio(c.Fx[n], ef) * u.F) end
+  H(B, "Cortante del piso")
+  Pf(B, "Suma de las cargas horizontales de arriba.")
+  local suma = #t > 1 and table.concat(t, " + ") .. " = " or ""
+  Ec(B, "ΣV = " .. suma .. num(limpio(P.cortante(g, c, k), ef) * u.F) .. " " .. u.uF)
+end
+
+function P.ec_axiales(B, sol, k, u)
+  local g = sol.g
+  local ef = P.esc(sol)
+  local function n(v) return par(limpio(v, ef) * u.F) end
+  H(B, "N de vigas (ΣFx en cada nudo)")
+  Pf(B, "N der = N izq + V col. abajo − V col. arriba − Fx. + tracción.")
+  local izq = 0
+  for i = 1, g.nv + 1 do
+    local arriba = k < g.np and P.de_col(sol, k + 1, i).Vt or 0
+    local s = n(izq) .. " + " .. n(P.de_col(sol, k, i).Vt) .. " − " .. n(arriba) .. " − " .. n(sol.P[k][i].fx)
+    if i <= g.nv then
+      izq = sol.N[g.viga[k][i]]
+      Ec(B, "Vano " .. i .. ": N = " .. s .. " = " .. num(limpio(izq, ef) * u.F) .. " " .. u.uF)
+    else
+      Ec(B, "Último nudo: " .. s .. " = 0")
+    end
+  end
+end
+
 function P.cap_datos(sol, u)
   local g, c, B = sol.g, sol.c, {}
   local modelo, f = g.modelo, u.F

@@ -315,6 +315,8 @@ todas sus vigas y cada piso con todas sus columnas), una barra por tramo de mall
 - Aplican si hay carga horizontal. Las cargas verticales no entran y se avisa. Inflexión a media altura en columnas (en la base articulada, en la base) y a media luz en vigas.
 - **Portal**: cortante del piso ΣV = suma de cargas horizontales arriba del corte. **Opción `reparto`**: "Interiores el doble" (automática) o "Por ancho tributario". Luego, por nudo de
   izquierda a derecha: momentos de columna, momento de viga, V de viga = suma de momentos/L, N de columnas desde arriba, N de vigas por ΣFx.
+  Con bases mixtas, en el piso 1 la columna articulada lleva la mitad del coeficiente: así los momentos de arriba guardan la proporción y
+  todas las vigas conservan la inflexión a media luz con ΣM = 0 en cada nudo.
 - **Voladizo**: centroide de las áreas de las columnas, axiales proporcionales a la distancia (N/A ∝ x), con ΣM en el corte por las inflexiones de cada piso. **Opción `areas`**: "Reales" (automática) o
   "Iguales". Luego V de vigas por ΣFy del nudo, M = V·L/2, momentos de columna por ΣM y sus cortantes; ΣV de piso debe cerrar.
 - **Capítulos**: Datos; Hipótesis; un capítulo por piso, de arriba hacia abajo, con sus ecuaciones y números; Reacciones; Resumen; Comprobación. Con más de 4 pisos, igual un capítulo por piso.

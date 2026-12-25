@@ -72,4 +72,58 @@ C.casos = {
     I = variado, invertir = true, desorden = 12345, w = function(k, j) return 5 + k * j end },
 }
 
+-- Cargas horizontales (metodos de portal y voladizo). C.lateral(m, tipo) -> copia de m con:
+--   "nodos der"  Fx hacia +X en el nodo de la izquierda de cada nivel
+--   "nodos izq"  Fx hacia −X en el nodo de la derecha de cada nivel
+--   "columnas der"  uniforme en las columnas del eje 1 y una puntual (mas un nodo)
+--   "columnas izq"  parcial y variable en las columnas del ultimo eje, hacia −X
+-- Las cargas verticales que ya tenga el modelo se conservan.
+C.tipos = { "nodos der", "nodos izq", "columnas der", "columnas izq" }
+local function copia(v)
+  if type(v) ~= "table" then return v end
+  local t = {}
+  for k, x in pairs(v) do t[k] = copia(x) end
+  return t
+end
+function C.lateral(modelo, tipo)
+  local m = copia(modelo)
+  local der = tipo:find("der$") ~= nil
+  local y0, ejex = math.huge, nil
+  for _, n in ipairs(m.nodos) do
+    y0 = math.min(y0, n.y)
+    if not ejex or (der and n.x < ejex) or (not der and n.x > ejex) then ejex = n.x end
+  end
+  local s = der and 1 or -1
+  if tipo:find("^nodos") then
+    for _, n in ipairs(m.nodos) do
+      if n.y > y0 and n.x == ejex then
+        n.carga = n.carga or {}
+        n.carga.fx = s * (10 + 2 * (n.y - y0))
+      end
+    end
+    return m
+  end
+  local primera = true
+  for _, b in ipairs(m.barras) do
+    local a, c = m.nodos[b.ni], m.nodos[b.nj]
+    if a.x == ejex and c.x == ejex then
+      local L = math.abs(c.y - a.y)
+      b.cargas = b.cargas or {}
+      if der then
+        b.cargas[#b.cargas + 1] = { t = "w", a = 0, b = L, w1 = 6, w2 = 6, dir = "GX" }
+        if primera then b.cargas[#b.cargas + 1] = { t = "P", a = 0.3 * L, p = 12, dir = "GX" } end
+        primera = false
+      else
+        b.cargas[#b.cargas + 1] = { t = "w", a = 0.2 * L, b = 0.9 * L, w1 = -4, w2 = -9, dir = "GX" }
+      end
+    end
+  end
+  if der then
+    for _, n in ipairs(m.nodos) do
+      if n.y > y0 and n.x == ejex then n.carga = { fx = 5 }; break end
+    end
+  end
+  return m
+end
+
 return C
