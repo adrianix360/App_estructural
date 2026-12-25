@@ -286,3 +286,35 @@ Se toma "Henneberg" en su sentido clásico de análisis: sustitución de barras 
   entre dos nodos no unidos, tal que la cercha cambiada sí termine. Búsqueda acotada: a y b tocan nudos sin resolver; tope de intentos y mensaje claro si no se halla.
   S′: cercha cambiada con las cargas; s: con el par unitario en los extremos de a; X = −S′b/sb; S = S′ + X·s. **Opción `quitar`**: "Automática" o la barra.
 - Capítulos: Sustitución; Cercha cambiada con cargas (tabla); Par unitario (tabla); Fuerza X; Superposición (tabla); Comprobación (b queda en 0, equilibrio de nudos, contra `res`).
+
+## 19. Métodos aproximados: base (`metodos/portico.lua`)
+
+Para pórticos rectangulares: barras solo verticales (columnas) y horizontales (vigas), sin rótulas ni diagonales, malla completa de vanos y pisos (cada nivel con
+todas sus vigas y cada piso con todas sus columnas), una barra por tramo de malla, apoyos solo en la base: todos con ux y uy, empotrados o articulados (pueden mezclarse).
+
+- `P.leer(modelo) -> g | nil, motivo`: `g = { nv, np, x[1..nv+1], y[0..np], nodo[piso][eje], viga[piso][vano], col[piso][eje], base[eje] = "emp"|"art", H[piso] }`. El motivo dice qué
+  regla falla y en qué barra o nodo. Barras en cualquier sentido (`ni`, `nj` invertidos).
+- `P.cargas(modelo, g)`: horizontales por piso (nodales, y las de columna repartidas a sus extremos como viga simple), verticales en vigas y nodales. Lo que un método no usa se
+  avisa en un bloque `p`, nunca se calla. Temperatura y asentamientos: no entran, se dice.
+- `P.comprobar(sol)`: ΣFx, ΣFy y ΣM en cada nudo y en todo el pórtico con las fuerzas aproximadas; `ok` o `mal`. La comparación con `res` va en tabla (M de extremo aproximado, rigidez,
+  diferencia en % del mayor M) como párrafo informativo: un método aproximado **no** tiene que coincidir, y se dice.
+- Comunes: capítulo Datos, Hipótesis, tablas de momentos y cortantes por piso, Resumen (N, V, M de extremo por barra) con los signos de la app, Comprobación.
+- `sol = { N[e], Mi[e], Mj[e], Vi, Vj, R[nodo] }`, con la convención de `fl` del solver.
+
+## 20. Cargas verticales (`metodos/aprvert.lua`, id `aprvert`)
+
+- Aplica con carga uniforme en todo el vano de alguna viga (varias se suman). Otra carga en vigas: `aplica` dice cuál no se puede.
+- Hipótesis: en cada viga, puntos de inflexión a 0.1·L de cada extremo y N = 0. **Opción `a`**: 0.1·L (automática), 0.15·L, 0.21·L (empotrada).
+- Tramo central: M+ = w·(L−2a)²/8; extremos: M− = w·a·(L−a)/2 (con a = 0.1·L: 0.08·w·L² y 0.045·w·L²); V = w·L/2.
+- Columnas: la diferencia de momentos de las vigas del nudo se reparte entre la columna de arriba y la de abajo en proporción a su rigidez I/L (base articulada: 3/4 de I/L); así cada
+  nudo queda en equilibrio. En el otro extremo de cada tramo manda el nudo de allá; en la base empotrada, la mitad del de arriba. N de columnas: suma de cortantes y cargas nodales, de arriba hacia abajo.
+- El cortante de columnas que resulta no equilibra ΣFx en los pisos: se dice (hipótesis de N = 0 en vigas) y no se marca como error; ΣFy y ΣM sí deben cumplir.
+
+## 21. Portal (`metodos/portal.lua`, id `portal`) y 22. Voladizo (`metodos/voladizo.lua`, id `voladizo`)
+
+- Aplican si hay carga horizontal. Las cargas verticales no entran y se avisa. Inflexión a media altura en columnas (en la base articulada, en la base) y a media luz en vigas.
+- **Portal**: cortante del piso ΣV = suma de cargas horizontales arriba del corte. **Opción `reparto`**: "Interiores el doble" (automática) o "Por ancho tributario". Luego, por nudo de
+  izquierda a derecha: momentos de columna, momento de viga, V de viga = suma de momentos/L, N de columnas desde arriba, N de vigas por ΣFx.
+- **Voladizo**: centroide de las áreas de las columnas, axiales proporcionales a la distancia (N/A ∝ x), con ΣM en el corte por las inflexiones de cada piso. **Opción `areas`**: "Reales" (automática) o
+  "Iguales". Luego V de vigas por ΣFy del nudo, M = V·L/2, momentos de columna por ΣM y sus cortantes; ΣV de piso debe cerrar.
+- **Capítulos**: Datos; Hipótesis; un capítulo por piso, de arriba hacia abajo, con sus ecuaciones y números; Reacciones; Resumen; Comprobación. Con más de 4 pisos, igual un capítulo por piso.
