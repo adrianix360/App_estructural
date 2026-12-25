@@ -303,13 +303,13 @@ local function cap_delta(S, k)
   local F, B = u.F, {}
   local c = S.k[k]
   Pf(B, "Caso " .. k .. ": se impone Δ" .. k .. " (" .. nombre_delta(P, k) .. ") sin girar los nudos ni poner "
-    .. "cargas. Se elige Δ̄ para que el mayor momento sea 100 " .. u.uM .. ".")
-  Ec(B, "Δ̄ = " .. num(c.db) .. " m")
+    .. "cargas. Se elige Δ' para que el mayor momento sea 100 " .. u.uM .. ".")
+  Ec(B, "Δ' = " .. num(c.db) .. " m")
   Pf(B, "Momentos iniciales: −6EIψ/L, o −3EIψ/L con el otro extremo articulado o simple.")
   for e, el in ipairs(P.el) do
     local psi = el.psi[k] * c.db
     if el.psi[k] ~= 0 then
-      Ec(B, "Barra " .. P.R.barra[e] .. ": ψ = " .. num(el.psi[k]) .. "·Δ̄ = " .. num(psi))
+      Ec(B, "Barra " .. P.R.barra[e] .. ": ψ = " .. num(el.psi[k]) .. "·Δ' = " .. num(psi))
       local hecho
       for x = 1, 2 do
         local m = c.ini[e][x]
@@ -377,7 +377,7 @@ local function cap_correccion(S)
   for k = 1, m do
     local x = limpio(S.x[k], escx)
     Ec(B, "x" .. k .. " = " .. num(x))
-    Ec(B, "Δ" .. k .. " = x" .. k .. "·Δ̄ = " .. num(x) .. "·" .. num(S.k[k].db) .. " = " .. num(x * S.k[k].db)
+    Ec(B, "Δ" .. k .. " = x" .. k .. "·Δ' = " .. num(x) .. "·" .. num(S.k[k].db) .. " = " .. num(x * S.k[k].db)
       .. " m = " .. num(x * S.k[k].db * u.D) .. " " .. u.uD)
   end
 

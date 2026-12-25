@@ -145,8 +145,8 @@ Cross, Kani y Takabeya resuelven las mismas ecuaciones de §7 (barras inextensib
   factor de transporte = c/a (1/2 o 0).
 - **Caso 0, sin desplazamiento** (Δ = 0): parte de `el.C`, distribuye el desequilibrio −(ΣM − M aplicado) y transporta. Todos los nudos a la vez
   en cada ciclo (Jacobi, como en la tabla clásica): fila FEM, y por ciclo una fila Distribución y otra Transporte; al final Suma. La última operación es distribuir.
-- **Caso k, desplazamiento Δk** (solo si m > 0): momentos iniciales `el.s·Δ̄` con un Δ̄ elegido para que el mayor sea 100 en la unidad visible, y se distribuye igual.
-- **Superposición**: M = M0 + Σ xk·Mk, con las ecuaciones de cortante `N.cortante` = 0 (el resorte lateral aporta con Δ = xk·Δ̄). `doc.sistema` da ese sistema si m > 0.
+- **Caso k, desplazamiento Δk** (solo si m > 0): momentos iniciales `el.s·Δ'` con un Δ' elegido para que el mayor sea 100 en la unidad visible, y se distribuye igual.
+- **Superposición**: M = M0 + Σ xk·Mk, con las ecuaciones de cortante `N.cortante` = 0 (el resorte lateral aporta con Δ = xk·Δ'). `doc.sistema` da ese sistema si m > 0.
 - **Capítulos**: comunes; Factores de distribución; Distribución sin desplazamiento; un capítulo por Δk; Corrección por desplazamiento; comunes.
 
 ## 10. Kani y Takabeya (`metodos/kani.lua`, `metodos/takabeya.lua`)
@@ -157,10 +157,10 @@ Las dos usan Gauss-Seidel: cada valor nuevo se usa de inmediato. Con m > 1 los �
   normal y 0 con el otro extremo articulado). Factor de giro μij = −½·a/ΣK, con Σμ = −½ si no hay resorte de giro.
   M'ij = μij·[ΣC − M aplicado + Σ(transporte de M'ji + M''ij)]. Para el piso, con una sola Δ, M''ij = νij·[cortante del piso con M''=0], νij = −s_ij/(coeficiente de Δ).
   Tabla de ciclos: M'ij por extremo y M''ij por barra. Resultado: Mij con la sustitución numérica.
-- **Takabeya**. K0 = una rigidez de referencia (I/L menor), k = (EI/L)/(EI/L)0. Incógnitas φi = 2EK0·θi (una por nudo, en momento) y, por Δ, ψ̄ en momento.
-  Barra normal: Mij = k(2φi + φj + ψ̄ij) + C, con ψ̄ij = −6EK0·ψij; con el otro extremo articulado: Mij = k(1.5φi + ½ψ̄ij) + C.
-  φi = φi⁰ − Σ γij(φj + ψ̄ij), φi⁰ = −(ΣC − M aplicado)/ρi, ρi = 2Σk (coeficiente real si hay barras articuladas o resorte), γij = k/ρi.
-  Tabla de ciclos: φ por nudo y Δ (como ψ̄ de una barra representativa o Δ en m). Al final se dan también θi en rad y Δ en m.
+- **Takabeya**. K0 = una rigidez de referencia (I/L menor), k = (EI/L)/(EI/L)0. Incógnitas φi = 2EK0·θi (una por nudo, en momento) y, por Δ, ψ' en momento.
+  Barra normal: Mij = k(2φi + φj + ψ'ij) + C, con ψ'ij = −6EK0·ψij; con el otro extremo articulado: Mij = k(1.5φi + ½ψ'ij) + C.
+  φi = φi⁰ − Σ γij(φj + ψ'ij), φi⁰ = −(ΣC − M aplicado)/ρi, ρi = 2Σk (coeficiente real si hay barras articuladas o resorte), γij = k/ρi.
+  Tabla de ciclos: φ por nudo y Δ (como ψ' de una barra representativa o Δ en m). Al final se dan también θi en rad y Δ en m.
 - **Capítulos**: comunes; Factores; Iteración; Momentos (sustitución por barra); comunes.
 
 ## 11. Tres momentos (`metodos/tresmom.lua`, id `tresmom`)
@@ -186,3 +186,5 @@ Trabajo mínimo: ∂U/∂Xk = Δk, con las mismas redundantes que §6. Usa `requ
   M(x) = M0 + X1·m1 + ... como expresión en x y X por tramo, ∂M/∂Xk, y N igual); **Derivadas** ∂U/∂Xk (un bloque por k: por barra, ∫M·(∂M/∂Xk)/EI dx = coef·X + const, y la suma);
   Sistema y solución; Fuerzas y reacciones (`cap_superp`); Energía total U (por barra, M y N) ; Comprobación (`cap_comprob`, más ∂U/∂Xk ≈ 0 numérico recalculando U en X ± h).
 - `doc.sistema` igual al de fuerzas.
+
+Los textos visibles no usan caracteres combinados (una raya sobre la letra): se escribe Δ', ψ'.
