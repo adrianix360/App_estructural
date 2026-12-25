@@ -1491,6 +1491,7 @@ local AYUDA = {
   "  estabilidad (también si es inestable).",
   "  En cerchas: método de los nudos y",
   "  de las secciones (Ritter).",
+  "  Matriz de equilibrio y Henneberg.",
   "  Opciones (o): p. ej. las redundantes;",
   "  marque y elija Listo, o Automático.",
   "  CAS (x): resuelve con la calculadora el",

@@ -666,6 +666,27 @@ for _, nombre in ipairs(ED.ejemplos) do
 end
 mock.set_cas("off"); key("1")
 
+-- ------------------------------------------------------ cercha compleja (Henneberg)
+print("-- memoria de una cercha compleja")
+do
+  local x = require("casos_cercha").casos.compleja
+  M.METODOS = todos
+  key("1"); M.reiniciar(); mock.set_cas("simult"); H.nuevo()
+  ED.hacer(function(m) m.nodos, m.barras = x.nodos, x.barras; return true end)
+  key("3")
+  check(M.fijar_metodo("henneberg"), "Henneberg disponible")
+  mock.paint()
+  local _, n = M.capitulo()
+  eq(n, 10, "capitulos de Henneberg")
+  for k = 1, n or 0 do
+    M.ir_cap(k); recorrer("compleja henneberg cap " .. k)
+    check(not mock.has_text("Error al componer"), "compleja henneberg cap " .. k)
+    png(string.format("mem_39_henneberg_cap%02d", k))
+  end
+  check(not mock.has_text("No se pudo generar"), "compleja henneberg")
+  mock.set_cas("off"); key("1"); H.nuevo()
+end
+
 -- ------------------------------------------------------ estructura inestable
 print("-- memoria de una estructura inestable")
 do

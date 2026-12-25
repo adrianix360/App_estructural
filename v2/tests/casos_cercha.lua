@@ -59,6 +59,18 @@ caso("fink", {
 caso("compleja", { { 0, 0, PIN }, { 6, 0, RODX }, { 7, 4, nil, P(-10) }, { 3, 6, nil, P(0, 5) }, { -1, 4 }, { 3, 2 } },
   { { 1, 2 }, { 1, 5 }, { 1, 6 }, { 3, 2 }, { 3, 5 }, { 3, 6 }, { 4, 2 }, { 4, 5 }, { 4, 6 } })
 
+-- prisma: dos triangulos unidos por tres barras no concurrentes (carga en una barra)
+caso("compleja prisma", { { 0, 0, PIN }, { 10, 0, RODX }, { 5, 8, nil, P(-10, 3) }, { 3, 2 }, { 7, 2.5, nil, P(-8) },
+  { 4.5, 5 } },
+  { { 1, 2 }, { 2, 3 }, { 3, 1 }, { 4, 5 }, { 5, 6 }, { 6, 4 },
+    { 1, 4, { cargas = { w(-4, 0, 3) } } }, { 2, 5 }, { 3, 6 } })
+
+-- compleja de 8 nudos: todos con 3 barras o mas
+caso("compleja ocho", { { 0, 0, PIN }, { 8, 0, RODX }, { 8, 6, nil, P(-10) }, { 0, 6, nil, P(0, 5) },
+  { 2, 1.5 }, { 6, 2 }, { 5.5, 4.5, nil, P(-7) }, { 2.5, 4 } },
+  { { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 1 }, { 5, 6 }, { 6, 7 }, { 7, 8 }, { 8, 5 }, { 1, 5 }, { 2, 6 }, { 3, 7 },
+    { 4, 8 }, { 5, 7 } })
+
 -- triarticulada: dos triangulos articulados en la clave, r = 4
 caso("triarticulada", { { 0, 0, PIN }, { 8, 0, PIN }, { 4, 4, nil, P(-10) }, { 0, 3, nil, P(0, 6) },
   { 8, 3, nil, P(-4) } },

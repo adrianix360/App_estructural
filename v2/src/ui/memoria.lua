@@ -37,6 +37,7 @@ M.METODOS = {
   "metodos.estab",
   "metodos.nudoscer",
   "metodos.ritter",
+  "metodos.henneberg",
 }
 M.imet = 1
 M.icap = 1
@@ -272,7 +273,7 @@ local function menu_opcion(o)
   if n == 1 then
     local items = {}
     for i = 1, ni do items[i] = tostring(o.items[i]) end
-    items[ni + 1] = "Automático"
+    if items[1] ~= "Automática" then items[ni + 1] = "Automático" end
     local propio = ops[idmet] and ops[idmet][o.id]
     D.menu({ titulo = tostring(o.titulo), items = items, ancho = 290,
              sel = (o.sel and o.sel[1]) or (propio and propio[1]) or 1,

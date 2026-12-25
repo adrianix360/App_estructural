@@ -27,6 +27,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 16 de 26: equilibrio y estabilidad**, también para estructuras inestables: muestra el mecanismo
 - [x] **Método 18: nudos**, para cerchas isostáticas, con barras de fuerza cero
 - [x] **Método 19: secciones (Ritter)**, eligiendo barra y corte
+- [x] **Método 17: matriz de equilibrio y Henneberg** (sustitución de una barra en cerchas complejas)
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -52,10 +53,10 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 14. Energía de deformación
 - [x] 15. Castigliano, primer teorema
 
-## Grupo C. Cerchas y estabilidad (en curso)
+## Grupo C. Cerchas y estabilidad (completo)
 
 - [x] 16. Equilibrio y estabilidad
-- [ ] 17. Matriz de equilibrio y Henneberg
+- [x] 17. Matriz de equilibrio y Henneberg
 - [x] 18. Método de los nudos
 - [x] 19. Método de las secciones (Ritter)
 
