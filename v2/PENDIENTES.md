@@ -3,7 +3,7 @@
 Lista para llegar al nivel de la app de referencia (ESTRUCTURAS H TI de SolverHPV), según lo que publica su ficha.
 Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el orden de los grupos.
 
-## Ya incluido en la v2.3
+## Ya incluido en la v2.4
 
 - [x] Todo lo de Estructural v1.1: vigas, marcos y cerchas, apoyos, resortes, asentamientos, temperatura, rótulas, reacciones,
       N, V, M, deformada, tabla, ecuaciones por tramo, clasificación, deshacer, ejemplos y modelos guardados
@@ -24,6 +24,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 13 de 26: trabajo virtual**, en cualquier estructura, con punto, dirección y términos a elegir
 - [x] **Método 14 de 26: energía de deformación**, con comprobación de Clapeyron
 - [x] **Método 15 de 26: Castigliano para deflexiones**, con fuerza ficticia Q
+- [x] **Método 16 de 26: equilibrio y estabilidad**, también para estructuras inestables: muestra el mecanismo
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -49,9 +50,9 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 14. Energía de deformación
 - [x] 15. Castigliano, primer teorema
 
-## Grupo C. Cerchas y estabilidad
+## Grupo C. Cerchas y estabilidad (en curso)
 
-- [ ] 16. Equilibrio y estabilidad
+- [x] 16. Equilibrio y estabilidad
 - [ ] 17. Matriz de equilibrio y Henneberg
 - [ ] 18. Método de los nudos
 - [ ] 19. Método de las secciones (Ritter)

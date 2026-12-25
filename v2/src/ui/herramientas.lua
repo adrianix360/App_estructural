@@ -176,7 +176,13 @@ function H.init()
     forma_cursor = nil
     layout_botones()
     H.msg = nil
+    -- inestable: la Memoria abre en Equilibrio y estabilidad, con el aviso
+    if ahora == "mem" and Res.mec then
+      if Mem.id_metodo() ~= "estab" then Mem.fijar_metodo("estab") end
+      aviso(Res.err, true)
+    end
   end
+  Res.al_bloquear = function() aviso(Res.err, true) end
   layout_botones()
 end
 
@@ -290,7 +296,7 @@ H.nombre_modo = nombre_modo
 
 function H.texto_estado()
   if Res.modo then
-    if Res.modo == "mem" and Res.res then return Mem.estado() end
+    if Res.modo == "mem" and (Res.res or Res.mec) then return Mem.estado() end
     return Res.estado() or ""
   end
   local t, s, a, v, tp = H.tool, H.sel, H.barra_a, H.ver, ED.props.tipo
@@ -492,6 +498,7 @@ end
 function H.toggle_def()
   if Res.modo then
     if Res.modo ~= "def" then Res.set_vista("def") else Res.toggle_def() end
+    if Res.mec and Res.modo == "mem" then return end   -- bloqueado: queda su aviso
     aviso(Res.def_real and "Deformada real" or "Deformada ampliada")
   else
     Res.toggle_def()
@@ -558,6 +565,9 @@ function H.resolver(destino)
     if destino == "mem" then Res.set_vista("mem") end
     aviso(msg or "Resuelto")
     sugerir_cercha()
+  elseif destino == "mem" and Res.mec then
+    if V.conviene_encuadrar(m) then V.encuadrar(m); Res.camara_cambio() end
+    Res.entrar_mem()
   else
     aviso(msg or "No se pudo resolver", true)
   end
@@ -1273,8 +1283,8 @@ H.ir = ir_pestana
 
 local function accion_boton(id)
   if id == "r_volver" then H.salir_resultados()
-  elseif id == "m_prev" then if Res.res then Mem.arrow("left") end
-  elseif id == "m_next" then if Res.res then Mem.arrow("right") end
+  elseif id == "m_prev" then if Res.res or Res.mec then Mem.arrow("left") end
+  elseif id == "m_next" then if Res.res or Res.mec then Mem.arrow("right") end
   elseif id == "m_ind" then Mem.indice()
   elseif id == "m_cas" then H.comprobar_cas()
   elseif id == "m_met" then Mem.menu_metodo()
@@ -1476,8 +1486,9 @@ local AYUDA = {
   "  Castigliano, doble integración,",
   "  Macaulay, área-momento, viga",
   "  conjugada, trabajo virtual, energía",
-  "  de deformación o Castigliano",
-  "  para deflexiones.",
+  "  de deformación, Castigliano para",
+  "  deflexiones, o equilibrio y",
+  "  estabilidad (también si es inestable).",
   "  Opciones (o): p. ej. las redundantes;",
   "  marque y elija Listo, o Automático.",
   "  CAS (x): resuelve con la calculadora el",
@@ -1492,11 +1503,11 @@ local AYUDA = {
   "El modelo siempre se guarda en kN, m.",
   "Supuestos: Euler-Bernoulli,",
   "pequeñas deformaciones, 2D lineal.",
-  "App Estructural v2.3 · Adrián Castro Ramírez",
+  "App Estructural v2.4 · Adrián Castro Ramírez",
 }
 
 local ACERCA = {
-  "App Estructural v2.3",
+  "App Estructural v2.4",
   "Autor: Adrián Castro Ramírez",
   "Análisis estructural 2D de vigas, marcos y cerchas por el método de rigidez directa, con diagramas N, V, M y deformada.",
   "Supuestos: elementos Euler-Bernoulli, pequeñas deformaciones, material lineal elástico, análisis 2D estático (sin P-Δ ni cortante).",
@@ -1575,7 +1586,7 @@ end
 function H.arrow(k)
   H.msg = nil
   if Res.modo == "mem" then
-    if Res.res then Mem.arrow(k) end
+    if Res.res or Res.mec then Mem.arrow(k) end
     redraw()
     return
   end

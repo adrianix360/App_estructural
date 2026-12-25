@@ -31,6 +31,8 @@ local format = string.format
 
 R.res = nil
 R.err = nil
+R.mec = nil                         -- { clasif, inestable = true } tras fallar con MECANISMO
+R.al_bloquear = nil                 -- callback: se pidio un diagrama de una estructura inestable
 R.modo = nil
 R.cur = nil
 R.S = nil
@@ -192,6 +194,7 @@ local punto_barra, punto_nodo
 
 local function resolver_interno(S, modelo)
   R.S = S or R.S
+  R.mec = nil
   local s = R.S or solver()
   if not s then
     limpiar_caches()
@@ -210,6 +213,10 @@ local function resolver_interno(S, modelo)
   end
   if not res then
     R.res, R.err = nil, traducir(err)
+    if type(err) == "table" and err.cod == "MECANISMO" then
+      local okc, cl = pcall(s.clasificar, modelo)
+      R.mec = { clasif = okc and cl or nil, inestable = true }
+    end
     return false, R.err
   end
   R.res, R.err = res, nil
@@ -238,6 +245,7 @@ end
 function R.invalidar()
   cl_ok = false
   R.tab_rows, R.ecs = nil, nil
+  R.mec = nil
   if R.modo then
     local m = ED.m
     if #m.nodos > R.MAX_NODOS then
@@ -257,9 +265,14 @@ function R.invalidar()
 end
 
 function R.limpiar()
-  R.res, R.err = nil, nil
+  R.res, R.err, R.mec = nil, nil, nil
   limpiar_caches()
   set_modo(nil)
+end
+
+-- Unica entrada sin resultados: la Memoria de una estructura inestable (tras R.resolver fallido)
+function R.entrar_mem()
+  if R.mec and not R.modo then set_modo("mem") end
 end
 
 function R.activo()
@@ -267,11 +280,16 @@ function R.activo()
 end
 
 function R.pantalla_completa()
-  return R.modo == "tabla" or R.modo == "ecs" or (R.modo == "mem" and R.res ~= nil)
+  return R.modo == "tabla" or R.modo == "ecs" or (R.modo == "mem" and (R.res or R.mec) ~= nil)
 end
 
 function R.set_vista(v)
   if not R.modo then return end
+  -- desde la Memoria de una inestable no se entra a los diagramas
+  if R.modo == "mem" and R.mec and v ~= "mem" then
+    if R.al_bloquear then R.al_bloquear() end
+    return
+  end
   if v == "ecs" and R.barra_sel then
     local e = R.barra_sel()
     if e and ED.m.barras[e] then R.eb = e end
@@ -1476,6 +1494,7 @@ function R.pintar(gc, V, m, PR)
   PRm = PR
   nlb, nlt, neq = 0, 0, 0
   R.sel_def.activo = false
+  if R.modo == "mem" and R.mec then return end
   if not R.res then pintar_error(gc); return end
   local modo = R.modo
   if modo == "mem" then return end      -- la memoria la pinta ui.memoria

@@ -666,6 +666,110 @@ for _, nombre in ipairs(ED.ejemplos) do
 end
 mock.set_cas("off"); key("1")
 
+-- ------------------------------------------------------ estructura inestable
+print("-- memoria de una estructura inestable")
+do
+  local function rodillos()
+    H.nuevo()
+    ED.hacer(function(m)
+      ED.agregar_nodo(m, 0, 0); ED.agregar_nodo(m, 6, 0); ED.agregar_barra(m, 1, 2)
+      ED.set_apoyo_tipo(m, 1, "rodilloX"); ED.set_apoyo_tipo(m, 2, "rodilloX")
+      ED.set_carga_nodo(m, 2, 0, -10, 0)
+      return true
+    end)
+  end
+  local function en_mem(label)
+    eq(R.modo, "mem", label .. ": en Memoria")
+    check(R.res == nil and R.mec ~= nil and R.mec.inestable and R.mec.clasif.tipo == "inestable", label .. ": Res.mec")
+    check(R.pantalla_completa() and not R.activo(), label .. ": pantalla completa")
+  end
+  M.METODOS = todos
+  M.reiniciar(); U.set("kN-m"); rodillos()
+  key("2"); eq(R.modo, nil, "Diagramas no entra"); eq(R.res, nil)
+  check(shown("Inestable"), "Diagramas explica el error")
+  H.resolver(); eq(R.modo, nil, "Resolver no entra")
+  key("3"); en_mem("3")
+  eq(M.id_metodo(), "estab", "se elige Equilibrio y estabilidad")
+  check(shown("Inestable"), "aviso al entrar")
+  png("mem_40_inestable_aviso")
+  eq(boton("m_opc"), nil, "sin Opciones"); check(boton("m_met") and boton("m_ind"), "barra de Memoria")
+  key("down"); check(shown("Equilibrio y estabilidad"), "cabecera con el metodo")
+  check(H.texto_estado():find("cap", 1, true), "estado de la Memoria: " .. H.texto_estado())
+  local _, n = M.capitulo()
+  eq(n, 6, "capitulos de una inestable")
+  for k = 1, n do
+    M.ir_cap(k); recorrer("inestable cap " .. k)
+    check(not mock.has_text("Error al componer"), "inestable cap " .. k)
+    png(string.format("mem_41_inestable_cap%d", k))
+  end
+  M.ir_cap(1); key("right"); eq(M.capitulo(), 2, "flecha cambia de capitulo")
+  clic_boton("m_next"); eq(M.capitulo(), 3); clic_boton("m_prev"); eq(M.capitulo(), 2)
+  key("down"); key("up"); key("enter"); check(D.activo() ~= nil, "ENTER abre el indice"); key("escape")
+  key("i"); check(D.activo() ~= nil, "i abre el indice"); key("escape")
+  clic_boton("m_ind"); check(D.activo() ~= nil); key("escape")
+  -- ningun camino entra en los diagramas
+  for _, c in ipairs({ "2", "r", "n", "v", "m", "d", "t", "e", "f", "z", "+", "-", "0" }) do
+    H.msg = nil; key(c); mock.paint(); en_mem("tecla " .. c)
+  end
+  key("2"); check(shown("Inestable"), "2 explica por que no")
+  pestana("dia"); en_mem("pestana Diagramas")
+  H.resolver(); en_mem("Resolver desde Memoria")
+  H.toggle_def(); en_mem("deformada desde el menu")
+  for _, mn in ipairs(mock.toolpalette_menu) do
+    for i = 2, #mn do if mn[i][1] == "Diagramas (2)" then mn[i][2]() end end
+  end
+  en_mem("menu Diagramas")
+  -- los demas metodos no aplican
+  key("tab"); check(D.activo() ~= nil and shown("(no aplica)"), "menu de metodos"); key("escape")
+  for _, i in ipairs(M.disponibles()) do
+    M.elegir_metodo(i); mock.paint()
+    if M.id_metodo() ~= "estab" then
+      check(pantalla():find("la estructura es inestable", 1, true), M.id_metodo() .. ": no aplica")
+      eq(select(2, M.capitulo()), 1, M.id_metodo()); eq(boton("m_opc"), nil)
+      key("o"); check(D.activo() == nil, "o sin opciones")
+      limpio("inestable " .. M.id_metodo())
+    end
+  end
+  -- CAS y unidades
+  M.fijar_metodo("estab"); mock.set_cas("simult")
+  M.elegir_metodo(M.imet); mock.paint()
+  check(boton("m_cas") ~= nil, "boton CAS")
+  clic_boton("m_cas"); mock.paint(); en_mem("CAS"); check(shown("CAS: sin comprobar"), "CAS avisa")
+  key("x"); key("o"); en_mem("x y o")
+  mock.set_cas("off")
+  key("q"); mock.paint(); en_mem("cambio de unidades"); M.ir_cap(1); recorrer("inestable otras unidades")
+  U.set("kN-m"); R.unidades_cambiaron()
+  -- editar hasta que sea estable, deshacer y rehacer
+  ED.hacer(function(m) return ED.set_apoyo_tipo(m, 1, "articulado") end); mock.paint()
+  eq(R.modo, "mem"); check(R.res ~= nil and R.mec == nil, "estable: hay resultados")
+  eq(M.id_metodo(), "estab"); eq(select(2, M.capitulo()), 6)
+  check(not mock.has_text("Error al componer"))
+  for k = 1, 6 do M.ir_cap(k); recorrer("estable cap " .. k) end
+  M.fijar_metodo("rigidez"); mock.paint(); check(select(2, M.capitulo()) >= 8, "rigidez vuelve a aplicar")
+  H.deshacer(); mock.paint(); en_mem("deshacer")
+  check(pantalla():find("la estructura es inestable", 1, true), "rigidez: no aplica tras deshacer")
+  H.rehacer(); mock.paint(); check(R.res ~= nil and R.mec == nil, "rehacer")
+  check(select(2, M.capitulo()) >= 8)
+  key("2"); eq(R.modo, R.ultimo, "estable: Diagramas entra"); check(R.modo ~= "mem" and R.res ~= nil)
+  -- desde Diagramas, al volverse inestable, 3 abre estab
+  H.deshacer(); eq(R.res, nil); check(R.mec ~= nil and R.modo == R.ultimo, "diagrama con error")
+  mock.paint()
+  key("3"); en_mem("desde Diagramas"); eq(M.id_metodo(), "estab", "desde Diagramas elige estab")
+  key("escape"); eq(R.modo, nil, "ESC vuelve a Estructura"); eq(R.mec, nil, "se borra Res.mec")
+  key("3"); en_mem("otra vez")
+  clic_boton("r_volver"); eq(R.modo, nil, "boton Modelar")
+  -- guardar y restaurar
+  key("3"); local g = mock.save(); eq(g.cfg.metodo, "estab")
+  mock.restore(g); eq(R.modo, nil); eq(R.mec, nil); eq(M.id_metodo(), "estab")
+  pestana("mem"); en_mem("tras restaurar")
+  H.set_tool("sel"); eq(R.modo, nil); ED.hacer(function(m) return ED.set_apoyo_tipo(m, 1, "articulado") end)
+  eq(R.mec, nil, "editar en Estructura")
+  -- otros errores no abren la Memoria
+  H.nuevo(); ED.hacer(function(m) ED.agregar_nodo(m, 0, 0); ED.agregar_nodo(m, 4, 0); ED.agregar_barra(m, 1, 2); return true end)
+  key("3"); eq(R.modo, nil, "sin apoyos no entra"); eq(R.mec, nil)
+  H.nuevo()
+end
+
 check(math.evalStr == nil, "mock limpio")
 print(string.format("== test_memoria: %d comprobaciones, %d fallo(s)", checks, fails))
 print("PNG en build/png/: " .. pngs)

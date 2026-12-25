@@ -263,7 +263,7 @@ local function clasificar_datos(modelo, pr)
   if rango < n_ec then
     cl.tipo = "inestable"
     local f = n_ec - rango
-    cl.msg = "Inestable: mecanismo (faltan " .. f .. (f == 1 and " restriccion)" or " restricciones)")
+    cl.msg = "Inestable: mecanismo (" .. (f == 1 and "falta " or "faltan ") .. f .. (f == 1 and " restriccion)" or " restricciones)")
   elseif cl.grado == 0 then
     cl.tipo = "isostatica"
     cl.msg = "Isostatica"

@@ -34,6 +34,7 @@ M.METODOS = {
   "metodos.virtual",
   "metodos.energia",
   "metodos.castdef",
+  "metodos.estab",
 }
 M.imet = 1
 M.icap = 1
@@ -93,9 +94,17 @@ function M.disponibles()
   return t
 end
 
+-- Resultados para un metodo: Res.res, o Res.mec solo a los que admiten inestables
+local function datos(met)
+  if Res.res then return Res.res end
+  return met and met.inestables and Res.mec or nil
+end
+
 -- true | false, motivo   (un metodo que falla cuenta como que no aplica)
 local function aplica(met)
-  local ok, si, por = pcall(met.aplica, ED.m, Res.res)
+  local res = datos(met)
+  if not res and Res.mec then return false, "No aplica: la estructura es inestable." end
+  local ok, si, por = pcall(met.aplica, ED.m, res)
   if not ok then return false, "Error del método: " .. tostring(si), true end
   if not si then return false, por or "El método no aplica a este modelo" end
   return true
@@ -111,8 +120,8 @@ end
 local function lista_opciones()
   local ent = M.METODOS[M.imet]
   local met = cargar(ent)
-  if not (Res.res and met and type(met.opciones) == "function" and aplica(met)) then return {} end
-  local ok, l = pcall(met.opciones, ED.m, Res.res, op_de(id_de(ent)))
+  if not (datos(met) and met and type(met.opciones) == "function" and aplica(met)) then return {} end
+  local ok, l = pcall(met.opciones, ED.m, datos(met), op_de(id_de(ent)))
   local out = {}
   if ok and type(l) == "table" then
     for i = 1, #l do
@@ -146,7 +155,7 @@ local function generar(ent)
   if not met then return cap_aviso("mal", motivo) end
   local si, por, fallo = aplica(met)
   if not si then return cap_aviso(fallo and "mal" or "p", por) end
-  local ok2, d = pcall(met.generar, ED.m, Res.res, unidades(), op_de(id_de(ent)))
+  local ok2, d = pcall(met.generar, ED.m, datos(met), unidades(), op_de(id_de(ent)))
   if not ok2 or type(d) ~= "table" or type(d.caps) ~= "table" or #d.caps == 0 then
     return cap_aviso("mal", "No se pudo generar la memoria: " .. tostring(d))
   end
@@ -173,13 +182,14 @@ end
 
 -- Documento vigente (se rehace si cambiaron los resultados, las unidades o el metodo)
 local function vigente()
-  if not Res.res then return false end
+  local base = Res.res or Res.mec
+  if not base then return false end
   local ent = M.METODOS[M.imet]
-  if doc and doc.res == Res.res and doc.uver == U.ver and doc.ent == ent then return true end
+  if doc and doc.res == base and doc.uver == U.ver and doc.ent == ent then return true end
   M.invalidar()
   local d = generar(ent)
   local met = cargar(ent)
-  doc = { res = Res.res, uver = U.ver, ent = ent, caps = d.caps, sistema = d.sistema,
+  doc = { res = base, uver = U.ver, ent = ent, caps = d.caps, sistema = d.sistema,
           metodo = met and met.nombre }
   -- conserva el capitulo si sigue existiendo (por titulo; si no, por posicion)
   local i
@@ -234,7 +244,7 @@ function M.menu_metodo()
   for k, i in ipairs(idx) do
     local met = cargar(M.METODOS[i])
     local nombre = tostring(met.nombre or M.METODOS[i])
-    if Res.res and not aplica(met) then nombre = nombre .. " (no aplica)" end
+    if (Res.res or Res.mec) and not aplica(met) then nombre = nombre .. " (no aplica)" end
     items[k] = nombre
     if i == M.imet then sel = k end
   end
