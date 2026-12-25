@@ -322,3 +322,33 @@ todas sus vigas y cada piso con todas sus columnas), una barra por tramo de mall
   Con bases mixtas, las inflexiones del piso 1 no están a la misma altura: ΣM del corte incluye los cortantes de columna, V = p·λ + q
   (N = λ·A·d), y de ahí sale λ; así ΣV y el equilibrio de todo el pórtico cierran.
 - **Capítulos**: Datos; Hipótesis; un capítulo por piso, de arriba hacia abajo, con sus ecuaciones y números; Reacciones; Resumen; Comprobación. Con más de 4 pisos, igual un capítulo por piso.
+
+## 23. Extensiones del contrato para las consultas
+
+- **Opción numérica** (§5): `{ id, titulo, tipo = "num", valor = número vigente, unidad = "m", min, max }`. La interfaz abre un campo (acepta operaciones) y guarda
+  `op[id] = { número }`; "Automático" la borra. Fuera de rango: aviso y no cambia. El método valida igual.
+- **Bloque gráfica** (§2): `{ t = "graf", s = "título", x = {..}, y = {..}, ux = "m", uy = "", marcas = { {x, y, "texto"} }, cortes = {x} }`. Polilínea con eje cero, relleno suave, máximos rotulados y
+  líneas verticales tenues en `cortes` (apoyos). Alto fijo de 90 px; no se parte: si no cabe, pasa entera al desplazar. Los puntos se calculan al componer, nunca en `on.paint`.
+
+## 24. Líneas de influencia (`metodos/influencia.lua`, id `influencia`)
+
+- Carga unitaria hacia abajo que recorre un **camino**: la cadena de barras horizontales unidas más larga (**opción `camino`** si hay varias; en cerchas, cordón inferior o superior, y entre
+  nudos la carga se reparte como viga simple). **Opciones**: `respuesta` (cada reacción; "N, V o M en la sección"; en cerchas, N de cada barra), `barra` y `x` (numérica) para la sección.
+- **Cálculo** con una sola solución: respuesta = R0(s) + zᵀ·F(s), con K·z = c (c: coeficientes de la respuesta respecto a los desplazamientos). Es el principio de Müller-Breslau; se explica así: z son los
+  desplazamientos que deja una dislocación unitaria en la respuesta. Ordenadas exactas; en cada barra, polinomio en s (lineal si es isostática, cúbico si no).
+- **Capítulos**: Datos; Qué se busca (camino, respuesta, signo); Principio y dislocación; Ordenadas (tabla por décimos de cada barra y polinomio por tramo); Gráfica (máximo y mínimo); Uso (máximo con
+  P = 1, áreas + y − para carga repartida, dónde ponerla); Comprobación (carga unitaria en el máximo, el mínimo y dos puntos más, resuelta completa con `S.resolver`).
+- En V la sección tiene salto unitario: se dan los dos valores. No entran cargas del modelo, temperatura ni asentamientos: se dice.
+
+## 25. Cierre de holgura (`metodos/holgura.lua`, id `holgura`)
+
+- Un apoyo que solo trabaja cuando el nodo recorre la holgura h. **Opciones**: `punto` (traslación libre, sin resorte), `sentido` ("Automático": el del movimiento) y `h` (numérica, en `u.uD`; automática: la mitad del
+  desplazamiento libre redondeada a una cifra). El modelo no se cambia.
+- **Capítulos**: Datos; Etapa 1, sin contacto (δ0 del punto); ¿Cierra? (δ0 contra h y fracción de carga λ = h/δ0 con que cierra; si no cierra, fin con reacción cero); Flexibilidad f con fuerza unitaria en el
+  punto; Reacción R = (δ0 − h)/f; Etapa final (superposición: reacciones, M de extremo); Comprobación contra `S.resolver` con el apoyo agregado y asentamiento h.
+
+## 26. Esfuerzos en una sección (`metodos/seccion.lua`, id `seccion`)
+
+- **Opciones** `barra` y `x` (numérica, automática: donde |M| es máximo; en cerchas L/2). **Capítulos**: Datos; Fuerzas en el extremo i (de `res`, giradas a ejes locales); Corte por la izquierda (diagrama de
+  cuerpo libre: tabla de fuerzas y brazos; ΣFx, ΣFy, ΣM con números; resultantes de las repartidas parciales); Corte por la derecha (lo mismo, debe coincidir); Resultado (N, V, M con signo y qué cara queda
+  traccionada; σ = N/A); Comprobación contra `core.esfuerzos`. Si en x hay una carga puntual, se dan los valores a la izquierda y a la derecha.
