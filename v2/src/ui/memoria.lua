@@ -24,6 +24,7 @@ M.METODOS = {
   "metodos.pendiente",
   "metodos.cross",
   "metodos.kani",
+  "metodos.takabeya",
 }
 M.imet = 1
 M.icap = 1
