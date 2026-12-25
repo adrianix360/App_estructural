@@ -982,6 +982,38 @@ do
   key("1"); H.nuevo()
 end
 
+-- ------------------------------------------------------ esfuerzos en una seccion
+print("-- esfuerzos en una seccion: capitulos y fotos")
+do
+  M.METODOS = todos
+  key("1"); M.reiniciar(); U.set("kN-m"); R.unidades_cambiaron(); mock.set_cas("off"); H.nuevo()
+  ED.hacer(function(m)
+    ED.agregar_nodo(m, 0, 0); ED.agregar_nodo(m, 6, 0)
+    ED.agregar_barra(m, 1, 2, ED.PROPS_DEFECTO)
+    ED.set_apoyo_tipo(m, 1, "articulado")
+    ED.set_apoyo_tipo(m, 2, "rodilloX")
+    ED.agregar_carga_barra(m, 1, { t = "P", a = 2, p = -30, dir = "GY" })
+    ED.agregar_carga_barra(m, 1, { t = "w", a = 1, b = 5, w1 = -8, w2 = -8, dir = "GY" })
+    return true
+  end)
+  key("3"); eq(R.modo, "mem", "en Memoria"); eq(D.activo(), nil, "sin dialogos")
+  check(M.fijar_metodo("seccion"), "Esfuerzos en una sección disponible")
+  mock.paint()
+  local _, n = M.capitulo()
+  eq(n, 6, "capitulos de seccion")
+  for k = 1, n or 0 do
+    M.ir_cap(k); recorrer("seccion cap " .. k)
+    check(not mock.has_text("Error al componer"), "seccion cap " .. k)
+    png(string.format("mem_39_seccion_cap%02d", k))
+  end
+  key("o"); check(shown("x desde el nodo i"), "lista de opciones"); key("2")
+  key("1"); check(D.activo() ~= nil and shown("Valor [m]"), "campo x")
+  key("4"); key("enter"); check(D.activo() == nil, "x aceptada")
+  M.ir_cap(1); mock.paint()
+  check(pantalla():find("x = 4 m", 1, true), "x = 4 m: " .. pantalla())
+  key("1"); H.nuevo()
+end
+
 check(math.evalStr == nil, "mock limpio")
 print(string.format("== test_memoria: %d comprobaciones, %d fallo(s)", checks, fails))
 print("PNG en build/png/: " .. pngs)

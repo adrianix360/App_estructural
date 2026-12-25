@@ -43,6 +43,7 @@ M.METODOS = {
   "metodos.voladizo",
   "metodos.influencia",
   "metodos.holgura",
+  "metodos.seccion",
 }
 M.imet = 1
 M.icap = 1

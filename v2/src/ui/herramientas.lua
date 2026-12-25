@@ -1497,6 +1497,7 @@ local AYUDA = {
   "  del voladizo (carga horizontal).",
   "  Líneas de influencia (carga móvil).",
   "  Cierre de holgura (tope con juego).",
+  "  Esfuerzos en una sección (corte).",
   "  Opciones (o): p. ej. las redundantes;",
   "  marque y elija Listo, o Automático.",
   "  CAS (x): resuelve con la calculadora el",

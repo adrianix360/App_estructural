@@ -33,6 +33,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 22: voladizo (aproximado)**, con áreas reales o iguales
 - [x] **Método 23: líneas de influencia**, con gráfica, máximos y áreas
 - [x] **Método 24: cierre de holgura**, con punto, sentido y tamaño a elegir
+- [x] **Método 26: esfuerzos en una sección**, por la izquierda y por la derecha del corte
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -76,7 +77,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 23. Líneas de influencia
 - [x] 24. Cierre de holgura
 - [ ] 25. Condición de cortante
-- [ ] 26. Esfuerzos en una sección
+- [x] 26. Esfuerzos en una sección
 
 ## Grupo F. Modelado
 
