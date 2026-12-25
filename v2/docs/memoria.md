@@ -232,3 +232,57 @@ Punto y dirección a elegir: opción `punto` (id), con items "u de nodo 2", "v d
   `fuerzas.base`; los esfuerzos reales M, N son los de `res`. δ = Σ∫M·m/EI + Σ∫N·n/EA + Σ R·r/k + Σ∫(n·α·Δu + m·κ) − Σ r·Δapoyo.
 - **Energía de deformación** (`metodos/energia.lua`, id `energia`): U por barra (M y N) con sustitución, resortes, y comprobación de Clapeyron (trabajo externo ½ΣPδ + ½∫w·v, solo si no hay temperatura ni asentamientos).
 - **Castigliano, primer teorema de deflexiones** (`metodos/castdef.lua`, id `castdef`): fuerza ficticia Q en el punto; M(x) = M + Q·m(x), ∂U/∂Q con Q = 0.
+
+## 15. Equilibrio y estabilidad (`metodos/estab.lua`, id `estab`)
+
+Vale para toda estructura con datos válidos, **también inestable**: por eso declara `R.inestables = true` y no exige `res`.
+
+- **Interfaz para inestables**: si resolver falla con código `MECANISMO` y la persona entra en Memoria, `Res.res` sigue en nil y
+  `Res.mec = { clasif = cl, inestable = true }` (se borra en cada resolución o invalidación). `ui.memoria` pasa a `aplica`, `generar` y
+  `opciones` `Res.res`, o `Res.mec` solo a los métodos con `inestables`; para los demás es "no aplica: la estructura es inestable". Al
+  entrar así en Memoria se elige `estab` y se ve el aviso. Diagramas, tabla y ecuaciones se comportan como antes: no entran.
+- **Capítulos**: Datos. **Conteo**: cercha pura (todas las barras con las dos rótulas), `g = b + r − 2n`; en lo demás `g = 3b + r − 3n − c`, con
+  c = extremos liberados que cuentan (nodo articulado de m barras: m − 1; sale igual que `n_inc − n_ec` y así se verifica). r por apoyo en tabla;
+  los resortes cuentan. **Apoyos**: grado externo r − 3 e interno g − (r − 3), con el aviso de que uno puede compensar al otro (pórtico de tres
+  articulaciones); reacciones paralelas o concurrentes por el rango de la matriz 3×r de los apoyos solos, y en ese caso el punto o la dirección.
+  **Rango**: ecuaciones, incógnitas, rango de B; mecanismos = ecuaciones − rango; g = incógnitas − rango. Decir por qué el conteo solo no alcanza
+  cuando conteo y rango difieren (conteo ≥ 0 e inestable: mal distribuida). **Mecanismo** (solo inestable): un z con Bᵀ·z = 0, normalizado al
+  mayor desplazamiento, tabla nodo, u, v, θ; con más de un mecanismo, se muestran hasta 3 en capítulos aparte; qué nodos se mueven y una
+  sugerencia (restringir el movimiento mayor) comprobada con el rango. **Equilibrio global** (solo estable): ΣFx, ΣFy y ΣM respecto a un apoyo, con
+  todos los términos; si es isostática con r = 3, se despejan de ahí las reacciones; si no, se comprueba con las de `res`. **Conclusión**.
+
+## 16. Base de cerchas (`metodos/cercha.lua`) y método de los nudos (`metodos/nudoscer.lua`, id `nudoscer`)
+
+Aplican los métodos 17 (Henneberg), 18 y 19 a **cerchas puras** (todas las barras biarticuladas) isostáticas. Con g > 0: "el equilibrio no basta".
+
+- `C.preparar(modelo, res, u)`: cargas nodales equivalentes (cargas de barra repartidas a sus nodos como viga simple; se dice; el axial interno varía y
+  N se da en los dos extremos si difieren), y `C.aplica`.
+- `C.progresivo(cer)`: resuelve nudo a nudo. Devuelve los pasos `{nodo, incog, N, reac}` y los nodos sin resolver. Un nudo sirve si tiene 1 o 2 incógnitas no colineales
+  (barras y reacciones aún desconocidas); con r = 3 las reacciones salen antes, del equilibrio global. Trabaja con listas propias de nodos, barras y apoyos (no con
+  `modelo`), para que Henneberg lo pueda usar con una barra cambiada y sin asumir `res`.
+- **Capítulos de nudos**: Datos; Reacciones; Barras de fuerza cero (reglas: nudo sin carga con 2 barras no colineales; con 3 barras y 2 colineales); un
+  capítulo por nudo en el orden de solución: ΣFx y ΣFy con cosenos y números, incógnitas a tracción, resultado con T o C; Resumen (barra, N, T/C);
+  Comprobación (ecuaciones sobrantes y contra `res`).
+- Si el progreso se detiene (cercha compuesta o compleja), un capítulo lo dice, plantea el sistema de los nudos restantes y sigue con su solución; `doc.sistema` lo da si n ≤ 12.
+- **Opción `inicio`**: el primer nudo entre los que sirven.
+
+## 17. Secciones, Ritter (`metodos/ritter.lua`, id `ritter`)
+
+- **Opción `barra`**: la barra buscada (automática: la de mayor |N| que tenga corte). **Opción `corte`**: entre los cortes hallados (hasta 8, "Barras 2, 5, 8").
+- **Cortes**: rectas que cruzan la barra por 1/4, 1/2 o 3/4 y pasan apenas a un lado u otro de cada nodo; cada recta separa los nodos en dos grupos y corta las barras que unen
+  grupos distintos. Sirve si la barra buscada es independiente de las otras cortadas (rango 3×k). Orden: 3 barras o menos; luego las de 4 o más en que las otras son concurrentes o paralelas.
+- **Ecuación única**: si las otras barras concurren en un punto O, ΣM en O = 0; si son paralelas, ΣF perpendicular a ellas = 0. Brazo y términos con números, incógnita a tracción.
+- **Capítulos**: Datos; Reacciones; Corte (barras cortadas y nodos de cada lado); Parte aislada (el lado con menos fuerzas: tabla de fuerzas y su posición); Ecuación de la
+  barra buscada; Las otras barras del corte (si son 3 y se puede); Comprobación (las tres ecuaciones del otro lado y contra `res`).
+- Si la barra no tiene corte: decirlo y remitir al método de los nudos.
+
+## 18. Matriz de equilibrio y Henneberg (`metodos/henneberg.lua`, id `henneberg`)
+
+Se toma "Henneberg" en su sentido clásico de análisis: sustitución de barras para cerchas complejas.
+
+- **Matriz** (cualquier estructura estable): Datos; Incógnitas y ecuaciones; Matriz B (hasta 30 columnas) y vector de cargas; con g = 0, determinante distinto de cero y
+  solución B·q = −P (`doc.sistema` si n ≤ 12); con g > 0, rango, grado y por qué no se puede despejar.
+- **Henneberg** (cercha pura isostática): si `C.progresivo` termina, no hace falta y se dice, salvo que la persona elija la barra. Si se detiene, se quita una barra a y se pone otra b
+  entre dos nodos no unidos, tal que la cercha cambiada sí termine. Búsqueda acotada: a y b tocan nudos sin resolver; tope de intentos y mensaje claro si no se halla.
+  S′: cercha cambiada con las cargas; s: con el par unitario en los extremos de a; X = −S′b/sb; S = S′ + X·s. **Opción `quitar`**: "Automática" o la barra.
+- Capítulos: Sustitución; Cercha cambiada con cargas (tabla); Par unitario (tabla); Fuerza X; Superposición (tabla); Comprobación (b queda en 0, equilibrio de nudos, contra `res`).
