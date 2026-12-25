@@ -1,4 +1,4 @@
-# App Estructural v2.5
+# App Estructural v2.6
 
 App nueva para la TI-Nspire CX II CAS, en desarrollo. Parte de Estructural v1.1, que sigue intacta en la raíz del repositorio.
 

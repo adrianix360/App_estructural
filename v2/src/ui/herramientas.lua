@@ -1495,6 +1495,7 @@ local AYUDA = {
   "  En pórticos: aproximado para cargas",
   "  verticales, y métodos del portal y",
   "  del voladizo (carga horizontal).",
+  "  Líneas de influencia (carga móvil).",
   "  Opciones (o): p. ej. las redundantes;",
   "  marque y elija Listo, o Automático.",
   "  CAS (x): resuelve con la calculadora el",
@@ -1509,11 +1510,11 @@ local AYUDA = {
   "El modelo siempre se guarda en kN, m.",
   "Supuestos: Euler-Bernoulli,",
   "pequeñas deformaciones, 2D lineal.",
-  "App Estructural v2.5 · Adrián Castro Ramírez",
+  "App Estructural v2.6 · Adrián Castro Ramírez",
 }
 
 local ACERCA = {
-  "App Estructural v2.5",
+  "App Estructural v2.6",
   "Autor: Adrián Castro Ramírez",
   "Análisis estructural 2D de vigas, marcos y cerchas por el método de rigidez directa, con diagramas N, V, M y deformada.",
   "Supuestos: elementos Euler-Bernoulli, pequeñas deformaciones, material lineal elástico, análisis 2D estático (sin P-Δ ni cortante).",

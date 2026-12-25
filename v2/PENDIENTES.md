@@ -3,7 +3,7 @@
 Lista para llegar al nivel de la app de referencia (ESTRUCTURAS H TI de SolverHPV), según lo que publica su ficha.
 Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el orden de los grupos.
 
-## Ya incluido en la v2.5
+## Ya incluido en la v2.6
 
 - [x] Todo lo de Estructural v1.1: vigas, marcos y cerchas, apoyos, resortes, asentamientos, temperatura, rótulas, reacciones,
       N, V, M, deformada, tabla, ecuaciones por tramo, clasificación, deshacer, ejemplos y modelos guardados
@@ -31,6 +31,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 20: cargas verticales (aproximado)**, para pórticos rectangulares
 - [x] **Método 21: portal (aproximado)**, con reparto 1:2:1 o por ancho tributario
 - [x] **Método 22: voladizo (aproximado)**, con áreas reales o iguales
+- [x] **Método 23: líneas de influencia**, con gráfica, máximos y áreas
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -69,9 +70,9 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 21. Portal
 - [x] 22. Voladizo
 
-## Grupo E. Otras consultas
+## Grupo E. Otras consultas (en curso)
 
-- [ ] 23. Líneas de influencia
+- [x] 23. Líneas de influencia
 - [ ] 24. Cierre de holgura
 - [ ] 25. Condición de cortante
 - [ ] 26. Esfuerzos en una sección

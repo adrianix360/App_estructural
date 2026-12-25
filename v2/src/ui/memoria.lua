@@ -41,6 +41,7 @@ M.METODOS = {
   "metodos.aprvert",
   "metodos.portal",
   "metodos.voladizo",
+  "metodos.influencia",
 }
 M.imet = 1
 M.icap = 1
@@ -54,6 +55,7 @@ local format = string.format
 
 local LH, TOP = 12, 15       -- alto de linea y de la cabecera
 local GRUPO = 6              -- columnas por grupo de matriz
+local GR_ALTO, GR_LIN = 90, 8    -- alto de la grafica y lineas que ocupa
 
 local doc                    -- { res, uver, ent, caps }
 local hoja                   -- capitulo compuesto: lineas + cabecera
@@ -132,7 +134,10 @@ local function lista_opciones()
   if ok and type(l) == "table" then
     for i = 1, #l do
       local o = l[i]
-      if type(o) == "table" and o.id and type(o.items) == "table" and #o.items > 0 then out[#out + 1] = o end
+      if type(o) == "table" and o.id
+         and (o.tipo == "num" or (type(o.items) == "table" and #o.items > 0)) then
+        out[#out + 1] = o
+      end
     end
   end
   return out
@@ -268,9 +273,42 @@ local function fijar_opcion(id_op, indices)
   redraw()
 end
 
+-- Opcion numerica: menu "escribir o automatico" y campo que acepta operaciones
+local function menu_numero(o, vigente_aun)
+  local unidad = (o.unidad and o.unidad ~= "") and (" " .. o.unidad) or ""
+  local function campo()
+    if not vigente_aun() then return end
+    local lo, hi = o.min, o.max
+    -- holgura: el valor que se muestra va redondeado a 6 cifras
+    local tol = 1e-5 * max(1, abs(hi or 0), abs(lo or 0))
+    D.form({ titulo = tostring(o.titulo),
+      campos = { { id = "v", etq = (o.unidad and o.unidad ~= "") and ("Valor [" .. o.unidad .. "]") or "Valor",
+                   valor = o.valor } },
+      aceptar = function(v)
+        if not vigente_aun() then return end
+        local x = v.v
+        if (lo and x < lo - tol) or (hi and x > hi + tol) then
+          if lo and hi then
+            return "Debe estar entre " .. D.fmt_num(lo) .. " y " .. D.fmt_num(hi) .. unidad
+          end
+          return lo and ("Debe ser >= " .. D.fmt_num(lo)) or ("Debe ser <= " .. D.fmt_num(hi))
+        end
+        if lo and x < lo then x = lo end
+        if hi and x > hi then x = hi end
+        fijar_opcion(o.id, { x })
+      end })
+  end
+  D.menu({ titulo = tostring(o.titulo), ancho = 270,
+           items = { "Escribir (vale " .. D.fmt_num(o.valor) .. unidad .. ")", "Automático" },
+           elegir = function(k)
+             if k == 1 then campo() elseif vigente_aun() then fijar_opcion(o.id, nil) end
+           end })
+end
+
 local function menu_opcion(o)
   local ver, idmet = ver_modelo, M.id_metodo()
   local function vigente_aun() return ver == ver_modelo and idmet == M.id_metodo() end
+  if o.tipo == "num" then return menu_numero(o, vigente_aun) end
   local n = o.n or 1
   local ni = #o.items
   if n == 1 then
@@ -522,6 +560,82 @@ local function matriz(gc, PR, L, b, ancho)
   hueco(L)
 end
 
+-- Grafica: los pixeles se calculan aqui (relativos al bloque); on.paint solo dibuja
+local function grafica(gc, PR, L, b, ancho)
+  if b.s and b.s ~= "" then
+    hueco(L)
+    texto(gc, PR, L, b.s, 4, 4, ancho, PR.C.texto, "b")
+  end
+  local xs, ys = b.x or {}, b.y or {}
+  local n = min(#xs, #ys)
+  if n < 2 then return end
+  local x0, x1, lo, hi = xs[1], xs[1], 0, 0
+  for i = 1, n do
+    x0, x1 = min(x0, xs[i]), max(x1, xs[i])
+    lo, hi = min(lo, ys[i]), max(hi, ys[i])
+  end
+  if x1 <= x0 then x1 = x0 + 1 end
+  if hi - lo <= 1e-12 then lo, hi = -1, 1 end
+  local izq, der, arr, aba = 10, ancho - 6, 12, 68
+  local function px(x) return floor(izq + (x - x0) / (x1 - x0) * (der - izq) + 0.5) end
+  local function py(y) return floor(aba - (y - lo) / (hi - lo) * (aba - arr) + 0.5) end
+  local g = { x0 = izq, x1 = der, y0 = py(0), curva = {}, relleno = {}, cortes = {}, txt = {} }
+  for i = 1, n do
+    g.curva[2 * i - 1], g.curva[2 * i] = px(xs[i]), py(ys[i])
+  end
+  for i = 1, n - 1 do
+    local a, ya, c, yc = g.curva[2 * i - 1], g.curva[2 * i], g.curva[2 * i + 1], g.curva[2 * i + 2]
+    for k = a, c do
+      g.relleno[k] = (c == a) and yc or floor(ya + (yc - ya) * (k - a) / (c - a) + 0.5)
+    end
+  end
+  for _, x in ipairs(b.cortes or {}) do g.cortes[#g.cortes + 1] = px(x) end
+  PR.fuente(gc, "r", 7)
+  local function rotulo(s, x, y)
+    local w = gc:getStringWidth(s)
+    x = max(2, min(floor(x - w / 2), ancho - w - 2))
+    for _, t in ipairs(g.txt) do
+      if x < t[2] + t[4] and t[2] < x + w and abs(t[3] - y) < 9 then return end
+    end
+    g.txt[#g.txt + 1] = { s, x, y, w }
+  end
+  for _, m in ipairs(b.marcas or {}) do
+    local x, y = px(m[1]), py(m[2])
+    rotulo(tostring(m[3] or ""), x, (m[2] >= 0) and y - 11 or y + 1)
+  end
+  local ux = (b.ux and b.ux ~= "") and (" " .. b.ux) or ""
+  rotulo(D.fmt_num(x0), izq, GR_ALTO - 10)
+  rotulo(D.fmt_num(x1) .. ux, der, GR_ALTO - 10)
+  for i = 0, GR_LIN - 1 do
+    local l = linea(L, PR.C.info, 7)
+    l.gr, l.g = i, g
+  end
+  linea(L, PR.C.texto)
+end
+
+local RELLENO, CORTE = { 208, 226, 250 }, { 190, 190, 202 }
+
+local function pintar_grafica(gc, PR, g, x, y)
+  local C = PR.C
+  local y0 = y + g.y0
+  PR.setc(gc, RELLENO)
+  for k = g.x0, g.x1 do
+    local v = g.relleno[k]
+    if v then gc:drawLine(x + k, y0, x + k, y + v) end
+  end
+  PR.setc(gc, CORTE)
+  for i = 1, #g.cortes do gc:drawLine(x + g.cortes[i], y + 10, x + g.cortes[i], y + 72) end
+  PR.setc(gc, C.eje); gc:drawLine(x + g.x0, y0, x + g.x1, y0)
+  PR.setc(gc, C.info)
+  local c = g.curva
+  for i = 1, #c - 3, 2 do gc:drawLine(x + c[i], y + c[i + 1], x + c[i + 2], y + c[i + 3]) end
+  PR.setc(gc, C.texto)
+  for i = 1, #g.txt do
+    local t = g.txt[i]
+    PR.txt(gc, t[1], x + t[2], y + t[3], 7, "l")
+  end
+end
+
 local function bloque(gc, PR, L, b, ancho)
   local C = PR.C
   local t = b.t
@@ -535,6 +649,8 @@ local function bloque(gc, PR, L, b, ancho)
     hueco(L)
   elseif t == "mat" then
     matriz(gc, PR, L, b, ancho)
+  elseif t == "graf" then
+    grafica(gc, PR, L, b, ancho)
   elseif t == "ok" then
     texto(gc, PR, L, b.s, 4, 12, ancho, C.verde)
   elseif t == "mal" then
@@ -558,7 +674,7 @@ local function componer(gc, PR, w)
     hueco(L)
     for i = 1, #ex do bloque(gc, PR, L, ex[i], ancho) end
   end
-  while L[#L] and #L[#L] == 0 do L[#L] = nil end
+  while L[#L] and #L[#L] == 0 and not L[#L].gr do L[#L] = nil end
   local cuenta = M.icap .. "/" .. #doc.caps
   PR.fuente(gc, "r", 7)
   local wc = gc:getStringWidth(cuenta)
@@ -617,6 +733,15 @@ function M.pintar(gc, V, PR)
       PR.setc(gc, C.gris)
       gc:drawLine(l.b0, y, l.b0, y + LH - 1)
       gc:drawLine(l.b1, y, l.b1, y + LH - 1)
+    end
+    if l.gr then
+      -- la grafica no se parte: solo se dibuja entera
+      if l.gr == 0 and k + GR_LIN - 1 <= vis then
+        pintar_grafica(gc, PR, l.g, R.x, y)
+      elseif l.gr == 0 or k == 1 then
+        PR.setc(gc, C.gris)
+        PR.txt(gc, (l.gr == 0) and "(gráfica: siga bajando)" or "(gráfica: suba para verla)", R.x + 14, y + 1, 7, "l")
+      end
     end
     PR.setc(gc, l.c)
     local dy = (l.tam == 7) and 1 or 0

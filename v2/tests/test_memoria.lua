@@ -856,6 +856,90 @@ do
   H.nuevo()
 end
 
+-- ------------------------------------------------------ lineas de influencia
+print("-- lineas de influencia: opcion numerica y grafica")
+do
+  M.METODOS = todos
+  key("1"); M.reiniciar(); U.set("kN-m"); R.unidades_cambiaron(); mock.set_cas("off"); H.nuevo()
+  ED.hacer(function(m)
+    for _, x in ipairs({ 0, 5, 11, 16 }) do ED.agregar_nodo(m, x, 0) end
+    for i = 1, 3 do ED.agregar_barra(m, i, i + 1, ED.PROPS_DEFECTO) end
+    ED.set_apoyo_tipo(m, 1, "articulado")
+    for i = 2, 4 do ED.set_apoyo_tipo(m, i, "rodilloX") end
+    ED.agregar_carga_barra(m, 2, { t = "w", a = 0, b = 6, w1 = -10, w2 = -10, dir = "GY" })
+    return true
+  end)
+  key("3"); eq(R.modo, "mem", "en Memoria"); eq(D.activo(), nil, "sin dialogos")
+  check(M.fijar_metodo("influencia"), "Líneas de influencia disponible")
+  mock.paint()
+  local _, n = M.capitulo()
+  eq(n, 7, "capitulos de influencia")
+  local function que() M.ir_cap(2); mock.paint(); return pantalla() end
+  check(que():find("x = 2.5 m", 1, true), "x automatica L/2: " .. que())
+  -- opcion numerica
+  key("o"); check(shown("x en la sección"), "lista de opciones"); key("3")
+  check(shown("Escribir (vale 2.5 m)") and shown("Automático"), "menu de la opcion numerica")
+  png("mem_38_influencia_opcion")
+  key("1"); check(D.activo() ~= nil and shown("Valor [m]"), "campo numerico")
+  for _, c in ipairs({ "7", "/", "4" }) do key(c) end
+  key("enter"); check(D.activo() == nil, "acepta operaciones")
+  check(que():find("x = 1.75 m", 1, true), "x = 7/4: " .. que())
+  key("o"); key("3"); key("1")
+  for _, c in ipairs({ "9", "*", "2" }) do key(c) end
+  key("enter"); check(D.activo() ~= nil and shown("Debe estar entre 0 y 5 m"), "fuera de rango: avisa y no cierra")
+  key("escape"); check(que():find("x = 1.75 m", 1, true), "fuera de rango no cambia")
+  key("o"); key("3"); key("1"); key("\226\136\146"); key("1"); key("enter")
+  check(D.activo() ~= nil and shown("Debe estar entre 0 y 5 m"), "bajo el minimo"); key("escape")
+  key("o"); key("3"); key("1"); key("5"); key("enter")
+  check(que():find("x = 5 m", 1, true), "el extremo vale")
+  key("o"); key("3"); key("2"); check(que():find("x = 2.5 m", 1, true), "Automático la borra")
+  -- capitulos y fotos
+  for k = 1, n or 0 do
+    M.ir_cap(k); recorrer("influencia cap " .. k)
+    check(not mock.has_text("Error al componer"), "influencia cap " .. k)
+    png(string.format("mem_39_influencia_cap%02d", k))
+  end
+  check(not mock.has_text("No se pudo generar"), "influencia")
+  -- la grafica: entera o nada
+  M.ir_cap(5)
+  local function lineas_curva()
+    mock.paint()
+    local c = 0
+    for _, o in ipairs(mock.last_ops) do
+      if o[1] == "drawLine" then c = c + 1 end
+    end
+    return c
+  end
+  check(lineas_curva() > 250, "la grafica se dibuja: " .. lineas_curva())
+  check(shown("1.0"), "maximo rotulado")
+  local con, sin = 0, 0
+  for s = 0, 20 do
+    M.scroll = s
+    local c = lineas_curva()
+    if c > 250 then con = con + 1 else
+      sin = sin + 1
+      check(c < 20, "nada a medias: " .. c)
+    end
+  end
+  check(con >= 1, "visible en alguna posicion")
+  M.scroll = 0
+  -- basura al pintar la grafica
+  do
+    mock.paint()
+    local noop, w30 = function() end, function() return 30 end
+    local nulo = setmetatable({}, { __index = function(_, k)
+      if k == "getStringWidth" then return w30 end
+      return noop
+    end })
+    env.on.paint(nulo); env.collectgarbage("collect")
+    local m0 = env.collectgarbage("count")
+    for _ = 1, 100 do env.on.paint(nulo) end
+    local kb = (env.collectgarbage("count") - m0) / 100
+    check(kb < 1.5, "on.paint con grafica casi no genera basura: " .. kb)
+  end
+  key("1"); H.nuevo()
+end
+
 check(math.evalStr == nil, "mock limpio")
 print(string.format("== test_memoria: %d comprobaciones, %d fallo(s)", checks, fails))
 print("PNG en build/png/: " .. pngs)
