@@ -1472,7 +1472,7 @@ local AYUDA = {
   "  abre el índice, ESC vuelve a Estructura.",
   "  Método (TAB): rigidez, fuerzas,",
   "  pendiente-deflexión, Hardy Cross,",
-  "  Kani o Takabeya.",
+  "  Kani, Takabeya o tres momentos.",
   "  Opciones (o): p. ej. las redundantes;",
   "  marque y elija Listo, o Automático.",
   "  CAS (x): resuelve con la calculadora el",

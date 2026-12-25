@@ -15,6 +15,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 4 de 26: Hardy Cross**, con desplazamiento lateral y precisión a elegir
 - [x] **Método 5 de 26: Kani**, con desplazamiento lateral y precisión a elegir
 - [x] **Método 6 de 26: Takabeya**, con desplazamiento lateral y precisión a elegir
+- [x] **Método 7 de 26: tres momentos**, para vigas continuas, con asentamientos y voladizos
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -25,7 +26,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] 4. Hardy Cross
 - [x] 5. Kani
 - [x] 6. Takabeya
-- [ ] 7. Tres momentos
+- [x] 7. Tres momentos
 - [ ] 8. Castigliano, segundo teorema
 
 ## Grupo B. Deflexiones y energía
