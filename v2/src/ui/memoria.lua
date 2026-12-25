@@ -26,6 +26,7 @@ M.METODOS = {
   "metodos.kani",
   "metodos.takabeya",
   "metodos.tresmom",
+  "metodos.castigliano",
 }
 M.imet = 1
 M.icap = 1

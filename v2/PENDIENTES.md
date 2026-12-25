@@ -16,10 +16,11 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 5 de 26: Kani**, con desplazamiento lateral y precisión a elegir
 - [x] **Método 6 de 26: Takabeya**, con desplazamiento lateral y precisión a elegir
 - [x] **Método 7 de 26: tres momentos**, para vigas continuas, con asentamientos y voladizos
+- [x] **Método 8 de 26: Castigliano (trabajo mínimo)**, con redundantes a elegir
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
-## Grupo A. Hiperestáticas (en curso)
+## Grupo A. Hiperestáticas (completo)
 
 - [x] 2. Método de las fuerzas (flexibilidad), eligiendo las redundantes
 - [x] 3. Pendiente-deflexión
@@ -27,9 +28,9 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] 5. Kani
 - [x] 6. Takabeya
 - [x] 7. Tres momentos
-- [ ] 8. Castigliano, segundo teorema
+- [x] 8. Castigliano, segundo teorema
 
-## Grupo B. Deflexiones y energía
+## Grupo B. Deflexiones y energía (siguiente)
 
 Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 
