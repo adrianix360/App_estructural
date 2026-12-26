@@ -45,7 +45,7 @@ local function datos(def, rel, v)
   return d
 end
 
-local function col(gc, r, g, b) gc:setColorRGB(r, g, b) end
+local col = require("ui.tema").col
 
 -- alzado: cara superior recta, inferior segun el canto; lineas = cortes de los tramos
 local function perfil(gc, d, L, cortes, x, y, w, h)
@@ -87,7 +87,7 @@ local function formulario(e, def, mem)
   local rel = b.rel and true or false
   local cant = (not directa) and "canto" or ((not rel) and "I" or nil)
   local uni = cant and U.etiqueta(cant) or "×EI"
-  local q = mem or VD.memoria[def.id] or {}
+  local q = mem or D.vigente(VD.memoria[def.id])
   local function ui(x) if cant then return U.de_interna(cant, x) end return x end
   -- por omision: en j lo que tiene la barra, en i el doble de canto (8 veces la inercia)
   local base = directa and (rel and b.EI or b.I) or b.h
@@ -100,16 +100,22 @@ local function formulario(e, def, mem)
     base = U.canto_def(base)
   end
   local doble = directa and 8 or 2
+  -- cantos y cartela por omision en numeros redondos (kN-m, N-m y tf-m quedan como estaban)
+  local hi = base * doble
+  if not directa and not U.viejo() then
+    hi = U.a_interna("canto", floor(U.de_interna("canto", hi) + 0.5))
+  end
+  local paso = U.lu == "in" and 1 or (U.lu == "ft" and 2) or 100
+  local Lc = floor(U.de_interna("long", L) / 4 * paso + 0.5) / paso
   local V0 = directa and "I" or (def.id == "circ" and "d" or "h")
   local campos = {
     { id = "modo", etq = "Alcance", tipo = "opcion", opciones = MODO_TXT, valor = indice(MODOS, q.modo) },
     { id = "forma", etq = "Variación", tipo = "opcion", opciones = FORMA_TXT, valor = indice(FORMAS, q.forma) },
-    { id = "hi", etq = V0 .. " en i " .. uni, valor = ui(q.hi or base * doble) },
+    { id = "hi", etq = V0 .. " en i " .. uni, valor = ui(q.hi or hi) },
     { id = "hj", etq = V0 .. " en j " .. uni, valor = ui(q.hj or base) },
     { id = "hc", etq = V0 .. " centro " .. uni, valor = ui(q.hc or base) },
     { id = "Lc", etq = "Cartela (" .. U.etiqueta("long") .. ")",
-      valor = U.de_interna("long", q.Lc and math.min(q.Lc, L / 2)
-        or floor(U.de_interna("long", L) * 25 + 0.5) / 100 / U.factor("long")) },
+      valor = q.Lc and U.de_interna("long", math.min(q.Lc, L / 2)) or Lc },
     { id = "n", etq = "Tramos (2-16)", valor = q.n or V.N_DEFECTO },
   }
   local f = fijas(def)
@@ -181,12 +187,13 @@ local function formulario(e, def, mem)
     titulo = "Barra " .. e .. " variable: " .. def.corto .. " (L=" .. U.len(L, 4) .. " " .. U.etiqueta("long") .. ")",
     campos = campos,
     vista = vista,
-    aceptar = function(v)
+    aceptar = function(v, dlg)
       local d = datos(def, rel, v)
       local msg = ED.motivo_variable(ED.m.barras[e], directa)
       if msg then return msg end
       local ok, err = V.validar(d, L)
       if not ok then return err end
+      D.memorizar(dlg, d, q)
       VD.memoria[def.id] = d
       local total = #ED.m.nodos + d.n - 1
       if total > Res.MAX_NODOS then

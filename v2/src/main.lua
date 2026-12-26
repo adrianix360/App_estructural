@@ -12,6 +12,7 @@ local H = require("ui.herramientas")
 local U = require("ui.unidades")
 local Res = require("ui.resultados")
 local Mem = require("ui.memoria")
+local T = require("ui.tema")
 
 H.init()
 
@@ -67,6 +68,7 @@ local function registrar_menu()
       { "Buscar x... (W)", H.buscar_x } },
     { "Ajustes",
       { "Unidades... (Q)", H.menu_unidades },
+      { "Tema claro / oscuro...", H.menu_tema },
       { "Rejilla (G)", H.toggle_rejilla },
       { "Grilla X Y...", H.grilla },
       { "Cortante (Timoshenko)...", H.menu_cortante },
@@ -163,7 +165,7 @@ function on.save()
   local t = ED.exportar()
   t.cfg = { rejilla = V.rejilla, snap_i = V.snap_i, grilla_on = V.grilla_on, tool = H.tool_prev or H.tool, s = V.s, ox = V.ox, oy = V.oy,
             unidades = U.actual, def_real = Res.def_real and true or false, auto = V.auto and true or false,
-            metodo = Mem.id_metodo() }
+            metodo = Mem.id_metodo(), tema = T.oscuro and "oscuro" or "claro" }
   return t
 end
 
@@ -176,6 +178,7 @@ function on.restore(t)
   -- el selector de arranque (modelo vacio) sobra si el documento trae un modelo
   if H.dialogo_inicio and D.activo() == H.dialogo_inicio and (#ED.m.nodos > 0 or ED.m.grilla) then D.cerrar() end
   local c = t.cfg
+  T.poner(type(c) == "table" and c.tema == "oscuro")     -- un documento sin tema abre en claro
   if type(c) == "table" then
     if type(c.unidades) == "string" then U.set(c.unidades) end
     if type(c.def_real) == "boolean" then Res.def_real = c.def_real end

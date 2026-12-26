@@ -92,7 +92,10 @@ end
 -- EI relativo: el valor calculado en kN y m pasa a la longitud elegida (y·EI ~ L³, θ·EI ~ L²)
 function U.rel(cant) return cur.long[1] ^ (cant == "desp" and 3 or 2) end
 
-function U.viejo() return U.actual == "kN-m" or U.actual == "N-m" or U.actual == "tf-m" end
+function U.viejo(n)
+  n = n or U.actual
+  return n == "kN-m" or n == "N-m" or n == "tf-m"
+end
 
 function U.factor(cant) return cur[cant][1] end
 function U.etiqueta(cant) return cur[cant][2] end

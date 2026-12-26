@@ -11,6 +11,7 @@
 --      (digitos 1-9 eligen directo; msg = parrafo opcional sobre las opciones)
 --   D.texto(titulo, lineas)   visor con desplazamiento       D.aviso(msg, titulo)   mensaje con ajuste
 local D = {}
+local U = require("ui.unidades")
 
 local floor, min, max = math.floor, math.min, math.max
 
@@ -272,6 +273,34 @@ function D.valores(d)
   return v
 end
 
+-- true si el campo numerico id sigue como se abrio
+function D.sin_tocar(d, id)
+  for _, f in ipairs(d.campos) do
+    if f.id == id then return f.buf0 ~= nil and f.buf == f.buf0 end
+  end
+  return false
+end
+
+-- Memoria de formularios: lo aceptado sin tocar (por omision) no pasa a un sistema donde dejaria de ser
+-- redondo (entre kN-m, N-m y tf-m si pasa). rec = lo que se recuerda; previo = D.vigente(...)
+function D.memorizar(d, rec, previo)
+  local om = {}
+  for _, f in ipairs(d.campos) do
+    local antes = previo[f.id] or previo.dims and previo.dims[f.id]
+    if D.sin_tocar(d, f.id) and (antes == nil or previo.om and previo.om[f.id]) then om[f.id] = true end
+  end
+  rec.om, rec.sis = om, U.actual
+end
+
+function D.vigente(mem)
+  if not (mem and mem.om) or mem.sis == U.actual or U.viejo() and U.viejo(mem.sis) then return mem or {} end
+  local r, dims = {}, {}
+  for k, x in pairs(mem) do if not mem.om[k] then r[k] = x end end
+  for k, x in pairs(mem.dims or {}) do if not mem.om[k] then dims[k] = x end end
+  r.dims = dims
+  return r
+end
+
 local function aceptar_form(d)
   local v, msg, i = D.valores(d)
   if not v then
@@ -280,7 +309,7 @@ local function aceptar_form(d)
     return
   end
   cur = nil
-  local err = d.aceptar and d.aceptar(v)
+  local err = d.aceptar and d.aceptar(v, d)
   if err then
     if cur == nil then cur = d end
     d.msg = err
@@ -466,10 +495,8 @@ function D.mouseMove(x, y)
 end
 
 -- ------------------------------------------------------------------ dibujo
-local lastc, lastf
-local function col(gc, r, g, b)
-  gc:setColorRGB(r, g, b)
-end
+local T = require("ui.tema")
+local col = T.col
 local function font(gc, style, size)
   gc:setFont("sansserif", style, size)
 end
@@ -486,7 +513,7 @@ local function marco(gc, d)
   col(gc, 0, 70, 140); gc:fillRect(d.bx, d.by, d.bw, TITH)
   gc:setPen("thin", "smooth")
   gc:drawRect(d.bx, d.by, d.bw, d.bh)
-  font(gc, "b", 9); col(gc, 255, 255, 255)
+  font(gc, "b", 9); T.fijo(gc, 255, 255, 255)
   gc:drawString(recortar(gc, d.titulo, d.bw - 12), d.bx + 6, d.by + 2, "top")
 end
 
@@ -494,7 +521,7 @@ local function boton(gc, x, y, w, texto, principal)
   if principal then col(gc, 0, 90, 190) else col(gc, 225, 225, 232) end
   gc:fillRect(x, y, w, BTNH)
   col(gc, 0, 70, 140); gc:drawRect(x, y, w, BTNH)
-  if principal then col(gc, 255, 255, 255) else col(gc, 20, 20, 20) end
+  if principal then T.fijo(gc, 255, 255, 255) else col(gc, 20, 20, 20) end
   font(gc, "r", 9)
   gc:drawString(texto, x + floor((w - gc:getStringWidth(texto)) / 2), y + 4, "top")
 end
@@ -538,7 +565,7 @@ function D.pintar(gc)
       if f.tipo ~= "opcion" and i == d.idx and f.fresh then
         -- valor "seleccionado": se reemplaza al teclear
         col(gc, 0, 90, 190); gc:fillRect(vx + 2, ry + 3, min(vw - 4, gc:getStringWidth(t) + 2), rh - 7)
-        col(gc, 255, 255, 255)
+        T.fijo(gc, 255, 255, 255)
       end
       gc:drawString(t, vx + (d.vista and 2 or 3), ry + (d.vista and 1 or 2), "top")
     end
@@ -571,7 +598,7 @@ function D.pintar(gc)
       if not it then break end
       local ry = d.by + TITH + d.mh + k * ROWH
       if i == d.sel then
-        col(gc, 0, 90, 190); gc:fillRect(d.bx + 2, ry, d.bw - 4, ROWH); col(gc, 255, 255, 255)
+        col(gc, 0, 90, 190); gc:fillRect(d.bx + 2, ry, d.bw - 4, ROWH); T.fijo(gc, 255, 255, 255)
       else col(gc, 20, 20, 20) end
       font(gc, "r", 9)
       gc:drawString(recortar(gc, it, d.bw - 14), d.bx + 8, ry + 2, "top")

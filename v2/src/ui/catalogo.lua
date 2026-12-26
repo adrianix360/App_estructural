@@ -41,7 +41,7 @@ function CAT.calcular(def, v)
            ks = C.kappa(def.id, d) }, nil, d
 end
 
-local function col(gc, r, g, b) gc:setColorRGB(r, g, b) end
+local col = require("ui.tema").col
 
 local function poligono(gc, p, sp)
   local q = {}
@@ -81,7 +81,7 @@ local function dibujar(gc, def, d, p, x, y, w, h)
 end
 
 local function formulario(def, props, aplicar)
-  local mem = CAT.memoria[def.id] or {}
+  local mem = D.vigente(CAT.memoria[def.id])
   local nombres, imat = {}, CAT.memoria.mat or 1
   for i = 1, #C.materiales do
     nombres[i] = C.materiales[i].nombre
@@ -117,9 +117,10 @@ local function formulario(def, props, aplicar)
     titulo = "Sección: " .. def.nombre,
     campos = campos,
     vista = vista,
-    aceptar = function(v)
+    aceptar = function(v, dlg)
       local p, msg, d = CAT.calcular(def, v)
       if not p then return msg end
+      D.memorizar(dlg, d, mem)
       CAT.memoria[def.id] = d
       CAT.memoria.mat = v.mat
       p.yc = nil

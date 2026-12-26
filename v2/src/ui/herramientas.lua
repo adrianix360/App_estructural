@@ -9,6 +9,7 @@ local V = require("ui.vista")
 local D = require("ui.dialogo")
 local Res = require("ui.resultados")
 local U = require("ui.unidades")
+local T = require("ui.tema")
 local Mem = require("ui.memoria")
 local CAS = require("ui.cas")
 local PL = require("ui.plantillas")
@@ -546,6 +547,25 @@ function H.menu_cortante()
     sel = si and 2 or 1,
     ancho = 230,
     elegir = function(k) H.set_cortante(k == 2) end,
+  })
+end
+
+-- Ajustes > Tema: preferencia del documento (no es del modelo: no pasa por deshacer)
+function H.set_tema(oscuro)
+  if oscuro == T.oscuro then return end
+  T.poner(oscuro)
+  if document and document.markChanged then document.markChanged() end
+  redraw()
+end
+
+function H.menu_tema()
+  local si = T.oscuro
+  D.menu({
+    titulo = "Tema",
+    items = { (si and "[ ] " or "[x] ") .. "Claro", (si and "[x] " or "[ ] ") .. "Oscuro" },
+    sel = si and 2 or 1,
+    ancho = 200,
+    elegir = function(k) H.set_tema(k == 2) end,
   })
 end
 
@@ -1844,7 +1864,7 @@ local AYUDA = {
   "G rejilla   J snap   P propiedades",
   "GRILLA X Y (Ajustes); pegar: Snap...",
   "CARTELAS: editar barra > Sección > Var.",
-  "Q: kN-m, N-m, tf-m, kip-ft. Ajustes: más.",
+  "Q: unidades. Ajustes: más, tema oscuro.",
   "M mueve el nodo elegido (clic suelta)",
   "PESTAÑAS: 1 Estructura  2 Diagramas",
   "  3 Memoria (o clic en la pestaña).",

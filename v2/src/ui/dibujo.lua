@@ -7,6 +7,7 @@ local ED = require("ui.modelo_ed")
 local Res = require("ui.resultados")
 local U = require("ui.unidades")
 local Mem = require("ui.memoria")
+local T = require("ui.tema")
 
 local P = {}
 
@@ -33,7 +34,7 @@ local C = {
 }
 P.C = C
 
-local function setc(gc, c) gc:setColorRGB(c[1], c[2], c[3]) end
+local function setc(gc, c) T.col(gc, c[1], c[2], c[3]) end
 local function pen(gc, g, estilo) gc:setPen(g or "thin", estilo or "smooth") end
 
 local function r(v)

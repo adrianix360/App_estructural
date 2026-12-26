@@ -44,6 +44,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Deformación por cortante** (Timoshenko), opcional: Ajustes > Cortante
 - [x] **Buscar x**: lista los puntos donde N, V, M, θ o y toman un valor y lleva el cursor ahí
 - [x] **30 sistemas de unidades**: N, kN, kgf, tf, lbf o kip con mm, cm, m, in o ft, también en la Memoria
+- [x] **Tema oscuro**, en Ajustes; se guarda con el documento
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -104,7 +105,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 
 - [x] "Buscar x": dónde N, V, M, θ o y toma un valor dado (tecla W en Diagramas)
 - [x] 30 sistemas de unidades (6 de fuerza por 5 de longitud)
-- [ ] Tema oscuro
+- [x] Tema oscuro (Ajustes > Tema)
 - [ ] Inglés
 
 ## Extra, fuera de la referencia

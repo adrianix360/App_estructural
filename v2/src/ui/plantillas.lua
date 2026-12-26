@@ -41,7 +41,7 @@ local function internos(def, v)
   return r
 end
 
-local function recordar(def, d)
+local function recordar(def, d, previo)
   local mem = PL.memoria[def.id] or {}
   PL.memoria[def.id] = mem
   for i = 1, #d.campos do
@@ -58,6 +58,7 @@ local function recordar(def, d)
     end
   end
   mem.lu = U.lu                 -- las listas de texto quedan en esta longitud
+  D.memorizar(d, mem, previo)
 end
 
 -- ------------------------------------------------------------------- unir
@@ -86,7 +87,7 @@ function PL.unir(actual, nuevo)
 end
 
 -- ------------------------------------------------------------ vista previa
-local function col(gc, r, g, b) gc:setColorRGB(r, g, b) end
+local col = require("ui.tema").col
 local function r0(v) return floor(v + 0.5) end
 local function linea(gc, x1, y1, x2, y2) gc:drawLine(r0(x1), r0(y1), r0(x2), r0(y2)) end
 
@@ -211,7 +212,7 @@ end
 function PL.abrir(id)
   local def = T.buscar(id)
   if not def then return end
-  local mem = PL.memoria[id] or {}
+  local mem = D.vigente(PL.memoria[id])
   local campos = {}
   for i = 1, #def.campos do
     local c = def.campos[i]
@@ -274,8 +275,8 @@ function PL.abrir(id)
     titulo = "Plantilla: " .. def.nombre .. ((id == "viga" or id == "portico") and " (3@5 = 5, 5, 5)" or ""),
     campos = campos,
     vista = vista,
-    al_cerrar = function(d) recordar(def, d) end,
-    aceptar = function(v)
+    al_cerrar = function(d) recordar(def, d, mem) end,
+    aceptar = function(v, dlg)
       local m, msg, _, total = construir(def, v, v.destino)
       if not m then return msg end
       local mm = PL.memoria[id] or {}
@@ -286,6 +287,7 @@ function PL.abrir(id)
         if c.cant then mm[c.id] = vi[c.id] end
       end
       mm.lu = U.lu
+      D.memorizar(dlg, mm, mem)
       if total > Res.MAX_NODOS then
         D.menu({
           titulo = "Modelo grande",

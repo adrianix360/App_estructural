@@ -1,6 +1,7 @@
 -- ui/grilla.lua - Dialogo "Grilla X Y" con vista previa. La grilla queda en m.grilla (ui.modelo_ed).
 --   GR.abrir()   tras aceptar (un paso de deshacer) llama GR.al_cambiar(puesta), que fija ui.herramientas
 --   GR.texto(posiciones) -> separaciones como lista ("2@5, 4")
+local col = require("ui.tema").col
 local ED = require("ui.modelo_ed")
 local D = require("ui.dialogo")
 local T = require("core.plantillas")
@@ -56,20 +57,20 @@ function GR.dibujar(gc, g, x, y, w, h)
   local ult = -100
   for i = 1, #g.x do
     local px = r0(ox + (g.x[i] - g.x[1]) * s)
-    gc:setColorRGB(110, 185, 180); gc:drawLine(px, y1, px, r0(oy))
+    col(gc, 110, 185, 180); gc:drawLine(px, y1, px, r0(oy))
     if px - ult >= 9 then
       local t = ED.eje_x(i)
-      gc:setColorRGB(0, 110, 105); gc:drawString(t, px - floor(gc:getStringWidth(t) / 2), y1 - 11, "top")
+      col(gc, 0, 110, 105); gc:drawString(t, px - floor(gc:getStringWidth(t) / 2), y1 - 11, "top")
       ult = px
     end
   end
   ult = 1e9
   for j = 1, #g.y do
     local py = r0(oy - (g.y[j] - g.y[1]) * s)
-    gc:setColorRGB(110, 185, 180); gc:drawLine(r0(ox), py, x1, py)
+    col(gc, 110, 185, 180); gc:drawLine(r0(ox), py, x1, py)
     if ult - py >= 9 then
       local t = ED.eje_y(j)
-      gc:setColorRGB(0, 110, 105); gc:drawString(t, r0(ox) - 3 - gc:getStringWidth(t), py - 5, "top")
+      col(gc, 0, 110, 105); gc:drawString(t, r0(ox) - 3 - gc:getStringWidth(t), py - 5, "top")
       ult = py
     end
   end
@@ -105,17 +106,17 @@ function GR.abrir()
         if gg then c_g, c_pie = gg, #gg.x .. " x " .. #gg.y .. " ejes" else c_msg = err end
       end
     end
-    gc:setColorRGB(255, 255, 255); gc:fillRect(x, y, w, h)
-    gc:setColorRGB(150, 150, 160); gc:setPen("thin", "smooth"); gc:drawRect(x, y, w, h)
+    col(gc, 255, 255, 255); gc:fillRect(x, y, w, h)
+    col(gc, 150, 150, 160); gc:setPen("thin", "smooth"); gc:drawRect(x, y, w, h)
     local msg = c_msg or d.msg
     if msg then
-      gc:setFont("sansserif", "r", 9); gc:setColorRGB(190, 0, 0)
+      gc:setFont("sansserif", "r", 9); col(gc, 190, 0, 0)
       local l = D.ajustar(msg, w - 6)
       for i = 1, #l do gc:drawString(l[i], x + 4, y + 4 + (i - 1) * 12, "top") end
       return
     end
     if c_g then GR.dibujar(gc, c_g, x, y, w, h - 14) end
-    gc:setFont("sansserif", "r", 7); gc:setColorRGB(60, 60, 80)
+    gc:setFont("sansserif", "r", 7); col(gc, 60, 60, 80)
     gc:drawString(c_pie, x + 4, y + h - 12, "top")
   end
 

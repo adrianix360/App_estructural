@@ -35,9 +35,16 @@ Sistema = fuerza × longitud: N, kN, kgf, tf, lbf, kip × mm, cm, m, in, ft (30 
 
 ## 3. Tema oscuro
 
-Un módulo `ui/tema.lua` es el único que llama a `setColorRGB`: `T.col(gc, r, g, b)`. En claro, devuelve el color igual; en oscuro, lo traduce con una
-tabla para los colores con papel definido (fondo, rejilla, textos, barras, cargas, diagramas, selección) y una regla de luminosidad para el resto.
-Contraste mínimo de texto 4.5:1 y de líneas 3:1 sobre su fondo.
+Un módulo `ui/tema.lua` es el único que llama a `setColorRGB`: `T.col(gc, r, g, b)` recibe el color del tema claro. En claro pasa igual; en oscuro lo
+traduce con una tabla para los colores con papel definido (fondo, rejilla, textos, barras, cargas, diagramas, selección) y una regla de luminosidad
+para el resto (calculada una vez por color). `T.fijo` es para el texto blanco sobre barra de título, botón principal y fila elegida.
+
+- Se elige en Ajustes > Tema claro / oscuro (menú con marca), con efecto inmediato. Sin tecla.
+- Se guarda con el documento (`cfg.tema`), no pasa por deshacer; un documento sin ese dato abre en claro.
+- Contraste mínimo de texto 4.5:1 y de líneas 3:1 sobre lo que tienen debajo (`tests/test_tema.lua`). La rejilla y el área bajo las gráficas de la
+  Memoria son tenues a propósito.
+- Formularios (catálogo, sección variable, plantillas): un valor aceptado sin tocar no pasa a otro sistema de unidades (salvo entre kN-m, N-m y tf-m);
+  allí se propone de nuevo un valor por omisión redondo. Lo tecleado sí se recuerda y se convierte.
 
 ## 4. Inglés
 
