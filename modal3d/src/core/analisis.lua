@@ -241,6 +241,7 @@ end
 
 function A.preparar(m)
   if #m.nudos == 0 or (#m.barras == 0 and #m.laminas == 0) then return err("No hay estructura que analizar") end
+  m.tipo = m.tipo or "3D"
   local an = { m = m, barras = {}, laminas = {}, fn = {}, mn = {}, masa_tot = 0, dia = {}, dn = {} }
   local ok, e = propiedades(m, an)
   if not ok then return nil, e end
@@ -278,8 +279,20 @@ function A.preparar(m)
     if not o.mem then for k = 1, 4 do usado[o.n[k]] = true end end
   end
   an.usado = usado
+  -- portico plano con pisos rigidos: todos los nudos del piso comparten ux
+  if m.tipo == "XZ" then
+    an.comp, an.comp_piso = {}, {}
+    for q = 1, #m.pisos do
+      if m.pisos[q].d then
+        for n = 1, #m.nudos do
+          local o = m.nudos[n]
+          if usado[n] and abs(o[3] - m.pisos[q].z) < 1e-3 and not (o.ap and o.ap[1] == 1) then an.comp[n] = q end
+        end
+      end
+    end
+  end
   -- diafragmas rigidos
-  if (m.tipo or "3D") == "3D" then
+  if m.tipo == "3D" then
     for q = 1, #m.pisos do
       local ps = m.pisos[q]
       if ps.d then
@@ -415,7 +428,7 @@ function A.preparar(m)
       if not mejor or t.costo < mejor.costo then mejor = t end
     end
   end
-  an.gdl, an.n, an.top, an.gd, an.costo = mejor.gdl, mejor.n, mejor.top, mejor.gd, mejor.costo
+  an.gdl, an.n, an.top, an.gd, an.costo, an.comp_piso = mejor.gdl, mejor.n, mejor.top, mejor.gd, mejor.costo, mejor.ec
   return an
 end
 
@@ -432,6 +445,7 @@ function A.numerar(an, w, fuera)
     return p < q
   end)
   local gdl, ne, falta = {}, 0, {}
+  local comp, ec = an.comp or {}, {}
   for q = 1, #an.dia do falta[q] = #an.dia[q].nudos end
   local gd = {}
   for k = 1, #ord do
@@ -440,6 +454,9 @@ function A.numerar(an, w, fuera)
     for d = 1, 6 do
       if fuera[d] or (a and a[d] == 1) then g[d] = 0
       elseif dq and (d <= 2 or d == 6) then g[d] = false
+      elseif d == 1 and comp[n] then
+        if not ec[comp[n]] then ne = ne + 1; ec[comp[n]] = ne end
+        g[d] = ec[comp[n]]
       else ne = ne + 1; g[d] = ne end
     end
     gdl[n] = g
@@ -475,7 +492,7 @@ function A.numerar(an, w, fuera)
   for n = 1, #m.nudos do if gdl[n] and m.nudos[n].kr then une({ n }) end end
   local costo = 0
   for i = 1, ne do costo = costo + (i - top[i] + 1) ^ 2 end
-  return { gdl = gdl, n = ne, top = top, gd = gd, costo = costo }
+  return { gdl = gdl, n = ne, top = top, gd = gd, costo = costo, ec = ec }
 end
 
 -- lista de {ecuacion, coef} de los GDL de unos nudos
