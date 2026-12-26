@@ -1,6 +1,6 @@
 platform.apiLevel = '2.4'
 
--- main.lua - Punto de entrada de App Estructural v2.8 (TI-Nspire CX II CAS).
+-- main.lua - Punto de entrada de App Estructural v2.8.1 (TI-Nspire CX II CAS).
 -- Autor: Adrián Castro Ramírez.
 -- Solo cablea los eventos on.* hacia ui.herramientas / ui.dialogo, dibuja con ui.dibujo y
 -- guarda/restaura el documento. La logica vive en src/ui/*.lua.
@@ -13,6 +13,7 @@ local U = require("ui.unidades")
 local Res = require("ui.resultados")
 local Mem = require("ui.memoria")
 local T = require("ui.tema")
+local I = require("ui.inicio")
 
 H.init()
 
@@ -44,7 +45,7 @@ local function registrar_menu()
   archivo[#archivo + 1] = { "Guardar como...", H.guardar_como }
   archivo[#archivo + 1] = { "Abrir...", H.abrir }
   archivo[#archivo + 1] = { "Borrar guardado...", H.borrar_guardado }
-  toolpalette.register({
+  toolpalette.register(I.menu({
     archivo,
     { "Herramientas",
       { "Seleccionar / mover (S)", function() H.set_tool("sel") end },
@@ -80,7 +81,7 @@ local function registrar_menu()
       { "Guia rapida (H)", H.ayuda },
       { "Leyenda de signos (L)", H.leyenda },
       { "Acerca de", H.acerca } },
-  })
+  }))
 end
 
 function on.construction()
@@ -201,3 +202,5 @@ function on.restore(t)
   end
   redraw()
 end
+
+I.instalar(on, "App Estructural")     -- al final: envuelve los eventos ya definidos

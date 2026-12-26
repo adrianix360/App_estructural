@@ -10,6 +10,7 @@ local W = require("ui.visor")
 local H = require("ui.herramientas")
 local U = require("ui.unidades")
 local T = require("ui.tema")
+local I = require("ui.inicio")
 
 local function menu()
   if not (toolpalette and toolpalette.register) then return end
@@ -22,7 +23,7 @@ local function menu()
     end
     t[k] = m
   end
-  toolpalette.register(t)
+  toolpalette.register(I.menu(t))
 end
 
 local function medir(w, h)
@@ -79,3 +80,5 @@ function on.restore(t)
   end
   C.prep(); C.encuadrar(E.m); E.pintar()
 end
+
+I.instalar(on, "App Modal 3D")     -- al final: envuelve los eventos ya definidos

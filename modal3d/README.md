@@ -1,4 +1,4 @@
-# App Modal 3D v1.0: análisis 3D, modos y sismo en la TI-Nspire CX II CAS
+# App Modal 3D v1.0.1: análisis 3D, modos y sismo en la TI-Nspire CX II CAS
 
 App en Lua, en español, para modelar estructuras 2D y 3D con el touchpad y calcular fuerzas, modos de vibración y
 respuesta sísmica. Es independiente de la App Estructural (carpeta `v2/`): se instala en un documento aparte.
@@ -22,6 +22,9 @@ respuesta sísmica. Es independiente de la App Estructural (carpeta `v2/`): se i
   por pórticos, centro de rigidez y comparación con el modelo 3D.
 - **Espectros**: Código Sísmico de Costa Rica 2010 (rev. 2014) y tabla T - Sa propia.
 - **Tiempo**: respuesta en el tiempo por piso (PGA, Arias, duración), vibraciones de un grado de libertad y edificio de corte.
+
+Al abrir sale una pantalla de inicio con el nombre, el autor y el logo de Claude. Se cierra sola a los 5 s o con ESC
+(`src/ui/inicio.lua`, igual en las tres apps).
 
 ## Teclas
 

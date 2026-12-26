@@ -1905,11 +1905,11 @@ local AYUDA = {
   "El modelo siempre se guarda en kN, m.",
   "Supuestos: 2D lineal, Euler-Bernoulli",
   "(Timoshenko: CORTANTE en Ajustes).",
-  "App Estructural v2.8 · Adrián Castro Ramírez",
+  "App Estructural v2.8.1 · Adrián Castro Ramírez",
 }
 
 local ACERCA = {
-  "App Estructural v2.8",
+  "App Estructural v2.8.1",
   "Autor: Adrián Castro Ramírez",
   "Análisis estructural 2D de vigas, marcos y cerchas por el método de rigidez directa, con diagramas N, V, M y deformada.",
   "Supuestos: elementos Euler-Bernoulli, pequeñas deformaciones, material lineal elástico, análisis 2D estático (sin P-Δ). El cortante (Timoshenko) es opcional.",

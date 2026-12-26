@@ -731,7 +731,7 @@ H.menus = {
     op("Tablas...", function() Pn.tablas(H) end), op("Pisos: derivas, V...", function() Pn.pisos(H) end), op("Procedimiento...", function() Pn.procedimiento(H) end) } },
 }
 function H.acerca()
-  D.texto("Acerca de", { "App Modal 3D v1.0", "Autor: Adrián Castro Ramírez", "", "Análisis matricial y por elementos finitos de", "estructuras 2D y 3D, modos, sismo y vibraciones.", "",
+  D.texto("Acerca de", { "App Modal 3D v1.0.1", "Autor: Adrián Castro Ramírez", "", "Análisis matricial y por elementos finitos de", "estructuras 2D y 3D, modos, sismo y vibraciones.", "",
     "Supuestos: material lineal, desplazamientos", "pequeños, masa concentrada, pisos rígidos en su", "plano cuando se indica. Sin diseño de secciones.", "", "Los resultados deben revisarse con criterio", "profesional antes de usarse." })
 end
 

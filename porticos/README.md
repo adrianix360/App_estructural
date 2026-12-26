@@ -1,4 +1,4 @@
-# App Pórticos v1.0: pórticos, vigas y armaduras planas en la TI-Nspire CX II CAS
+# App Pórticos v1.0.1: pórticos, vigas y armaduras planas en la TI-Nspire CX II CAS
 
 App en Lua, en español, para dibujar estructuras planas con el touchpad, calcularlas por el método de la rigidez y ver el
 procedimiento completo. Es independiente de la App Estructural (`v2/`) y de la App Modal 3D (`modal3d/`).
@@ -26,6 +26,9 @@ procedimiento completo. Es independiente de la App Estructural (`v2/`) y de la A
   desglose; envolvente móvil.
 - **Combinaciones** de Costa Rica 2010 y ASCE 7-22 generadas por el tipo de cada caso, y su envolvente.
 - **Segundo orden**: P-Delta y factor de carga crítica. Deformación por cortante opcional.
+
+Al abrir sale una pantalla de inicio con el nombre, el autor y el logo de Claude. Se cierra sola a los 5 s o con ESC
+(`src/ui/inicio.lua`, igual en las tres apps).
 
 ## Teclas
 
