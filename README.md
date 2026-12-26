@@ -5,7 +5,7 @@ el procedimiento, con las fórmulas y los números sustituidos, además del resu
 
 Autor: **Adrián Castro Ramírez**.
 
-[Las apps](#las-apps) · [Instalación](#instalación) · [Uso](#uso) · [Detalle de cada app](#detalle-de-cada-app) · [Estructural v1.1](#estructural-v11) · [Desarrollo](#desarrollo)
+[Las apps](#las-apps) · [Instalación](#instalación) · [Uso](#uso) · [Detalle de cada app](#detalle-de-cada-app) · [Estructural v1.1](#estructural-v11) · [Desarrollo](#desarrollo) · [Licencia](#licencia)
 
 ## Las apps
 
@@ -224,3 +224,10 @@ bash tools/run_tests.sh                        # todas las pruebas
 
 Los resultados se comparan, según la app, con soluciones cerradas, ejemplos publicados y programas como OpenSees o EPANET. Las apps
 son para estudiar: en un diseño real, revise los resultados por aparte.
+
+## Licencia
+
+Copyright (c) 2026 Adrián Castro Ramírez. Todas las apps del repositorio, incluida la Estructural v1.1, se publican con la licencia
+[PolyForm Noncommercial 1.0.0](LICENSE.md): puede usarlas, copiarlas, compartirlas y modificarlas para estudiar, enseñar o cualquier
+otro fin no comercial. Al compartirlas, incluya la licencia y el aviso con el nombre del autor. No se permite venderlas ni usarlas con
+fines comerciales. Este resumen es solo una guía; lo que vale es el texto de la licencia.
