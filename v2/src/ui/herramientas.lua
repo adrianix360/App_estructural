@@ -13,6 +13,7 @@ local Mem = require("ui.memoria")
 local CAS = require("ui.cas")
 local PL = require("ui.plantillas")
 local CAT = require("ui.catalogo")
+local GR = require("ui.grilla")
 
 local H = {}
 
@@ -204,11 +205,11 @@ end
 -- Punto de division de la barra e para un clic a `a` m del nodo i: con snap activo se ajusta a un
 -- multiplo del paso a lo largo de la barra. Devuelve a2 | nil si queda pegado a un nodo.
 local MINSEG = 1e-3
-local function punto_div(e, a)
+local function punto_div(e, a, exacto)
   local m = ED.m
   if not m.barras[e] then return nil end
   local L = ED.longitud(m, e)
-  local st = V.snap_valor()
+  local st = not exacto and V.snap_valor()
   local a2 = a
   if st and st > 0 then
     local q = floor(a / st + 0.5) * st
@@ -243,6 +244,24 @@ local function barra_en(px, py, tol)
   return best, ba
 end
 
+-- barra que pasa exactamente por el punto del mundo (interseccion de la grilla): e, a
+local function barra_sobre(x, y)
+  local m = ED.m
+  for e = 1, #m.barras do
+    local b = m.barras[e]
+    local p, q = m.nodos[b.ni], m.nodos[b.nj]
+    local dx, dy = q.x - p.x, q.y - p.y
+    local l2 = dx * dx + dy * dy
+    if l2 > 0 then
+      local t = ((x - p.x) * dx + (y - p.y) * dy) / l2
+      if t > 0 and t < 1 and (p.x + t * dx - x) ^ 2 + (p.y + t * dy - y) ^ 2 < 1e-10 then
+        return e, t * sqrt(l2)
+      end
+    end
+  end
+  return nil
+end
+
 local function en_lienzo(x, y)
   local R = V.rect
   return x >= R.x and x < R.x + R.w and y >= R.y and y < R.y + R.h
@@ -260,15 +279,24 @@ local function actualizar_hover(x, y)
   hv.px, hv.py = x, y
   hv.en_lienzo = en_lienzo(x, y)
   if hv.en_lienzo then
-    hv.wx, hv.wy = V.snap(V.a_mundo(x, y))
+    local wx, wy = V.a_mundo(x, y)
+    local ei, ej
+    hv.wx, hv.wy, ei, ej = V.snap_m(wx, wy, ED.m.grilla)
+    hv.eje = ei and (ED.eje_x(ei) .. ED.eje_y(ej)) or nil
     hv.sx, hv.sy = V.a_pantalla(hv.wx, hv.wy)
     hv.nodo = nodo_en(x, y, NODO_TOL)
     hv.barra = nil
     hv.div = false
     local ba
-    if not hv.nodo then hv.barra, ba = barra_en(x, y, BARRA_TOL) end
+    -- al dibujar pegado a la grilla manda la interseccion: solo su nodo o la barra que pasa por ella
+    local en_g = hv.eje and (H.tool == "nodo" or H.tool == "barra")
+    if en_g and not hv.nodo then hv.nodo = ED.nodo_cerca(ED.m, hv.wx, hv.wy) end
+    if not hv.nodo then
+      if en_g then hv.barra, ba = barra_sobre(hv.wx, hv.wy)
+      else hv.barra, ba = barra_en(x, y, BARRA_TOL) end
+    end
     if hv.barra and not drag and (H.tool == "nodo" or H.tool == "barra") then
-      local a2 = punto_div(hv.barra, ba)
+      local a2 = punto_div(hv.barra, ba, en_g)
       if a2 then
         local b = ED.m.barras[hv.barra]
         local na, nb = ED.m.nodos[b.ni], ED.m.nodos[b.nj]
@@ -282,7 +310,7 @@ local function actualizar_hover(x, y)
     elseif hv.nodo or hv.barra then poner_cursor("pointer")
     else poner_cursor("default") end
   else
-    hv.nodo, hv.barra, hv.div = nil, nil, false
+    hv.nodo, hv.barra, hv.div, hv.eje = nil, nil, false, nil
     poner_cursor("default")
   end
 end
@@ -348,16 +376,21 @@ function H.texto_coord_partes()
   end
   local nn, nb = #m.nodos, #m.barras
   local en = hv.en_lienzo
+  local g = V.grilla_on and m.grilla ~= nil
   if ct.en == en and ct.wx == hv.wx and ct.wy == hv.wy and ct.nn == nn and ct.nb == nb and ct.si == V.snap_i
-     and ct.cv == Res.cl_ver then
+     and ct.cv == Res.cl_ver and ct.g == g and ct.eje == hv.eje then
     return ct.coord, ct.cls
   end
   ct.en, ct.wx, ct.wy, ct.nn, ct.nb, ct.si, ct.cv = en, hv.wx, hv.wy, nn, nb, V.snap_i, Res.cl_ver
+  ct.g, ct.eje = g, hv.eje
   local coord = en and ("x=" .. fmt(hv.wx) .. " y=" .. fmt(hv.wy)) or ""
+  -- pegado a la grilla: los ejes van junto al snap (parte que siempre se ve) o junto a las coordenadas
+  if en and hv.eje and cls ~= "" then coord = hv.eje .. ": " .. coord end
   if cls == "" then
     local st = V.snap_valor()
     local sn = (st and st > 0) and ("snap " .. fmt(st)) or "libre"
-    cls = nn .. "N " .. nb .. "B | " .. sn
+    if g then sn = "grilla, " .. sn end
+    cls = ((en and hv.eje) and ("cruce " .. hv.eje) or (nn .. "N " .. nb .. "B")) .. " | " .. sn
   end
   ct.coord, ct.cls = coord, cls
   return coord, cls
@@ -456,6 +489,31 @@ function H.set_snap(v)
   else aviso("Snap a " .. fmt(v) .. " m") end
 end
 
+function H.toggle_snap_grilla()
+  V.grilla_on = not V.grilla_on
+  if H.hover.px then actualizar_hover(H.hover.px, H.hover.py) end
+  if not ED.m.grilla then
+    aviso("Snap a grilla " .. (V.grilla_on and "activado" or "desactivado") .. " (no hay grilla)")
+  else
+    aviso("Snap a grilla " .. (V.grilla_on and "activado" or "desactivado"))
+  end
+end
+
+-- Dialogo Grilla X Y (un paso de deshacer)
+function H.grilla()
+  if Res.modo then H.salir_resultados() end
+  H.fin_cadena()
+  GR.abrir()
+end
+
+function GR.al_cambiar(puesta)
+  V.encuadrar(ED.m)
+  Res.camara_cambio()
+  H.hover.eje = nil
+  if H.hover.px then actualizar_hover(H.hover.px, H.hover.py) end
+  aviso((puesta and "Grilla lista" or "Grilla quitada") .. " (U deshace)")
+end
+
 function H.ciclar_snap()
   local v = V.ciclar_snap()
   H.set_snap(v)
@@ -464,13 +522,16 @@ end
 -- Menu Ajustes: snap, unidades y deformada
 function H.menu_snap()
   local pasos = { 0.1, 0.25, 0.5, 1, 0 }
-  local items = { "0.1 m", "0.25 m", "0.5 m", "1 m", "Sin snap (libre)" }
+  local items = { "0.1 m", "0.25 m", "0.5 m", "1 m", "Sin snap (libre)",
+                  "Pegar a la grilla X Y: " .. (V.grilla_on and "sí" or "no") }
   D.menu({
-    titulo = "Snap de la rejilla",
+    titulo = "Snap",
     items = items,
     sel = V.snap_i,
-    ancho = 200,
-    elegir = function(k) H.set_snap(pasos[k]) end,
+    ancho = 220,
+    elegir = function(k)
+      if pasos[k] then H.set_snap(pasos[k]) else H.toggle_snap_grilla() end
+    end,
   })
 end
 
@@ -1283,7 +1344,7 @@ end
 -- target = { nodo = i | nil, barra = e | nil, a = m, wx, wy }
 -- Divide la barra t.barra en el punto del clic y devuelve el indice del nodo nuevo (o nil)
 local function dividir_en_clic(t)
-  local a2 = punto_div(t.barra, t.a or 0)
+  local a2 = punto_div(t.barra, t.a or 0, t.en_grilla)
   if not a2 then aviso("Demasiado cerca de un nodo: haz clic en el nodo", true); return nil end
   local e, idx, e2, tipo0 = t.barra, nil, nil, ED.m.barras[t.barra].tipo
   local ok, msg = ED.hacer(function(mm)
@@ -1415,8 +1476,12 @@ local function clic(px, py)
   if Res.modo and Res.clic_selector(px, py) then redraw(); return end
   local t = { nodo = hv.nodo, wx = hv.wx, wy = hv.wy }
   if not t.nodo then
-    local e, a = barra_en(px, py, BARRA_TOL)
-    t.barra, t.a = e, a
+    if hv.eje and (H.tool == "nodo" or H.tool == "barra") then
+      t.barra, t.a = barra_sobre(t.wx, t.wy)
+      t.en_grilla = true
+    else
+      t.barra, t.a = barra_en(px, py, BARRA_TOL)
+    end
   end
   H.accion(t, false)
   if Res.modo then Res.clic(px, py) end
@@ -1451,7 +1516,8 @@ local function drag_mover(px, py)
     V.pan(px - d.lx, py - d.ly)
     d.lx, d.ly = px, py
   else
-    local wx, wy = V.snap(V.a_mundo(px, py))
+    local wx, wy = V.a_mundo(px, py)
+    wx, wy = V.snap_m(wx, wy, ED.m.grilla)
     local n = ED.m.nodos[d.i]
     if n and (n.x ~= wx or n.y ~= wy) then
       if not d.snap then ED.snap(); d.snap = true end
@@ -1678,8 +1744,8 @@ local AYUDA = {
   "U deshacer   Y rehacer   E encuadrar",
   "+ / -  zoom    flechas: mover vista",
   "G rejilla   J snap   P propiedades",
-  "Q cambia unidades (kN-m, N-m, tf-m);",
-  "  tambien menu Ajustes > Unidades.",
+  "GRILLA X Y (Ajustes); pegar: Snap...",
+  "Q o Ajustes: unidades kN-m, N-m, tf-m.",
   "M mueve el nodo elegido (clic suelta)",
   "Arrastrar el fondo mueve la vista.",
   "PESTAÑAS: 1 Estructura  2 Diagramas",

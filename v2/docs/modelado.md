@@ -44,6 +44,9 @@ asentamientos, temperatura ni el método de holgura. Una rígida con rótula en 
 
 ## 5. Grilla X Y, 6. Sección variable, 7. Cortante
 
-- **Grilla**: listas de separaciones X e Y; el cursor se pega a las intersecciones; se guarda con el modelo.
+- **Grilla** (`src/ui/grilla.lua`, Ajustes > Grilla X Y): separaciones X e Y como listas ("2@5, 4"), origen, vista previa y "Quitar". `m.grilla = {x = {posiciones}, y = {posiciones}, x0, y0}`;
+  no entra en el cálculo, se guarda con el modelo y se deshace (un modelo nuevo, ejemplo o plantilla que reemplaza no la trae). Ejes A, B, C… en X y 1, 2, 3… en Y (máximo 21 por dirección).
+  Con "Pegar a la grilla" (menú de snap, activo por omisión) el cursor va a la intersección a menos de 10 px (`V.snap_m`) y, si no hay, al snap normal. Con Nodo o Barra, una barra que pasa
+  por la intersección se divide justo ahí.
 - **Sección variable**: canto inicial y final (lineal o parabólico); divide la barra en n tramos prismáticos (8 por omisión) con la inercia media; se dice que es aproximado.
 - **Cortante**: opción global con As = κA y G = E/2(1+ν); rigidez de Timoshenko (φ = 12EI/GAsL²). Vale en rigidez, fuerzas, trabajo virtual, Castigliano y energía; los demás dicen que no lo incluyen.

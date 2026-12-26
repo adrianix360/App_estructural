@@ -53,6 +53,47 @@ end
 
 local function num(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 
+-- ------------------------------------------------------------- grilla X Y
+-- m.grilla = { x = {posiciones}, y = {posiciones}, x0, y0 } (m, crecientes). Solo dibujo y snap.
+ED.MAX_EJES = 21
+local EJE_X, EJE_Y = {}, {}
+for i = 1, ED.MAX_EJES do EJE_X[i], EJE_Y[i] = string.char(64 + i), tostring(i) end
+function ED.eje_x(i) return EJE_X[i] end
+function ED.eje_y(j) return EJE_Y[j] end
+
+local function posiciones(o, sep)
+  local t = { o }
+  for i = 1, #sep do
+    if not (num(sep[i]) and sep[i] > 0) then return nil end
+    t[i + 1] = floor((t[i] + sep[i]) * 1e6 + 0.5) / 1e6
+  end
+  return t
+end
+
+local function ejes_validos(t)
+  if type(t) ~= "table" or #t < 1 or #t > ED.MAX_EJES then return false end
+  for i = 1, #t do
+    if not num(t[i]) or abs(t[i]) > ED.MAXCOORD or (i > 1 and t[i] <= t[i - 1]) then return false end
+  end
+  return true
+end
+
+-- sx, sy = listas de separaciones; (x0, y0) = posicion del eje A y del eje 1
+function ED.set_grilla(m, sx, sy, x0, y0)
+  if not (num(x0) and num(y0)) then return nil, "Origen no válido" end
+  local x, y = posiciones(x0, sx), posiciones(y0, sy)
+  if not (x and y) then return nil, "Las separaciones deben ser positivas" end
+  if not (ejes_validos(x) and ejes_validos(y)) then return nil, "Grilla fuera de rango (máx. 10000 m)" end
+  m.grilla = { x = x, y = y, x0 = x0, y0 = y0 }
+  return true
+end
+
+function ED.quitar_grilla(m)
+  if not m.grilla then return nil, "El modelo no tiene grilla" end
+  m.grilla = nil
+  return true
+end
+
 -- ------------------------------------------------------------------ nodos
 function ED.nodo_cerca(m, x, y, tol)
   tol = tol or TOL
@@ -560,6 +601,10 @@ function ED.normalizar(t)
     return nil, "Modelo invalido"
   end
   local m = ED.nuevo()
+  local g = t.grilla
+  if type(g) == "table" and ejes_validos(g.x) and ejes_validos(g.y) then
+    m.grilla = { x = ED.copiar(g.x), y = ED.copiar(g.y), x0 = g.x[1], y0 = g.y[1] }
+  end
   for i = 1, #t.nodos do
     local n = t.nodos[i]
     if type(n) ~= "table" or not num(n.x) or not num(n.y) then return nil, "Nodo " .. i .. " invalido" end

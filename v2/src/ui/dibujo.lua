@@ -29,6 +29,7 @@ local C = {
   tb = { 226, 229, 236 }, tb_borde = { 150, 155, 170 }, tb_act = { 190, 218, 255 }, tb_act_b = { 0, 90, 200 },
   sb = { 236, 238, 244 }, texto = { 25, 25, 35 }, err = { 190, 0, 0 }, info = { 0, 80, 160 },
   gris = { 150, 150, 160 }, verde = { 0, 140, 50 }, tab = { 200, 204, 215 },
+  grilla = { 110, 185, 180 }, grilla_t = { 0, 110, 105 },
 }
 P.C = C
 
@@ -228,6 +229,57 @@ local function rejilla(gc)
     end
   end
   txt(gc, "m", R.x + R.w - 3, R.y + R.h - 13, 7, "r")
+end
+
+-- ------------------------------------------------------------------ grilla X Y
+-- rotulo de un eje en un recuadro centrado en cx
+local function globo(gc, s, cx, y, w)
+  local x = r(cx - w / 2)
+  setc(gc, C.fondo); gc:fillRect(x, r(y), w, 11)
+  setc(gc, C.grilla_t); gc:drawRect(x, r(y), w, 11)
+  gc:drawString(s, x + floor((w - gc:getStringWidth(s)) / 2 + 0.5), r(y) + 1, "top")
+  lb_poner(x, y, x + w, y + 11)
+end
+
+-- Lineas de los ejes de la grilla en todo el lienzo; rotulos (A, B... arriba; 1, 2... a la derecha)
+-- solo al modelar. Si dos ejes quedan muy juntos en pantalla se omite el rotulo del segundo
+local function grilla(gc, rotulos)
+  local g = ED.m.grilla
+  if not g then return end
+  local R = V.rect
+  local xmax, ymax = R.x + R.w - 1, R.y + R.h - 1
+  setc(gc, C.grilla); pen(gc, "thin", "dashed")
+  for i = 1, #g.x do
+    local px = V.ox + g.x[i] * V.s
+    if px >= R.x and px <= xmax then gc:drawLine(r(px), R.y, r(px), ymax) end
+  end
+  for j = 1, #g.y do
+    local py = V.oy - g.y[j] * V.s
+    if py >= R.y and py <= ymax then gc:drawLine(R.x, r(py), xmax, r(py)) end
+  end
+  pen(gc, "thin")
+  if not rotulos then return end
+  fuente(gc, "b", 7)
+  local ult = -100
+  for i = 1, #g.x do
+    local px = V.ox + g.x[i] * V.s
+    if px >= R.x + 6 and px <= xmax - 18 and px - ult >= 12 then
+      local y = R.y + 2
+      if ZN.on and px - 6 < ZN[3] and px + 6 > ZN[1] then y = ZN[4] + 2 end
+      globo(gc, ED.eje_x(i), px, y, 11)
+      ult = px
+    end
+  end
+  ult = 1e9
+  for j = 1, #g.y do
+    local py = V.oy - g.y[j] * V.s
+    if py >= R.y + 7 and py <= ymax - 19 and ult - py >= 12 then
+      if not (ZN.on and ZN[3] > xmax - 14 and py - 6 < ZN[4]) then
+        globo(gc, ED.eje_y(j), xmax - 8, py - 5, 13)
+        ult = py
+      end
+    end
+  end
 end
 
 -- ------------------------------------------------------------------ apoyos
@@ -795,6 +847,7 @@ local function guia_cursor(gc, H)
       x, y = r(hv.dx), r(hv.dy)
       anillo(gc, x, y, 4)
     end
+    if hv.eje then gc:drawRect(x - 4, y - 4, 8, 8) end     -- pegado a la grilla
     gc:drawLine(x - 6, y, x - 2, y); gc:drawLine(x + 2, y, x + 6, y)
     gc:drawLine(x, y - 6, x, y - 2); gc:drawLine(x, y + 2, x, y + 6)
   end
@@ -985,12 +1038,13 @@ function P.pintar(gc, H)
   end
   if not Res.pantalla_completa() then
     rejilla(gc)
+    grilla(gc, not modo)
     modelo(gc, H)
   end
   Res.pintar(gc, V, ED.m, PRIM)
   if modo == "mem" and (Res.res or Res.mec) then Mem.pintar(gc, V, PRIM) end
   guia_cursor(gc, H)
-  if #ED.m.nodos == 0 and not modo then
+  if #ED.m.nodos == 0 and not ED.m.grilla and not modo then
     local R = V.rect
     setc(gc, C.etiq)
     txt(gc, "Modelo vacio", R.x + R.w / 2, R.y + R.h / 2 - 24, 12, "c", "b")

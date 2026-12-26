@@ -67,6 +67,7 @@ local function registrar_menu()
     { "Ajustes",
       { "Unidades... (Q)", H.menu_unidades },
       { "Rejilla (G)", H.toggle_rejilla },
+      { "Grilla X Y...", H.grilla },
       { "Snap... (J)", H.menu_snap },
       { "E, A, I y tipo de barra (P)", H.props_globales },
       { "Convertir todo a cercha", function() H.convertir_todo("cercha") end },
@@ -89,7 +90,7 @@ end
 
 function on.resize(w, h)
   aplicar_tamano(w, h)
-  if #ED.m.nodos == 0 then V.vista_inicial() end
+  if #ED.m.nodos == 0 then V.encuadrar(ED.m) end
   redraw()
 end
 
@@ -158,7 +159,7 @@ end
 -- ------------------------------------------------------------- persistencia
 function on.save()
   local t = ED.exportar()
-  t.cfg = { rejilla = V.rejilla, snap_i = V.snap_i, tool = H.tool_prev or H.tool, s = V.s, ox = V.ox, oy = V.oy,
+  t.cfg = { rejilla = V.rejilla, snap_i = V.snap_i, grilla_on = V.grilla_on, tool = H.tool_prev or H.tool, s = V.s, ox = V.ox, oy = V.oy,
             unidades = U.actual, def_real = Res.def_real and true or false, auto = V.auto and true or false,
             metodo = Mem.id_metodo() }
   return t
@@ -171,7 +172,7 @@ function on.restore(t)
   ED.importar(t)
   H.sel, H.barra_a, H.cadena_sucia, H.pend, H.sug_hecho = nil, nil, false, nil, false
   -- el selector de arranque (modelo vacio) sobra si el documento trae un modelo
-  if H.dialogo_inicio and D.activo() == H.dialogo_inicio and #ED.m.nodos > 0 then D.cerrar() end
+  if H.dialogo_inicio and D.activo() == H.dialogo_inicio and (#ED.m.nodos > 0 or ED.m.grilla) then D.cerrar() end
   local c = t.cfg
   if type(c) == "table" then
     if type(c.unidades) == "string" then U.set(c.unidades) end
@@ -180,6 +181,7 @@ function on.restore(t)
     Res.unidades_cambiaron()
     if type(c.rejilla) == "boolean" then V.rejilla = c.rejilla end
     if type(c.snap_i) == "number" and V.pasos[c.snap_i] then V.snap_i = c.snap_i end
+    if type(c.grilla_on) == "boolean" then V.grilla_on = c.grilla_on end
     if c.tool == "sel" or c.tool == "nodo" or c.tool == "barra" or c.tool == "apoyo" or c.tool == "carga" then
       H.tool = c.tool
     end

@@ -16,6 +16,8 @@ V.snap_i = 3
 V.S_MIN, V.S_MAX = 4, 400
 V.S_FIT = 90                                   -- tope de escala al encuadrar (px por metro)
 V.auto = true                                  -- true: la vista se encuadra sola; false tras zoom o pan manual
+V.grilla_on = true                             -- snap a las intersecciones de la grilla X Y del modelo
+V.GTOL = 10                                    -- tolerancia de ese snap (px)
 
 local NICE = { 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 }
 
@@ -69,6 +71,25 @@ function V.snap(x, y)
   return limpio(x * 100 / 100), limpio(y)
 end
 
+local function cercano(t, v)
+  local k = 1
+  for i = 2, #t do
+    if abs(t[i] - v) < abs(t[k] - v) then k = i end
+  end
+  return k
+end
+
+-- Snap con la grilla g del modelo (puede ser nil): la interseccion a menos de GTOL px o, si no hay,
+-- el snap normal. Devuelve x, y y, si se pego a la grilla, los indices de sus ejes i, j
+function V.snap_m(x, y, g)
+  if g and V.grilla_on then
+    local i, j = cercano(g.x, x), cercano(g.y, y)
+    local dx, dy = (g.x[i] - x) * V.s, (g.y[j] - y) * V.s
+    if dx * dx + dy * dy <= V.GTOL * V.GTOL then return g.x[i], g.y[j], i, j end
+  end
+  return V.snap(x, y)
+end
+
 function V.zoom(f, px, py)
   local R = V.rect
   px = px or (R.x + R.w / 2)
@@ -91,8 +112,10 @@ end
 function V.encuadrar(m)
   local R = V.rect
   local n = m and #m.nodos or 0
-  if n == 0 then V.vista_inicial(); return end
+  local g = m and m.grilla
+  if n == 0 and not g then V.vista_inicial(); return end
   local x0, y0, x1, y1 = 1e30, 1e30, -1e30, -1e30
+  if g then x0, x1, y0, y1 = g.x[1], g.x[#g.x], g.y[1], g.y[#g.y] end
   for i = 1, n do
     local nd = m.nodos[i]
     if nd.x < x0 then x0 = nd.x end
