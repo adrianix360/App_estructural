@@ -5,6 +5,7 @@
 local V = require("ui.vista")
 local ED = require("ui.modelo_ed")
 local Res = require("ui.resultados")
+local I = require("ui.idioma")
 local U = require("ui.unidades")
 local Mem = require("ui.memoria")
 local T = require("ui.tema")
@@ -1014,6 +1015,7 @@ local function barra_estado(gc, H)
   -- derecha: coordenadas + clasificacion; si no caben, solo la clasificacion (tiene prioridad)
   local coord, cls = "", ""
   if not msg then coord, cls = H.texto_coord_partes() end
+  izq, coord, cls = I.t(izq), I.t(coord), I.t(cls)     -- antes de medir y recortar
   local full = (coord ~= "" and cls ~= "") and (coord .. " | " .. cls) or (coord ~= "" and coord or cls)
   local tam, der = 9, ""
   local ok = false

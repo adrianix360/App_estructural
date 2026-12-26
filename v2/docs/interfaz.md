@@ -48,7 +48,19 @@ para el resto (calculada una vez por color). `T.fijo` es para el texto blanco so
 
 ## 4. Inglés
 
-Alcance pendiente de la decisión de Adrián.
+Menús, diálogos, avisos, errores, barra de estado, ayuda, leyenda, Diagramas, Tabla y Ecs. La Memoria paso a paso (la hoja, su cabecera y los títulos de
+capítulo del índice) queda en español; sus botones, avisos en la barra, opciones y menú de métodos van en inglés. El español es el idioma por omisión y el
+del código.
+
+- Se elige en Ajustes > Idioma / Language (menú con marca), con efecto inmediato, incluido el menú de la calculadora (`toolpalette` se vuelve a registrar).
+  Se guarda con el documento (`cfg.idioma`), no pasa por deshacer; un documento sin ese dato abre en español. La pestaña Memoria se llama «Solution».
+- `ui/idioma.lua`: `I.t(s)` devuelve la traducción si el idioma es inglés y `s` tal cual en español. Diccionario `español<TAB>inglés`; en la clave, `#` es un
+  número, `{` un texto que también se traduce y `}` un dato del usuario, y el inglés los repite en el mismo orden. Con caché por texto.
+- Se traduce donde el texto entra a pantalla: en inglés `on.paint` dibuja con `I.gc(gc)`; `D.ajustar`, `recortar` y la barra de estado traducen antes de
+  partir o recortar. El código sigue comparando los textos en español.
+- Los datos que escribe el usuario (nombres de modelos) no se traducen (`I.crudo`, o `crudo = true` en `D.menu`). Las teclas no cambian.
+- Un texto sin traducción sale en español: `tests/test_idioma.lua` recorre las pantallas (`tests/recorrido_idioma.lua`) y exige que no quede ninguno,
+  que quepan y que ninguna entrada del diccionario sobre. Un texto nuevo en pantalla necesita su entrada.
 
 ## 5. Resultados en letras
 

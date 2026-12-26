@@ -12,6 +12,7 @@
 --   D.texto(titulo, lineas)   visor con desplazamiento       D.aviso(msg, titulo)   mensaje con ajuste
 local D = {}
 local U = require("ui.unidades")
+local I = require("ui.idioma")
 
 local floor, min, max = math.floor, math.min, math.max
 
@@ -136,6 +137,7 @@ D.fmt_num = fmt_num
 function D.ajustar(texto, ancho_px)
   local n = floor(ancho_px / 6.2)
   local out = {}
+  texto = I.t(texto)          -- antes de partir en lineas
   for parte in (texto .. "\n"):gmatch("(.-)\n") do
     local linea = ""
     for palabra in parte:gmatch("%S+") do
@@ -220,7 +222,7 @@ end
 function D.menu(spec)
   local d = { kind = "menu", titulo = spec.titulo or "", items = spec.items, sel = spec.sel or 1,
               top = 1, elegir = spec.elegir, ancho = spec.ancho, txt = {}, cancelar = spec.cancelar,
-              msg = spec.msg }
+              msg = spec.msg, crudo = spec.crudo }
   for i, it in ipairs(d.items) do
     d.txt[i] = (i <= 9) and (i .. "  " .. it) or ("    " .. it)
   end
@@ -502,6 +504,7 @@ local function font(gc, style, size)
 end
 
 local function recortar(gc, s, ancho)
+  if not I.crudo then s = I.t(s) end
   if gc:getStringWidth(s) <= ancho then return s end
   while #s > 1 and gc:getStringWidth(s .. "..") > ancho do s = s:sub(1, #s - 1) end
   return s .. ".."
@@ -557,6 +560,7 @@ function D.pintar(gc)
       if f.tipo == "opcion" then
         t = d.vista and ("<" .. f.opciones[f.opt] .. ">") or ("< " .. f.opciones[f.opt] .. " >")
       else t = f.buf .. ((i == d.idx and not f.fresh) and "|" or "") end
+      I.crudo = f.tipo == "texto"       -- lo que escribe el usuario no se traduce
       -- al escribir un texto largo se ve el final
       if f.tipo == "texto" and i == d.idx and not f.fresh then
         while #t > 1 and gc:getStringWidth(t) > vw - 6 do t = t:gsub("^.[\128-\191]*", "") end
@@ -568,6 +572,7 @@ function D.pintar(gc)
         T.fijo(gc, 255, 255, 255)
       end
       gc:drawString(t, vx + (d.vista and 2 or 3), ry + (d.vista and 1 or 2), "top")
+      I.crudo = false
     end
     local xs = d.bx + fw - 12
     if d.top > 1 then flecha_scroll(gc, xs, d.by + TITH + 1, true) end
@@ -601,7 +606,9 @@ function D.pintar(gc)
         col(gc, 0, 90, 190); gc:fillRect(d.bx + 2, ry, d.bw - 4, ROWH); T.fijo(gc, 255, 255, 255)
       else col(gc, 20, 20, 20) end
       font(gc, "r", 9)
+      I.crudo = d.crudo
       gc:drawString(recortar(gc, it, d.bw - 14), d.bx + 8, ry + 2, "top")
+      I.crudo = false
     end
     if d.top > 1 then flecha_scroll(gc, d.bx + d.bw - 12, d.by + TITH + d.mh + 1, true) end
     if d.top + d.vis - 1 < #d.items then

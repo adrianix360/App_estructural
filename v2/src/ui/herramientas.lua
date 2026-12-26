@@ -10,6 +10,7 @@ local D = require("ui.dialogo")
 local Res = require("ui.resultados")
 local U = require("ui.unidades")
 local T = require("ui.tema")
+local I = require("ui.idioma")
 local Mem = require("ui.memoria")
 local CAS = require("ui.cas")
 local PL = require("ui.plantillas")
@@ -566,6 +567,27 @@ function H.menu_tema()
     sel = si and 2 or 1,
     ancho = 200,
     elegir = function(k) H.set_tema(k == 2) end,
+  })
+end
+
+-- Ajustes > Idioma: preferencia del documento, como el tema
+function H.set_idioma(en)
+  en = en and true or false
+  if en == I.en then return end
+  I.poner(en)
+  if H.al_cambiar_idioma then H.al_cambiar_idioma() end     -- el menu de la calculadora
+  if document and document.markChanged then document.markChanged() end
+  redraw()
+end
+
+function H.menu_idioma()
+  local en = I.en
+  D.menu({
+    titulo = "Idioma / Language",
+    items = { (en and "[ ] " or "[x] ") .. "Español", (en and "[x] " or "[ ] ") .. "English" },
+    sel = en and 2 or 1,
+    ancho = 200,
+    elegir = function(k) H.set_idioma(k == 2) end,
   })
 end
 
@@ -1864,7 +1886,7 @@ local AYUDA = {
   "G rejilla   J snap   P propiedades",
   "GRILLA X Y (Ajustes); pegar: Snap...",
   "CARTELAS: editar barra > Sección > Var.",
-  "Q: unidades. Ajustes: más, tema oscuro.",
+  "Q: unidades. Ajustes: tema, idioma.",
   "M mueve el nodo elegido (clic suelta)",
   "PESTAÑAS: 1 Estructura  2 Diagramas",
   "  3 Memoria (o clic en la pestaña).",
@@ -2175,6 +2197,7 @@ function H.abrir()
   D.menu({
     titulo = "Abrir modelo",
     items = nombres,
+    crudo = true,               -- nombres del usuario: no se traducen
     elegir = function(k)
       local ok, msg = ED.abrir(nombres[k])
       if not ok then aviso(msg, true); return end
@@ -2193,6 +2216,7 @@ function H.borrar_guardado()
   D.menu({
     titulo = "Borrar modelo guardado",
     items = nombres,
+    crudo = true,
     elegir = function(k)
       local nom = nombres[k]
       D.menu({
