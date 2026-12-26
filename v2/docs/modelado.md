@@ -36,8 +36,11 @@ asentamientos, temperatura ni el método de holgura. Una rígida con rótula en 
 
 ## 4. Cargas
 
-- **Puntual inclinada** (P y ángulo) = dos puntuales. **Por proyección** horizontal o vertical: w·|cos| o w·|sen| en GY o GX. **Error de fabricación** (barra más larga δ, o con quiebre): deformación impuesta por `T` con α = 1.
-- **Momento repartido** m: tipo básico nuevo en `elemento` y `esfuerzos` (V = dM/dx + m); los métodos que no lo admiten lo dicen en `aplica`.
+- **Puntual inclinada** `{t="Pi", a, p, ang}` (ang en grados desde X global) = puntuales en GX y GY. En nodo: `carga = {fx, fy, mz, p, ang}` (P y ángulo se guardan junto a sus componentes; cambiar Fx o Fy los quita).
+- **Por proyección** `{t="wp", a, b, w1, w2, proy="H"|"V"}`: w·|cos| en GY (H, como nieve; se escribe + hacia abajo) o w·|sen| en GX (V, como viento; + a la derecha). No se crea sin proyección; si al mover un nodo queda nula, se conserva y vale cero.
+- **Error de fabricación** `{t="err", d}` (+ larga, − corta): `T` con α = 1 y Δu = δ/L. Al dividir se reparte según el largo. Con EI relativo no se admite. El quiebre no está programado.
+- Las tres se traducen en `C.traducir` (`mc.origen` dice de qué carga sale cada básica; la memoria lo pone en Datos).
+- **Momento repartido** `{t="m", a, b, m}` (F·L/L, + antihorario): tipo básico en `elemento`, `solver` y `esfuerzos` (V = dM/dx + m). Los aproximados de pórticos (verticales, portal, voladizo) no aplican.
 
 ## 5. Grilla X Y, 6. Sección variable, 7. Cortante
 

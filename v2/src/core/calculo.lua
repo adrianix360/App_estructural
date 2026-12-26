@@ -11,6 +11,10 @@
 --   mc.bielas = { {nodo, barra, base, nx, ny, ang} }, mc.nn0, mc.nb0 (nodos y barras del usuario)
 --   C.vista(res, mc) -> resultados solo con lo del usuario (vista.full = res)
 --   C.nombrar(msg, mc) -> msg sin nombrar la biela ni su nodo
+-- Cargas ricas (§4): "Pi" {a, p, ang (grados desde X)}, "wp" {a, b, w1, w2, proy = "H"|"V"} (por metro
+-- horizontal en GY o vertical en GX) y "err" {d} (barra d m mas larga). Se traducen a P, w y T; la
+-- lista mc.origen = { {barra, k, c, desde, hasta} } dice de que carga del usuario sale cada basica.
+--   C.basicas(c, L, cs, sn) -> lista de cargas basicas de una carga (la misma si ya es basica)
 -- El modelo traducido lleva mc.rel (todo en EI relativo: desplazamientos y giros ×1/EI) y
 -- mc.error (mensaje) si no se puede calcular.
 local C = {}
@@ -34,11 +38,53 @@ end
 
 local function es_rel(b) return b.rel and b.tipo == "portico" and (b.EI or 0) > 0 end
 
+local RICAS = { Pi = true, wp = true, err = true }
+C.RICAS = RICAS
+
+local function tiene_ricas(b)
+  local cs = b.cargas
+  if cs then
+    for k = 1, #cs do
+      if RICAS[cs[k].t] then return true end
+    end
+  end
+  return false
+end
+
+-- componentes (x, y) de una fuerza p a ang grados desde X, sin ruido de redondeo
+function C.componentes(p, ang)
+  local x, y = p * cos(rad(ang)), p * sin(rad(ang))
+  local tol = 1e-12 * abs(p)
+  if abs(x) <= tol then x = 0 end
+  if abs(y) <= tol then y = 0 end
+  return x, y
+end
+
+function C.basicas(q, L, cs, sn)
+  if q.t == "Pi" then
+    local x, y = C.componentes(q.p, q.ang)
+    local t = {}
+    if x ~= 0 then t[#t + 1] = { t = "P", a = q.a, p = x, dir = "GX" } end
+    if y ~= 0 then t[#t + 1] = { t = "P", a = q.a, p = y, dir = "GY" } end
+    return t
+  elseif q.t == "wp" then
+    -- metros de proyeccion por metro de barra
+    local k, dir = abs(cs), "GY"
+    if q.proy == "V" then k, dir = abs(sn), "GX" end
+    if k <= 1e-9 then return {} end
+    return { { t = "w", a = q.a, b = q.b, w1 = q.w1 * k, w2 = (q.w2 or q.w1) * k, dir = dir } }
+  elseif q.t == "err" then
+    -- deformacion impuesta eps = d/L, como una temperatura con alfa = 1
+    return { { t = "T", du = q.d / L, dg = 0, alfa = 1, err = q.d } }
+  end
+  return { q }
+end
+
 function C.hace_falta(m)
   local barras = m.barras
   for e = 1, #barras do
     local b = barras[e]
-    if b.tipo == "rigida" or b.tipo == "resorte" or es_rel(b) then return true end
+    if b.tipo == "rigida" or b.tipo == "resorte" or es_rel(b) or tiene_ricas(b) then return true end
   end
   for i = 1, #m.nodos do
     local a = m.nodos[i].apoyo
@@ -158,7 +204,8 @@ end
 
 local MEZCLA = "No mezcle barras con EI relativo y barras con E, A, I reales: ponga EI relativo en todas las "
   .. "de marco (las de cercha necesitan E·A real)"
-local REAL = "Con EI relativo no se admiten asentamientos ni temperatura: use E, A, I reales"
+local REAL = "Con EI relativo no se admiten asentamientos ni temperatura (ni error de fabricación): "
+  .. "use E, A, I reales"
 
 function C.traducir(m)
   if not C.hace_falta(m) then return m end
@@ -208,6 +255,24 @@ function C.traducir(m)
       local EI = (EImax > 0) and EImax or (b.E * b.I)
       q.A, q.I = C.FACTOR_RIGIDA * EA / q.E, C.FACTOR_RIGIDA * EI / q.E
     end
+    if tiene_ricas(q) then
+      if q == b then q = copia(b) end
+      local L = largo(m, b)
+      local p, z = m.nodos[b.ni], m.nodos[b.nj]
+      local lista = {}
+      mc.origen = mc.origen or {}
+      for k = 1, #b.cargas do
+        local c = b.cargas[k]
+        local desde = #lista + 1
+        if L > 0 or not RICAS[c.t] then
+          for _, x in ipairs(C.basicas(c, L, (z.x - p.x) / L, (z.y - p.y) / L)) do lista[#lista + 1] = x end
+        end
+        if RICAS[c.t] then
+          mc.origen[#mc.origen + 1] = { barra = e, k = k, c = c, desde = desde, hasta = #lista }
+        end
+      end
+      q.cargas = lista
+    end
     mc.barras[e] = q
   end
   mc.rel = rel or nil
@@ -224,7 +289,7 @@ function C.traducir(m)
       local cs = barras[e].cargas
       if cs and barras[e].tipo ~= "resorte" then
         for k = 1, #cs do
-          if cs[k].t == "T" then mc.error = mc.error or REAL end
+          if cs[k].t == "T" or cs[k].t == "err" then mc.error = mc.error or REAL end
         end
       end
     end

@@ -142,6 +142,18 @@ local function trabajo(C)
           local th = limpio(P.eval(en(a).th, a), C.escD)
           mete("barra", nom .. " M·θ", "½·M·θ en x = " .. num(a) .. " m", 0.5 * m * th, medio(m, th))
         end
+      elseif q.t == "m" then
+        local bb = math.min(max(q.b or g.L, 0), g.L)
+        local m, s = q.m or 0, 0
+        for _, tr in ipairs(rb) do
+          local x0, x1 = max(tr.x0, a), math.min(tr.x1, bb)
+          if x1 > x0 then s = s + integral({ m }, tr.th, x0, x1) end
+        end
+        s = limpio(s, C.escD * abs(m) * (bb - a))
+        if m ~= 0 then
+          mete("barra", nom .. " m·θ", "½∫m·θ dx de " .. num(a) .. " a " .. num(bb) .. " m", 0.5 * s,
+            "0.5·" .. par(s * f))
+        end
       elseif q.t == "w" then
         local bb = math.min(max(q.b or g.L, 0), g.L)
         local l = bb - a

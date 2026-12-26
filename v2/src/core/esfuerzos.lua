@@ -56,7 +56,7 @@ local function tramos_barra(b, rb)
     local q = cargas[k]
     n = n + 1
     bp[n] = acotar(q.a or 0, L)
-    if q.t == "w" then
+    if q.t == "w" or q.t == "m" then
       n = n + 1
       bp[n] = acotar(q.b or L, L)
     end
@@ -91,6 +91,15 @@ local function tramos_barra(b, rb)
         end
       elseif q.t == "M" then
         if a <= x0 + tol then m0 = m0 - (q.m or 0) end
+      elseif q.t == "m" then
+        -- momento repartido: V no cambia; dM/dx = V - m
+        local bb, mr = acotar(q.b or L, L), q.m or 0
+        if x0 >= bb - tol then
+          m0 = m0 - mr * (bb - a)
+        elseif x0 > a - tol then
+          m0 = m0 + mr * a
+          m1 = m1 - mr
+        end
       elseif q.t == "w" then
         local bb = acotar(q.b or L, L)
         local l = bb - a

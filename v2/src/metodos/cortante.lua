@@ -100,6 +100,12 @@ local function columna(C, e, piso)
         lista[#lista + 1] = { t = "M", m = q.m }
         mo = mo + q.m
       end
+    elseif q.t == "m" then
+      local m = (q.m or 0) * (max(0, min(L, q.b or L)) - max(0, min(L, q.a or 0)))
+      if m ~= 0 then
+        lista[#lista + 1] = { t = "M", m = m }
+        mo = mo + m
+      end
     elseif q.t == "P" or q.t == "w" then
       local gx, gy = Elem.dir_global(q.dir, c, s)
       local ky = -K.uy * gx + K.ux * gy
@@ -282,6 +288,7 @@ local function calcular(modelo, res, u)
     m = max(m, abs(fl[1]), abs(fl[2]), abs(fl[4]), abs(fl[5]), abs(fl[3]) / L, abs(fl[6]) / L)
     for _, q in ipairs(b.cargas or {}) do
       if q.t == "P" then m = max(m, abs(q.p or 0))
+      elseif q.t == "m" then m = max(m, abs(q.m or 0))
       elseif q.t == "w" then m = max(m, max(abs(q.w1 or 0), abs(q.w2 or q.w1 or 0)) * L) end
     end
   end

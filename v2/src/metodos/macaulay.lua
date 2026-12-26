@@ -99,6 +99,13 @@ local function recoger(C)
           kap = kap + kk * s
         elseif q.t == "M" then
           M(X(q.a or 0), 0, -(q.m or 0), "M barra " .. e)
+        elseif q.t == "m" then
+          local a, z = X(q.a or 0), X(q.b or lb)
+          if s < 0 then a, z = z, a end
+          if z - a > 1e-12 then
+            M(a, 1, -(q.m or 0), "m barra " .. e)
+            M(z, 1, q.m or 0, "fin m barra " .. e)
+          end
         else
           local _, gy = Elem.dir_global(q.dir, s, 0)
           if q.t == "P" then

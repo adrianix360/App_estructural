@@ -207,6 +207,43 @@ local function linea_biela(q)
   return "Barra " .. q.barra .. " y nodo " .. q.base .. ": biela del rodillo inclinado del nodo " .. q.nodo .. "."
 end
 
+-- ------------------------------------------------- de donde salen las cargas basicas
+local function n4(cant, v) return U.num(U.de_interna(cant, v), 4) end
+local function con_u(cant, v) return n4(cant, v) .. " " .. U.etiqueta(cant) end
+
+local function texto_origen(o)
+  local c, s = o.c, nil
+  if c.t == "Pi" then
+    s = "puntual inclinada " .. con_u("fuerza", c.p) .. " a " .. U.num(c.ang, 4) .. "° de X, a = "
+      .. con_u("long", c.a) .. " (componentes X, Y)"
+  elseif c.t == "wp" then
+    local h = c.proy == "H"
+    local sg = h and -1 or 1
+    s = "por proyección, " .. n4("dist", sg * c.w1)
+    if c.w1 ~= c.w2 then s = s .. " a " .. n4("dist", sg * c.w2) end
+    s = s .. " " .. U.etiqueta("dist") .. (h and " por metro horizontal (+ abajo)" or " por metro vertical (+ a la derecha)")
+      .. ", × " .. (h and "|cos|" or "|sen|")
+  else
+    s = "error de fabricación δ = " .. (c.d > 0 and "+" or "") .. con_u("desp", c.d)
+      .. " (se calcula como una temperatura que da ε = δ/L)"
+  end
+  if o.hasta < o.desde then s = s .. ": no tiene proyección, vale cero" end
+  return "Barra " .. o.barra .. ", dato: " .. s .. "."
+end
+
+local function lineas_origen(mc)
+  local t = {}
+  for i, n in ipairs(ED.m.nodos) do
+    local c = n.carga
+    if c and c.p then
+      t[#t + 1] = "Nodo " .. i .. ", dato: P = " .. con_u("fuerza", c.p) .. " a " .. U.num(c.ang, 4)
+        .. "° de X: Fx = " .. n4("fuerza", c.fx) .. ", Fy = " .. con_u("fuerza", c.fy) .. "."
+    end
+  end
+  for _, o in ipairs(mc.origen or {}) do t[#t + 1] = texto_origen(o) end
+  return t
+end
+
 -- ---------------------------------------------------------- EI relativo
 -- Los metodos escriben "m" y "rad" en desplazamientos y giros; con EI relativo esos valores son
 -- ×1/EI y se rotulan "/EI". Las longitudes siguen en m.
@@ -279,6 +316,15 @@ local function generar(ent)
     return cap_aviso("mal", "No se pudo generar la memoria: " .. tostring(d))
   end
   if mc.rel then relativo(d.caps) end
+  local orig = lineas_origen(mc)
+  if #orig > 0 then
+    local f = d.caps[1].bloques
+    d.caps[1] = { titulo = d.caps[1].titulo, bloques = function()
+      local B = f()
+      for k = #orig, 1, -1 do table.insert(B, 1, { t = "p", s = orig[k] }) end
+      return B
+    end }
+  end
   if mc.bielas then
     local f = d.caps[1].bloques
     d.caps[1] = { titulo = d.caps[1].titulo, bloques = function()

@@ -82,6 +82,13 @@ function P.leer(modelo)
   if not eq then return nil, err.msg end
   local nodos, barras = modelo.nodos, modelo.barras
   local nn, nb = #nodos, #barras
+  for e, b in ipairs(barras) do
+    for _, q in ipairs(b.cargas or {}) do
+      if q.t == "m" then
+        return nil, "Momento repartido en la barra " .. e .. ": los métodos aproximados no lo incluyen."
+      end
+    end
+  end
   local tam = 1
   for _, n in ipairs(nodos) do tam = max(tam, abs(n.x - nodos[1].x), abs(n.y - nodos[1].y)) end
   local tol = 1e-6 * tam
@@ -231,6 +238,7 @@ function P.cargas(modelo, g)
     for _, q in ipairs(b.cargas or {}) do
       if q.t == "T" then
         c.temp = true
+        c.fab = c.fab or q.err ~= nil
       elseif not nula(q) then
         if d.viga then
           local gx, gy = Elem.dir_global(q.dir, cs, sn)
@@ -317,7 +325,10 @@ function P.avisos(B, c, usa)
     if o.que ~= "una carga horizontal" then resto = resto + 1 end
   end
   if resto > 0 then Pf(B, "Hay cargas puntuales o parciales en vigas: NO entran.") end
-  if c.temp then Pf(B, "La temperatura NO entra en este método.") end
+  if c.temp then
+    Pf(B, c.fab and "La temperatura y el error de fabricación NO entran en este método."
+      or "La temperatura NO entra en este método.")
+  end
   if c.asent then Pf(B, "Los asentamientos NO entran en este método.") end
 end
 

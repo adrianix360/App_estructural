@@ -483,7 +483,7 @@ local function cap_grado(C)
     if x.tipo == "n" then
       for _, q in ipairs(C.cargas[x.barra]) do
         local kx = Elem.comp_local(q.dir, eq.geo[x.barra].c, eq.geo[x.barra].s)
-        if q.t ~= "M" and abs(kx) > 1e-9 then
+        if q.t ~= "M" and q.t ~= "m" and abs(kx) > 1e-9 then
           Pf(B, "La barra " .. x.barra .. " tiene carga axial: X" .. k
             .. " es su N sin la parte de la carga repartida como viga simple.")
           break

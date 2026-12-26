@@ -446,13 +446,20 @@ end
 
 local function carga_nodal(gc, i, c)
   local px, py = NX[i], NY[i]
-  if c.fx and c.fx ~= 0 then
+  if c.p then
+    -- dada por P y angulo: una sola flecha inclinada
+    local sg = c.p >= 0 and 1 or -1
+    local dx, dy = sg * cos(c.ang * pi / 180), -sg * sin(c.ang * pi / 180)
+    flecha(gc, px - dx * 32, py - dy * 32, px - dx * 5, py - dy * 5)
+    etiqueta_carga(gc, lbl("fuerza", c.p) .. " " .. U.num(c.ang, 3) .. "°", px - dx * 32, py - dy * 32, dx, dy)
+  end
+  if not c.p and c.fx and c.fx ~= 0 then
     local sg = c.fx > 0 and 1 or -1
     flecha(gc, px - sg * 30, py, px - sg * 5, py)
     -- debajo de la flecha, centrada: no cae sobre la barra ni sobre las cargas distribuidas
     etiqueta_carga(gc, lbl("fuerza", c.fx), px - sg * 17, py, 0, -1)
   end
-  if c.fy and c.fy ~= 0 then
+  if not c.p and c.fy and c.fy ~= 0 then
     local sg = c.fy > 0 and 1 or -1       -- +: hacia arriba
     flecha(gc, px, py + sg * 30, px, py + sg * 5)
     etiqueta_carga(gc, lbl("fuerza", c.fy), px, py + sg * 30, 0, -sg)
@@ -493,8 +500,55 @@ local function cargas_barra(gc, m, e)
         local mx, my = (x1 + x2) / 2 + nx * 6, (y1 + y2) / 2 + ny * 6
         etiqueta_carga(gc, "ΔT", mx, my, -nx, -ny)
       end
-    elseif c.t == "w" then
+    elseif c.t == "Pi" then
+      local f = min(1, max(0, c.a / L))
+      local bx, by = x1 + (x2 - x1) * f, y1 + (y2 - y1) * f
+      local sg = c.p >= 0 and 1 or -1
+      local sdx, sdy = sg * cos(c.ang * pi / 180), -sg * sin(c.ang * pi / 180)
+      flecha(gc, bx - sdx * 28, by - sdy * 28, bx, by)
+      -- referencia horizontal a trazos en la punta: el angulo se mide desde X
+      for t = 0, 2 do ln(gc, bx + 3 + t * 6, by, bx + 6 + t * 6, by) end
+      etiqueta_carga(gc, lbl("fuerza", c.p) .. " " .. U.num(c.ang, 3) .. "°", bx - sdx * 28, by - sdy * 28, sdx, sdy)
+    elseif c.t == "m" then
+      -- arcos repartidos en a..b con un solo valor
       local a, bb = min(c.a, L), min(c.b, L)
+      local lpx = (bb - a) / L * sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+      local n = max(2, min(8, floor(lpx / 26) + 1))
+      for q = 0, n - 1 do
+        local f = (a + (bb - a) * (q + 0.5) / n) / L
+        momento(gc, x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, 7, c.m > 0)
+      end
+      local f = (a + bb) / 2 / L
+      etiqueta_carga(gc, lbl("mdist", c.m), x1 + (x2 - x1) * f, y1 + (y2 - y1) * f - 9, 0, 1)
+    elseif c.t == "err" then
+      -- cota paralela a la barra: puntas hacia fuera si es larga, hacia dentro si es corta
+      local ux, uy = x2 - x1, y2 - y1
+      local lp = sqrt(ux * ux + uy * uy)
+      if lp > 16 then
+        ux, uy = ux / lp, uy / lp
+        local nx, ny = uy, -ux
+        -- del lado de abajo, para no encimarse con las cargas
+        if ny < 0 or (ny == 0 and nx < 0) then nx, ny = -nx, -ny end
+        local mx, my = (x1 + x2) / 2 + nx * 9, (y1 + y2) / 2 + ny * 9
+        local h = min(18, lp * 0.3)
+        ln(gc, mx - ux * h, my - uy * h, mx + ux * h, my + uy * h)
+        local s = c.d > 0 and 1 or -1
+        for lado = -1, 1, 2 do
+          local ex, ey = mx + lado * ux * h, my + lado * uy * h
+          punta(gc, ex + (s < 0 and -lado * ux * 6 or 0), ey + (s < 0 and -lado * uy * 6 or 0),
+            lado * s * ux, lado * s * uy, 6)
+          ln(gc, ex - nx * 4, ey - ny * 4, ex + nx * 4, ey + ny * 4)
+        end
+        etiqueta_carga(gc, "δ " .. (c.d > 0 and "+" or "") .. lbl("desp", c.d), mx + nx * 2, my + ny * 2, -nx, -ny)
+      end
+    elseif c.t == "w" or c.t == "wp" then
+      local a, bb = min(c.a, L), min(c.b, L)
+      local proy = c.t == "wp"
+      local cdir = c.dir
+      if proy then cdir = c.proy == "H" and "GY" or "GX" end
+      local suf = proy and (c.proy == "H" and " hor." or " ver.") or ""
+      -- por proyeccion: el valor como se escribio (+ abajo en horizontal, + derecha en vertical)
+      local sv = (proy and c.proy == "H") and -1 or 1
       local wmax = max(abs(c.w1), abs(c.w2))
       if wmax > 0 and bb > a then
         local lpx = (bb - a) / L * sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
@@ -509,20 +563,24 @@ local function cargas_barra(gc, m, e)
           local f = s / L
           local bx, by = x1 + (x2 - x1) * f, y1 + (y2 - y1) * f
           local len = abs(w) / wmax * 24
-          local dx, dy = dir_mundo(c.dir, w >= 0 and 1 or -1, cb, sb)
+          local dx, dy = dir_mundo(cdir, w >= 0 and 1 or -1, cb, sb)
           local sdx, sdy = dx, -dy
           local tx, ty = bx - sdx * len, by - sdy * len
           if len >= 4 then flecha(gc, tx, ty, bx, by) end
-          if ptx then ln(gc, ptx, pty, tx, ty) end
+          if ptx then
+            if proy then pen(gc, "thin", "dashed") end
+            ln(gc, ptx, pty, tx, ty)
+            if proy then pen(gc, "thin") end
+          end
           if q == 0 then tx1, ty1, sdx1, sdy1 = tx, ty, sdx, sdy end
           ptx, pty, psx, psy = tx, ty, sdx, sdy
         end
         if c.w1 == c.w2 then
           local mx, my = (tx1 + ptx) / 2, (ty1 + pty) / 2
-          etiqueta_carga(gc, lbl("dist", c.w1), mx, my, sdx1, sdy1)
+          etiqueta_carga(gc, lbl("dist", sv * c.w1) .. suf, mx, my, sdx1, sdy1)
         else
-          if c.w1 ~= 0 then etiqueta_carga(gc, lbl("dist", c.w1), tx1, ty1, sdx1, sdy1) end
-          if c.w2 ~= 0 then etiqueta_carga(gc, lbl("dist", c.w2), ptx, pty, psx, psy) end
+          if c.w1 ~= 0 then etiqueta_carga(gc, lbl("dist", sv * c.w1) .. suf, tx1, ty1, sdx1, sdy1) end
+          if c.w2 ~= 0 then etiqueta_carga(gc, lbl("dist", sv * c.w2) .. suf, ptx, pty, psx, psy) end
         end
       end
     end

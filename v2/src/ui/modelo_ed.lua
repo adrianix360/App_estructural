@@ -148,9 +148,9 @@ function ED.ajustar_cargas(m, e)
   local cambio = false
   for k = #b.cargas, 1, -1 do
     local c = b.cargas[k]
-    if c.t == "T" then
-      -- la carga termica afecta a toda la barra: no tiene posicion
-    elseif c.t == "w" then
+    if c.t == "T" or c.t == "err" then
+      -- temperatura y error de fabricacion afectan a toda la barra: no tienen posicion
+    elseif c.t == "w" or c.t == "wp" or c.t == "m" then
       local a, bb = c.a, c.b
       if c.a > L then c.a = L end
       if c.b > L then c.b = L end
@@ -205,12 +205,28 @@ function ED.validar_carga(m, e, c)
     if not (num(c.a) and num(c.m)) then return nil, "Valores no validos" end
     if c.a < -1e-9 or c.a > L + 1e-9 then return nil, "La posicion debe estar entre 0 y " .. Ls .. " m" end
     if c.m == 0 then return nil, "El momento no puede ser cero" end
-  elseif c.t == "w" then
+  elseif c.t == "Pi" then
+    if not (num(c.a) and num(c.p) and num(c.ang)) then return nil, "Valores no validos" end
+    if c.a < -1e-9 or c.a > L + 1e-9 then return nil, "La posicion debe estar entre 0 y " .. Ls .. " m" end
+    if c.p == 0 then return nil, "La carga no puede ser cero" end
+    if c.ang < -360 or c.ang > 360 then return nil, "Ángulo entre -360 y 360" end
+  elseif c.t == "m" then
+    if not (num(c.a) and num(c.b) and num(c.m)) then return nil, "Valores no validos" end
+    if c.a < -1e-9 or c.b > L + 1e-9 then return nil, "El tramo debe estar entre 0 y " .. Ls .. " m" end
+    if c.b - c.a < 1e-6 then return nil, "El tramo debe tener b mayor que a" end
+    if c.m == 0 then return nil, "El momento no puede ser cero" end
+  elseif c.t == "err" then
+    if not num(c.d) then return nil, "Valores no validos" end
+    if c.d == 0 then return nil, "El error δ no puede ser cero" end
+    if abs(c.d) > 0.1 * L then return nil, "δ demasiado grande para esta barra" end
+  elseif c.t == "w" or c.t == "wp" then
     if not (num(c.a) and num(c.b) and num(c.w1) and num(c.w2)) then return nil, "Valores no validos" end
     if c.a < -1e-9 or c.b > L + 1e-9 then return nil, "El tramo debe estar entre 0 y " .. Ls .. " m" end
     if c.b - c.a < 1e-6 then return nil, "El tramo debe tener b mayor que a" end
     if c.w1 == 0 and c.w2 == 0 then return nil, "La carga no puede ser cero" end
-    if not DIRS[c.dir] then return nil, "Direccion no valida" end
+    if c.t == "wp" then
+      if c.proy ~= "H" and c.proy ~= "V" then return nil, "Proyección no válida" end
+    elseif not DIRS[c.dir] then return nil, "Direccion no valida" end
   elseif c.t == "T" then
     if not (num(c.du) and num(c.dg)) then return nil, "Valores no validos" end
     if c.alfa ~= nil and not (num(c.alfa) and c.alfa > 0) then return nil, "alfa debe ser mayor que 0" end
@@ -224,8 +240,24 @@ function ED.validar_carga(m, e, c)
   return true
 end
 
-function ED.agregar_carga_barra(m, e, c)
+-- Al escribir la carga: ademas, la proyeccion no puede ser nula. No se exige al abrir un modelo
+-- (al mover un nodo la barra puede quedar vertical u horizontal y la carga vale cero)
+local function validar_nueva(m, e, c)
   local ok, msg = ED.validar_carga(m, e, c)
+  if ok and c.t == "wp" then
+    local b = m.barras[e]
+    local p, q, L = m.nodos[b.ni], m.nodos[b.nj], ED.longitud(m, e)
+    local d = abs(c.proy == "H" and (q.x - p.x) or (q.y - p.y))
+    if d <= 1e-9 * L then
+      return nil, c.proy == "H" and "Barra vertical: sin proyección horizontal"
+        or "Barra horizontal: sin proyección vertical"
+    end
+  end
+  return ok, msg
+end
+
+function ED.agregar_carga_barra(m, e, c)
+  local ok, msg = validar_nueva(m, e, c)
   if not ok then return nil, msg end
   local b = m.barras[e]
   if c.a and c.a < 0 then c.a = 0 end
@@ -237,7 +269,7 @@ end
 function ED.reemplazar_carga_barra(m, e, k, c)
   local b = m.barras[e]
   if not (b and b.cargas[k]) then return nil, "La carga ya no existe" end
-  local ok, msg = ED.validar_carga(m, e, c)
+  local ok, msg = validar_nueva(m, e, c)
   if not ok then return nil, msg end
   if c.a and c.a < 0 then c.a = 0 end
   b.cargas[k] = c
@@ -253,9 +285,10 @@ end
 
 -- Divide la barra e en el punto a (m desde el nodo i) creando un nodo. La primera mitad conserva el
 -- indice e y la rotula i; la segunda (barra nueva, al final) conserva la rotula j. Cargas: P y M van al
--- tramo que las contiene (si caen justo en el corte pasan al nodo nuevo como carga nodal); w se recorta
--- por tramo interpolando w1/w2; T se copia a ambas. Una barra "cercha" pasa a "portico" con extremos
--- articulados (equivalente); sin cargas P/M/w conserva "cercha" en ambas mitades.
+-- tramo que las contiene (si caen justo en el corte pasan al nodo nuevo como carga nodal; igual Pi);
+-- w, wp y m se recortan (w y wp interpolan w1/w2); el error de fabricacion se reparte segun el largo;
+-- T se copia a ambas. Una barra "cercha" pasa a "portico" con extremos articulados (equivalente); sin
+-- cargas en el vano conserva "cercha" en ambas mitades.
 -- Devuelve nodo_nuevo, barra_nueva | nil, msg.
 local MINSEG, EPSA = 1e-3, 1e-6
 function ED.dividir_barra(m, e, a)
@@ -277,9 +310,12 @@ function ED.dividir_barra(m, e, a)
   local fx, fy, mz = 0, 0, 0
   for k = 1, #b.cargas do
     local c = b.cargas[k]
-    if c.t == "P" or c.t == "M" then
+    if c.t == "P" or c.t == "M" or c.t == "Pi" then
       if abs(c.a - a) <= EPSA then
         if c.t == "M" then mz = mz + c.m
+        elseif c.t == "Pi" then
+          local x, y = CALC.componentes(c.p, c.ang)
+          fx, fy = fx + x, fy + y
         elseif c.dir == "GX" then fx = fx + c.p
         elseif c.dir == "L" then fx = fx - sb * c.p; fy = fy + cb * c.p
         elseif c.dir == "LX" then fx = fx + cb * c.p; fy = fy + sb * c.p
@@ -288,14 +324,22 @@ function ED.dividir_barra(m, e, a)
       else
         local q = ED.copiar(c); q.a = c.a - a; c2[#c2 + 1] = q
       end
-    elseif c.t == "w" then
+    elseif c.t == "err" then      -- el error se reparte en proporcion al largo (misma deformacion)
+      local q1, q2 = ED.copiar(c), ED.copiar(c)
+      q1.d, q2.d = c.d * a / L, c.d * (L - a) / L
+      c1[#c1 + 1] = q1
+      c2[#c2 + 1] = q2
+    elseif c.t == "w" or c.t == "wp" or c.t == "m" then
       if c.b <= a + 1e-9 then c1[#c1 + 1] = ED.copiar(c)
       elseif c.a >= a - 1e-9 then
         local q = ED.copiar(c); q.a, q.b = c.a - a, c.b - a; c2[#c2 + 1] = q
       else
-        local ws = c.w1 + (c.w2 - c.w1) * (a - c.a) / (c.b - c.a)
-        local q1 = ED.copiar(c); q1.b, q1.w2 = a, ws
-        local q2 = ED.copiar(c); q2.a, q2.b, q2.w1 = 0, c.b - a, ws
+        local q1 = ED.copiar(c); q1.b = a
+        local q2 = ED.copiar(c); q2.a, q2.b = 0, c.b - a
+        if c.t ~= "m" then
+          local ws = c.w1 + (c.w2 - c.w1) * (a - c.a) / (c.b - c.a)
+          q1.w2, q2.w1 = ws, ws
+        end
         if q1.b - q1.a > 1e-6 then c1[#c1 + 1] = q1 end
         if q2.b - q2.a > 1e-6 then c2[#c2 + 1] = q2 end
       end
@@ -322,7 +366,7 @@ function ED.dividir_barra(m, e, a)
     local con_cargas = false
     for k = 1, #cargas0 do
       local t = cargas0[k].t
-      if t == "P" or t == "M" or t == "w" then con_cargas = true end
+      if t ~= "T" and t ~= "err" then con_cargas = true end
     end
     if con_cargas then
       b.tipo, nuevo.tipo = "portico", "portico"
@@ -485,8 +529,28 @@ function ED.set_carga_nodo(m, i, fx, fy, mz)
   if not n then return nil, "El nodo no existe" end
   if not (num(fx) and num(fy) and num(mz)) then return nil, "Valores no validos" end
   if fx == 0 and fy == 0 and mz == 0 then n.carga = nil
-  else n.carga = { fx = fx, fy = fy, mz = mz } end
+  else
+    local c, v = { fx = fx, fy = fy, mz = mz }, n.carga
+    -- si no cambian Fx ni Fy, se conserva como se escribio (P y angulo)
+    if v and v.ang and abs(v.fx - fx) + abs(v.fy - fy) <= 1e-9 * (abs(fx) + abs(fy)) then
+      c.fx, c.fy, c.p, c.ang = v.fx, v.fy, v.p, v.ang
+    end
+    n.carga = c
+  end
   return true
+end
+
+-- Carga nodal dada por P y angulo (grados desde X); se guardan junto a sus componentes
+function ED.set_carga_nodo_polar(m, i, p, ang, mz)
+  if not (num(p) and num(ang)) or ang < -360 or ang > 360 then return nil, "Ángulo no válido" end
+  local fx, fy = CALC.componentes(p, ang)
+  if m.nodos[i] then m.nodos[i].carga = nil end
+  local ok, msg = ED.set_carga_nodo(m, i, fx, fy, mz)
+  if ok and p ~= 0 then
+    local c = m.nodos[i].carga
+    c.p, c.ang = p, ang
+  end
+  return ok, msg
 end
 
 -- ---------------------------------------------------- normalizar / validar
@@ -516,6 +580,11 @@ function ED.normalizar(t)
     if type(n.carga) == "table" then
       local c = { fx = num(n.carga.fx) and n.carga.fx or 0, fy = num(n.carga.fy) and n.carga.fy or 0,
                   mz = num(n.carga.mz) and n.carga.mz or 0 }
+      local p, ang = n.carga.p, n.carga.ang
+      if num(p) and num(ang) then
+        local x, y = CALC.componentes(p, ang)
+        if abs(x - c.fx) + abs(y - c.fy) <= 1e-6 * abs(p) then c.p, c.ang = p, ang end
+      end
       if c.fx ~= 0 or c.fy ~= 0 or c.mz ~= 0 then nn.carga = c end
     end
     m.nodos[i] = nn

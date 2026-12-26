@@ -943,10 +943,31 @@ function H.describir_carga(c)
   elseif c.t == "T" then
     return "T du=" .. nf("temp", c.du) .. " dg=" .. nf("temp", c.dg) .. " " .. U.etiqueta("temp")
   end
+  if c.t == "Pi" then
+    return "P " .. nf("fuerza", c.p) .. " " .. U.etiqueta("fuerza") .. " a " .. U.num(c.ang, 4) .. "° a="
+      .. nf("long", c.a) .. " m"
+  elseif c.t == "wp" then
+    local sg = c.proy == "H" and -1 or 1
+    local val = nf("dist", sg * c.w1)
+    if c.w1 ~= c.w2 then val = val .. "->" .. nf("dist", sg * c.w2) end
+    return "w " .. val .. " " .. U.etiqueta("dist") .. " " .. nf("long", c.a) .. "-" .. nf("long", c.b) .. " m "
+      .. (c.proy == "H" and "proy. horiz." or "proy. vert.")
+  elseif c.t == "m" then
+    return "m " .. nf("mdist", abs(c.m)) .. " " .. U.etiqueta("mdist") .. (c.m > 0 and " antih. " or " horario ")
+      .. nf("long", c.a) .. "-" .. nf("long", c.b) .. " m"
+  elseif c.t == "err" then
+    return "Error δ " .. (c.d > 0 and "+" or "") .. nf("desp", c.d) .. " " .. U.etiqueta("desp")
+      .. (c.d > 0 and " (larga)" or " (corta)")
+  end
   return "?"
 end
 
 local function describir_nodal(c)
+  if c.p then
+    local t = "P " .. nf("fuerza", c.p) .. " " .. U.etiqueta("fuerza") .. " a " .. U.num(c.ang, 4) .. "°"
+    if c.mz ~= 0 then t = t .. ", Mz " .. nf("momento", c.mz) end
+    return t
+  end
   local p = {}
   if c.fx ~= 0 then p[#p + 1] = "Fx " .. nf("fuerza", c.fx) end
   if c.fy ~= 0 then p[#p + 1] = "Fy " .. nf("fuerza", c.fy) end
@@ -961,19 +982,26 @@ local function form_carga_nodo(i)
   if not n then return end
   H.sel = { t = "nodo", i = i }
   local c = n.carga or { fx = 0, fy = 0, mz = 0 }
+  local polar = c.p ~= nil
   form({
     titulo = "Carga en el nodo " .. i,
     campos = {
-      { id = "fx", etq = ef("Fx", "fuerza", ", + derecha"), valor = vi("fuerza", c.fx) },
-      { id = "fy", etq = ef("Fy", "fuerza", ", + arriba"), valor = vi("fuerza", c.fy) },
+      { id = "fx", etq = ef("Fx", "fuerza", ", + derecha"), valor = polar and 0 or vi("fuerza", c.fx) },
+      { id = "fy", etq = ef("Fy", "fuerza", ", + arriba"), valor = polar and 0 or vi("fuerza", c.fy) },
       { id = "mz", etq = ef("Mz", "momento", ", + antih."), valor = vi("momento", c.mz) },
+      { id = "p", etq = ef("o bien P", "fuerza"), valor = polar and vi("fuerza", c.p) or 0 },
+      { id = "ang", etq = "Ángulo de P (°)", valor = polar and c.ang or 0 },
     },
     aceptar = function(v)
+      if v.p ~= 0 and (v.fx ~= 0 or v.fy ~= 0) then return "Use Fx, Fy o bien P y ángulo" end
       local ok, msg = ED.hacer(function(m)
+        if v.p ~= 0 then
+          return ED.set_carga_nodo_polar(m, i, ai("fuerza", v.p), v.ang, ai("momento", v.mz))
+        end
         return ED.set_carga_nodo(m, i, ai("fuerza", v.fx), ai("fuerza", v.fy), ai("momento", v.mz))
       end)
       if not ok then return msg end
-      if v.fx == 0 and v.fy == 0 and v.mz == 0 then aviso("Nodo " .. i .. ": sin carga")
+      if v.fx == 0 and v.fy == 0 and v.mz == 0 and v.p == 0 then aviso("Nodo " .. i .. ": sin carga")
       else aviso("Nodo " .. i .. ": carga aplicada") end
       return nil
     end,
@@ -1081,6 +1109,67 @@ local function dialogo_carga_barra(e, tipo, o)
           "Carga trapezoidal agregada a la barra " .. e)
       end,
     })
+  elseif tipo == "Pi" then
+    form({
+      titulo = titulo .. (editar and "editar inclinada" or "inclinada"),
+      campos = {
+        { id = "a", etq = "a (m, desde nodo " .. b.ni .. ")", valor = c0 and c0.a or pos },
+        { id = "p", etq = ef("Valor P", "fuerza"), valor = c0 and vi("fuerza", c0.p) or mag0 },
+        { id = "ang", etq = "Ángulo (° desde X)", valor = c0 and c0.ang or -60 },
+      },
+      aceptar = function(v)
+        return terminar({ t = "Pi", a = v.a, p = ai("fuerza", v.p), ang = v.ang },
+          "Carga inclinada agregada a la barra " .. e)
+      end,
+    })
+  elseif tipo == "wp" then
+    local opt, m1, m2 = 1, mag0, mag0
+    if c0 then
+      opt = c0.proy == "H" and 1 or 2
+      local sg = c0.proy == "H" and -1 or 1
+      m1, m2 = vi("dist", sg * c0.w1), vi("dist", sg * c0.w2)
+    end
+    form({
+      titulo = titulo .. (editar and "editar proyección" or "por proyección"),
+      campos = {
+        { id = "d", etq = "Por metro", tipo = "opcion",
+          opciones = { "Horizontal (↓)", "Vertical (→)" }, valor = opt },
+        { id = "a", etq = "Desde a (m)", valor = c0 and c0.a or 0 },
+        { id = "b", etq = "Hasta b (m)", valor = c0 and c0.b or L },
+        { id = "w1", etq = ef("w1 en a", "dist"), valor = m1 },
+        { id = "w2", etq = ef("w2 en b", "dist"), valor = m2 },
+      },
+      aceptar = function(v)
+        local proy = v.d == 1 and "H" or "V"
+        local sg = v.d == 1 and -1 or 1
+        return terminar({ t = "wp", a = v.a, b = v.b, w1 = sg * ai("dist", v.w1), w2 = sg * ai("dist", v.w2),
+          proy = proy }, "Carga por proyección agregada a la barra " .. e)
+      end,
+    })
+  elseif tipo == "m" then
+    form({
+      titulo = titulo .. (editar and "editar m repartido" or "m repartido"),
+      campos = {
+        { id = "a", etq = "Desde a (m)", valor = c0 and c0.a or 0 },
+        { id = "b", etq = "Hasta b (m)", valor = c0 and c0.b or L },
+        { id = "m", etq = ef("m", "mdist", ", + antih."), valor = c0 and vi("mdist", c0.m) or mag0 },
+      },
+      aceptar = function(v)
+        return terminar({ t = "m", a = v.a, b = v.b, m = ai("mdist", v.m) },
+          "Momento repartido agregado a la barra " .. e)
+      end,
+    })
+  elseif tipo == "err" then
+    form({
+      titulo = titulo .. (editar and "editar error δ" or "error de fabr."),
+      campos = {
+        { id = "d", etq = ef("δ", "desp", ", + larga"),
+          valor = c0 and vi("desp", c0.d) or U.de_interna("desp", 0.005) },
+      },
+      aceptar = function(v)
+        return terminar({ t = "err", d = ai("desp", v.d) }, "Error de fabricación agregado a la barra " .. e)
+      end,
+    })
   elseif tipo == "T" then
     form({
       titulo = titulo .. (editar and "editar temperatura" or "temperatura"),
@@ -1127,7 +1216,8 @@ local function menu_tipos(e, a_clic)
   D.menu({
     titulo = "Carga en barra " .. e .. ": nueva",
     items = { "Puntual", "Distribuida uniforme", "Distribuida trapezoidal/triangular", "Momento puntual",
-              "Temperatura (du, dg)" },
+              "Temperatura (du, dg)", "Puntual inclinada (P y ángulo)", "Repartida por proyección",
+              "Momento repartido", "Error de fabricación (δ)" },
     sel = 2,
     ancho = 270,
     elegir = function(k)
@@ -1135,7 +1225,11 @@ local function menu_tipos(e, a_clic)
       elseif k == 2 then dialogo_carga_barra(e, "w")
       elseif k == 3 then dialogo_carga_barra(e, "trap")
       elseif k == 4 then dialogo_carga_barra(e, "M", { a = a_clic })
-      else dialogo_carga_barra(e, "T") end
+      elseif k == 5 then dialogo_carga_barra(e, "T")
+      elseif k == 6 then dialogo_carga_barra(e, "Pi", { a = a_clic })
+      elseif k == 7 then dialogo_carga_barra(e, "wp")
+      elseif k == 8 then dialogo_carga_barra(e, "m")
+      else dialogo_carga_barra(e, "err") end
     end,
   })
 end
@@ -1578,8 +1672,8 @@ local AYUDA = {
   "CARGAS (tecla C, o ENTER con C activa):",
   "  clic en la barra = lista de cargas:",
   "  Agregar, Editar o Borrar una a una.",
-  "  Tipos: puntual, w, trapezoidal,",
-  "  momento y Temperatura (du, dg).",
+  "  Puntual, inclinada, w, proyección,",
+  "  momento, m repartido, T (du, dg), δ.",
   "  Clic en un nodo: editar/borrar su carga.",
   "U deshacer   Y rehacer   E encuadrar",
   "+ / -  zoom    flechas: mover vista",

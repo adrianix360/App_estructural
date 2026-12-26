@@ -50,6 +50,7 @@ local function escala(modelo, res)
     for _, q in ipairs(b.cargas or {}) do
       if q.t == "P" then m = max(m, abs(q.p or 0))
       elseif q.t == "M" then m = max(m, abs(q.m or 0) / L)
+      elseif q.t == "m" then m = max(m, abs(q.m or 0))
       elseif q.t == "w" then m = max(m, max(abs(q.w1 or 0), abs(q.w2 or q.w1 or 0)) * L)
       end
     end
@@ -109,7 +110,7 @@ local function elegir(modelo, res, op)
   pegar(0); pegar(L)
   for _, q in ipairs(X.b.cargas or {}) do
     if q.t ~= "T" then pegar(acotar(q.a or 0, L)) end
-    if q.t == "w" then pegar(acotar(q.b or L, L)) end
+    if q.t == "w" or q.t == "m" then pegar(acotar(q.b or L, L)) end
   end
   X.x = x
   -- hay salto si en x actua una carga puntual o un momento
@@ -200,6 +201,11 @@ local function corte(C, trozo, lado)
       fuerza("P, s=" .. num(a), (q.p or 0) * kx, (q.p or 0) * ky, a)
     elseif q.t == "M" and dentro(a) then
       par_("M, s=" .. num(a), q.m or 0)
+    elseif q.t == "m" then
+      local s0, s1 = max(a, izq and 0 or x), min(acotar(q.b or L, L), izq and x or L)
+      if s1 - s0 > 1e-9 * L then
+        par_("m " .. num(s0) .. " a " .. num(s1), (q.m or 0) * (s1 - s0))
+      end
     elseif q.t == "w" then
       local kx, ky = Elem.comp_local(q.dir, rb.c, rb.s)
       for _, p in ipairs(pedazos(q, L, izq and 0 or x, izq and x or L)) do

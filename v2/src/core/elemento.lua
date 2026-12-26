@@ -66,7 +66,8 @@ function M.termica(q)
 end
 
 -- Vector de empotramiento perfecto local f0 (6) por las cargas de la barra:
--- puntual P, momento M, distribuida lineal w (a..b), en dir GY/GX/L/LX.
+-- puntual P, momento M, distribuida lineal w (a..b), en dir GY/GX/L/LX; momento repartido m
+-- (uniforme en a..b, por unidad de longitud).
 function M.empotramiento(b, L, c, s)
   local f = { 0, 0, 0, 0, 0, 0 }
   local cargas = b.cargas
@@ -104,6 +105,18 @@ function M.empotramiento(b, L, c, s)
       f[3] = f[3] - m0 * (1 - 4 * xi + 3 * x2)
       f[5] = f[5] - m0 * (6 * xi - 6 * x2) / L
       f[6] = f[6] - m0 * (-2 * xi + 3 * x2)
+    elseif t == "m" then
+      -- cargas equivalentes = integral de m * N' = m * (N(b) - N(a)), funciones de Hermite
+      local m0 = q.m or 0
+      local x1 = acotar(q.a or 0, L) / L
+      local x2 = acotar(q.b or L, L) / L
+      local d2 = x2 * x2 - x1 * x1
+      local d3 = x2 * x2 * x2 - x1 * x1 * x1
+      local n5 = 3 * d2 - 2 * d3
+      f[2] = f[2] - m0 * (-n5)
+      f[3] = f[3] - m0 * L * ((x2 - x1) - 2 * d2 + d3)
+      f[5] = f[5] - m0 * n5
+      f[6] = f[6] - m0 * L * (d3 - d2)
     elseif t == "w" then
       local aa = acotar(q.a or 0, L)
       local bb = acotar(q.b or L, L)
@@ -287,6 +300,10 @@ function M.resultante(b, xi, yi, c, s, L)
       sm = sm + math.abs(x * py) + math.abs(y * px)
     elseif t == "M" then
       local m0 = q.m or 0
+      mo = mo + m0
+      sm = sm + math.abs(m0)
+    elseif t == "m" then
+      local m0 = (q.m or 0) * (acotar(q.b or L, L) - acotar(q.a or 0, L))
       mo = mo + m0
       sm = sm + math.abs(m0)
     elseif t == "w" then

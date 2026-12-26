@@ -104,6 +104,10 @@ local function preparar(modelo)
           if not num(q.a) or not num(q.m) or q.a < -tolx or q.a > L + tolx then
             return nil, mkerr("DATO", "Momento puntual no valido en la barra " .. e, nil, e)
           end
+        elseif t == "m" then
+          if not num(q.a) or not num(q.b) or not num(q.m) or q.a < -tolx or q.b > L + tolx or q.b < q.a then
+            return nil, mkerr("DATO", "Momento repartido no valido en la barra " .. e, nil, e)
+          end
         elseif t == "w" then
           if not num(q.a) or not num(q.b) or not num(q.w1) or not num(q.w2 or q.w1)
             or q.a < -tolx or q.b > L + tolx or q.b < q.a then
@@ -540,7 +544,8 @@ function S.resolver(modelo)
     sM = sM + sm
   end
   local rel = 0
-  if sF > 0 then rel = math.max(abs(rx), abs(ry)) / sF end
+  -- con solo momentos, las fuerzas son puro redondeo: se comparan con la escala de momentos
+  if sF > 0 then rel = math.max(abs(rx), abs(ry)) / math.max(sF, 1e-3 * sM) end
   if sM > 0 and abs(rm) / sM > rel then rel = abs(rm) / sM end
   res.equilibrio = { fx = rx, fy = ry, m = rm, rel = rel }
 

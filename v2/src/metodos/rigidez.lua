@@ -153,6 +153,11 @@ local function texto_carga(q, L, u)
     local m = q.m or 0
     return "Momento M = " .. num(abs(m) * u.F) .. " " .. u.uM .. " "
       .. (m >= 0 and "antihorario" or "horario") .. ", a = " .. num(q.a or 0) .. " m desde i."
+  elseif q.t == "m" then
+    local m = q.m or 0
+    return "Momento repartido m = " .. num(abs(m) * u.F) .. " " .. u.uM .. "/m "
+      .. (m >= 0 and "antihorario" or "horario") .. ", de x = " .. num(q.a or 0) .. " a " .. num(q.b or L)
+      .. " m."
   elseif q.t == "w" then
     local a, b = q.a or 0, q.b or L
     local w1, w2 = q.w1 or 0, q.w2 or q.w1 or 0
@@ -170,6 +175,9 @@ local function texto_carga(q, L, u)
     end
     return "Distribuida lineal w de " .. num(w1 * u.F) .. " a " .. num(w2 * u.F) .. un
       .. "(+ " .. POSITIVO[q.dir or "GY"] .. ")" .. tramo
+  end
+  if q.err then
+    return "Deformación impuesta ε = δ/L = " .. num(q.du) .. " (error de fabricación)."
   end
   local t = {}
   if (q.du or 0) ~= 0 or (q.dg or 0) == 0 then
@@ -370,7 +378,7 @@ local function cap_barra(C, e)
       elseif q.t == "T" then
         local eps, kap = Elem.termica(q)
         if eps ~= 0 then
-          Ec(B, "ε = α·Δu = " .. num(eps))
+          Ec(B, (q.err and "ε = δ/L = " or "ε = α·Δu = ") .. num(eps))
           Ec(B, "N0 = EA·ε = " .. num(EA * eps) .. " " .. u.uF)
         end
         if kap ~= 0 then

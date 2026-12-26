@@ -596,11 +596,17 @@ local function texto_carga(q, L, u)
     return "Puntual " .. num((q.p or 0) * u.F) .. " " .. u.uF .. " según " .. dir .. ", a = " .. num(q.a) .. " m."
   elseif q.t == "M" then
     return "Momento " .. num((q.m or 0) * u.F) .. " " .. u.uM .. ", a = " .. num(q.a) .. " m."
+  elseif q.t == "m" then
+    return "Momento repartido " .. num((q.m or 0) * u.F) .. " " .. u.uM .. "/m, de " .. num(q.a or 0) .. " a "
+      .. num(q.b or L) .. " m."
   elseif q.t == "w" then
     local w1, w2 = q.w1 or 0, q.w2 or q.w1 or 0
     local s = "Distribuida " .. num(w1 * u.F)
     if w2 ~= w1 then s = s .. " a " .. num(w2 * u.F) end
     return s .. " " .. u.uF .. "/m según " .. dir .. ", de " .. num(q.a or 0) .. " a " .. num(q.b or L) .. " m."
+  end
+  if q.err then
+    return "Error de fabricación: ε = δ/L = " .. num(q.du) .. "."
   end
   local s = "Térmica: Δu = " .. num(q.du or 0) .. " °C"
   if (q.dg or 0) ~= 0 then s = s .. ", Δg = " .. num(q.dg) .. " °C, h = " .. num(q.h) .. " m" end

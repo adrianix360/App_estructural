@@ -7,7 +7,7 @@
 --   U.de_interna(cant, v)      U.a_interna(cant, v)           U.etiqueta(cant) -> "kN", "kN/m", ...
 --   U.num(v, sig)              numero con cifras significativas (sin notacion cientifica)
 --   U.txt(cant, v, sig)        "45 kN·m"                      U.defecto(cant) valor tipico para formularios
--- cant: fuerza, long, dist, momento, E, A, I, desp, giro, temp, alfa, canto, rig (fuerza/long), rigrot.
+-- cant: fuerza, long, dist, momento, mdist (momento repartido), E, A, I, desp, giro, temp, alfa, canto, rig (fuerza/long), rigrot.
 local U = {}
 
 local floor, abs, log10 = math.floor, math.abs, math.log10
@@ -21,19 +21,19 @@ U.nombres = { "kN, m (E en GPa)", "N, m (SI: E en Pa)", "tf, m (E en kgf/cm2)" }
 -- cant = { factor de interna a presentacion, etiqueta }
 local T = {
   ["kN-m"] = {
-    fuerza = { 1, "kN" }, long = { 1, "m" }, dist = { 1, "kN/m" }, momento = { 1, "kN·m" },
+    fuerza = { 1, "kN" }, long = { 1, "m" }, dist = { 1, "kN/m" }, momento = { 1, "kN·m" }, mdist = { 1, "kN·m/m" },
     E = { 1e-6, "GPa" }, A = { 1e4, "cm²" }, I = { 1e8, "cm4" },
     desp = { 1000, "mm" }, giro = { 1000, "mrad" }, temp = { 1, "°C" }, alfa = { 1e6, "1e-6/°C" },
     canto = { 100, "cm" }, rig = { 1, "kN/m" }, rigrot = { 1, "kN·m/rad" },
   },
   ["N-m"] = {
-    fuerza = { 1000, "N" }, long = { 1, "m" }, dist = { 1000, "N/m" }, momento = { 1000, "N·m" },
+    fuerza = { 1000, "N" }, long = { 1, "m" }, dist = { 1000, "N/m" }, momento = { 1000, "N·m" }, mdist = { 1000, "N·m/m" },
     E = { 1000, "Pa" }, A = { 1, "m²" }, I = { 1, "m4" },
     desp = { 1, "m" }, giro = { 1, "rad" }, temp = { 1, "°C" }, alfa = { 1e6, "1e-6/°C" },
     canto = { 1, "m" }, rig = { 1000, "N/m" }, rigrot = { 1000, "N·m/rad" },
   },
   ["tf-m"] = {
-    fuerza = { 1 / TF, "tf" }, long = { 1, "m" }, dist = { 1 / TF, "tf/m" }, momento = { 1 / TF, "tf·m" },
+    fuerza = { 1 / TF, "tf" }, long = { 1, "m" }, dist = { 1 / TF, "tf/m" }, momento = { 1 / TF, "tf·m" }, mdist = { 1 / TF, "tf·m/m" },
     E = { 1000 / TF / 1e4, "kgf/cm²" }, A = { 1e4, "cm²" }, I = { 1e8, "cm4" },
     desp = { 1000, "mm" }, giro = { 1000, "mrad" }, temp = { 1, "°C" }, alfa = { 1e6, "1e-6/°C" },
     canto = { 100, "cm" }, rig = { 1 / TF, "tf/m" }, rigrot = { 1 / TF, "tf·m/rad" },
@@ -72,7 +72,7 @@ function U.etiqueta(cant) return cur[cant][2] end
 function U.de_interna(cant, v) return v * cur[cant][1] end
 function U.a_interna(cant, v) return v / cur[cant][1] end
 function U.defecto(cant)
-  if cant == "fuerza" or cant == "dist" or cant == "momento" then return DEFECTO[U.actual] end
+  if cant == "fuerza" or cant == "dist" or cant == "momento" or cant == "mdist" then return DEFECTO[U.actual] end
   return 1
 end
 

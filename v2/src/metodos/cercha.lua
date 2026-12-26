@@ -409,7 +409,7 @@ function C.cap_datos(cer)
   if #filas > 0 then Tab(B, { "Nudo", "Fx [" .. u.uF .. "]", "Fy [" .. u.uF .. "]" }, filas)
   else Pf(B, "No hay fuerzas en los nudos.") end
   if cer.momento then Pf(B, "El momento aplicado en un apoyo lo toma ese apoyo; no produce N.") end
-  if cer.temp then Pf(B, "Temperatura: en una isostática no produce fuerzas en las barras.") end
+  if cer.temp then Pf(B, "Temperatura o error de fabricación: en una isostática no produce fuerzas en las barras.") end
   if cer.asent then Pf(B, "Asentamientos: en una isostática no producen fuerzas.") end
   return B
 end

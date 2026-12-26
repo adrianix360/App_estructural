@@ -1,6 +1,6 @@
 -- metodos/tresmom.lua: memoria de la ecuacion de los tres momentos (vigas continuas).
 -- Contrato: docs/memoria.md §1, §2, §5 y §11. Sin interfaz: devuelve capitulos y bloques.
--- Eje X de izquierda a derecha; M positivo tracciona abajo; V = dM/dX. Un momento antihorario m
+-- Eje X de izquierda a derecha; M positivo tracciona abajo; V = dM/dX (+ m con momento repartido). Un momento antihorario m
 -- en el nodo de un apoyo hace M(derecha) = M(izquierda) - m.
 -- El modelo no se vuelve a resolver: res solo se usa en la comprobacion.
 local Elem = require("core.elemento")
@@ -151,6 +151,11 @@ local function recoger(G, t, extremos)
         if kap ~= 0 then kaps[#kaps + 1] = { x0 = off, x1 = off + L, k = kap * s } end
       elseif q.t == "M" then
         if (q.m or 0) ~= 0 then cargas[#cargas + 1] = { t = "M", a = X(q.a or 0), m = q.m } end
+      elseif q.t == "m" then
+        -- el sentido de giro no cambia si la barra va al reves; los extremos si
+        local a, z = X(q.a or 0), X(q.b or L)
+        if s < 0 then a, z = z, a end
+        if z - a > 1e-12 and (q.m or 0) ~= 0 then cargas[#cargas + 1] = { t = "m", a = a, b = z, m = q.m } end
       else
         local gx, gy = Elem.dir_global(q.dir, s, 0)
         if q.t == "P" then
@@ -261,6 +266,7 @@ local function calcular(modelo, res, u)
       local esc = 0
       for _, q in ipairs(cargas) do
         esc = esc + (q.t == "M" and abs(q.m) or q.t == "P" and abs(q.p) * t.L
+          or q.t == "m" and abs(q.m) * (q.b - q.a)
           or max(abs(q.w1), abs(q.w2)) * (q.b - q.a) * t.L)
       end
       t.cargas, t.Fy, t.Mo = cargas, limpio(Fy, esc / t.L), Mo
@@ -501,7 +507,10 @@ local function carga_M0(B, C, v, q, i)
     Ec(B, "b = (L + e)/3 = " .. num((L + e) / 3) .. " m")
   else
     local que
-    if q.t == "M" then
+    if q.t == "m" then
+      que = "momento repartido " .. num(q.m * F) .. " " .. u.uM .. "/m (+ antihorario), de " .. num(q.a)
+        .. " a " .. num(q.b) .. " m"
+    elseif q.t == "M" then
       que = "momento " .. num(q.m * F) .. " " .. u.uM .. " (+ antihorario) a " .. num(q.a) .. " m"
     else
       que = "distribuida de " .. num(-q.w1 * F) .. " a " .. num(-q.w2 * F) .. " " .. u.uF .. "/m (+ abajo), de "
@@ -752,6 +761,14 @@ local function cap_comprob(C)
   -- M y V en puntos interiores de cada barra del tramo
   local function revisar(t, nombre)
     local bien = true
+    -- con momento repartido, dM/dx = V − m
+    local function mrep(x)
+      local s = 0
+      for _, q in ipairs(t.cargas or {}) do
+        if q.t == "m" and x > q.a and x < q.b then s = s + q.m end
+      end
+      return s
+    end
     for c, e in ipairs(t.barras) do
       local k = t.k0 + c - 1
       local x0, x1 = G.nodos[G.orden[k]].x, G.nodos[G.orden[k + 1]].x
@@ -763,7 +780,7 @@ local function cap_comprob(C)
           if x < p.x1 then tr = p; break end
         end
         local _, V, M = E.eval(res, e, s > 0 and f * L or (1 - f) * L)
-        if abs(P.eval(tr.M, x) - s * M) > tol or abs(P.eval(P.deriv(tr.M), x) - V) > tol then bien = false end
+        if abs(P.eval(tr.M, x) - s * M) > tol or abs(P.eval(P.deriv(tr.M), x) + mrep(x) - V) > tol then bien = false end
       end
     end
     add(B, bien and "ok" or "mal", nombre .. (bien and ": M y V coinciden." or ": M o V distintos."))
