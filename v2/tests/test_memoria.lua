@@ -113,9 +113,9 @@ check(D.activo() ~= nil and shown("Método de la memoria"), "TAB abre el menu de
 key("1")
 -- unidades desde la etiqueta
 mock.click(H.unidad.x + 5, 5); check(D.activo() ~= nil and shown("Unidades de presentacion"), "clic en la unidad abre el menu")
-key("2"); eq(U.actual, "N-m"); check(shown("N-m"), "etiqueta de unidad actualizada"); U.set("kN-m")
+key("2"); key("enter"); eq(U.actual, "N-m"); check(shown("N-m"), "etiqueta de unidad actualizada"); U.set("kN-m")
 -- las teclas 1 2 3 no cambian de pestana con un dialogo abierto
-H.menu_unidades(); key("1"); eq(R.modo, nil, "con dialogo, el digito es del dialogo")
+H.menu_unidades(); key("1"); eq(R.modo, nil, "con dialogo, el digito es del dialogo"); key("escape")
 -- las barras de herramientas de siempre, solo mas abajo
 eq(#H.botones, 11, "11 botones de modelado")
 for _, b in ipairs(H.botones) do check(b.y >= H.TAB_H and b.y + b.h <= V.rect.y, "boton bajo las pestanas " .. b.id) end

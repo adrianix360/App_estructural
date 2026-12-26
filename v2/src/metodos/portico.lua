@@ -42,6 +42,7 @@
 --   P.hip_lateral()    lineas comunes de hipotesis
 --   P.axiales(sol, k)  N de las vigas del piso por ΣFx; antes, las columnas de los pisos k y k+1
 --   P.ec_cortante(B, sol, k, u)  P.ec_axiales(B, sol, k, u)  sus ecuaciones
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local F = require("metodos.fuerzas")
@@ -499,10 +500,10 @@ function P.cap_datos(sol, u)
   H(B, "Vanos y pisos")
   local filas = {}
   for j = 1, g.nv do filas[j] = { tostring(j), num(g.L[j]) } end
-  Tab(B, { "Vano", "L [m]" }, filas)
+  Tab(B, { "Vano", "L [" .. LG.u .. "]" }, filas)
   filas = {}
   for k = 1, g.np do filas[k] = { tostring(k), num(g.H[k]), num(g.y[k] - g.y[0]) } end
-  Tab(B, { "Piso", "H [m]", "Nivel [m]" }, filas)
+  Tab(B, { "Piso", "H [" .. LG.u .. "]", "Nivel [" .. LG.u .. "]" }, filas)
   H(B, "Bases")
   filas = {}
   for i = 1, g.nv + 1 do
@@ -528,7 +529,7 @@ function P.cap_datos(sol, u)
     end
   end
   if #filas > 0 then
-    Tab(B, { "Barra", "Piso", "Vano", "w [" .. u.uF .. "/m]" }, filas)
+    Tab(B, { "Barra", "Piso", "Vano", "w [" .. u.uF .. "/" .. LG.u .. "]" }, filas)
     Pf(B, "w positiva hacia abajo.")
   else
     Pf(B, "No hay.")

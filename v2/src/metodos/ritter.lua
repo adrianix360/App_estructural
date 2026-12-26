@@ -2,6 +2,7 @@
 -- Base: metodos/cercha.lua. N de la barra buscada sale de UNA ecuacion de la parte aislada; res solo
 -- sirve para comparar. El equilibrio de nudos se usa para elegir la barra automatica, para las
 -- reacciones si r > 3 y para las barras del corte que no salen con una sola ecuacion.
+local LG = require("core.largo")
 local C = require("metodos.cercha")
 local F = require("metodos.fuerzas")
 
@@ -359,8 +360,8 @@ local function escribir(B, X, q)
       Pf(B, #q.otras == 1 and "La otra barra cortada pasa por O: no entra."
         or "Las otras barras cortadas pasan por O: no entran.")
     end
-    Ec(B, q.centro and ("O = nudo " .. q.centro .. ": (" .. num(q.ox) .. ", " .. num(q.oy) .. ") m")
-      or ("O = (" .. num(q.ox) .. ", " .. num(q.oy) .. ") m"))
+    Ec(B, q.centro and ("O = nudo " .. q.centro .. ": (" .. num(q.ox) .. ", " .. num(q.oy) .. ") " .. LG.u)
+      or ("O = (" .. num(q.ox) .. ", " .. num(q.oy) .. ") " .. LG.u))
     Pf(B, "Antihorario positivo. M = (x−xO)·Fy − (y−yO)·Fx.")
     suma = "ΣM en O: "
   else
@@ -379,7 +380,7 @@ local function escribir(B, X, q)
   local n = cer.nodos[q.nodo]
   if q.tipo == "M" then
     Ec(B, "brazo = (" .. num(limpio(n.x - q.ox, 1)) .. ")·" .. par(limpio(q.uy, 1)) .. " − ("
-      .. num(limpio(n.y - q.oy, 1)) .. ")·" .. par(limpio(q.ux, 1)) .. " = " .. num(q.coef) .. " m")
+      .. num(limpio(n.y - q.oy, 1)) .. ")·" .. par(limpio(q.ux, 1)) .. " = " .. num(q.coef) .. " " .. LG.u)
   else
     Ec(B, "w·(cos, sen) = " .. num(q.coef))
   end
@@ -476,7 +477,7 @@ local function cap_parte(X)
     filas[#filas + 1] = { x.nom, tostring(x.nodo), num(n.x), num(n.y), num(x.fx * f), num(x.fy * f) }
   end
   if #filas > 0 then
-    Tab(B, { "Fuerza", "Nudo", "x [m]", "y [m]", "Fx", "Fy" }, filas)
+    Tab(B, { "Fuerza", "Nudo", "x [" .. LG.u .. "]", "y [" .. LG.u .. "]", "Fx", "Fy" }, filas)
     Pf(B, "P: carga del nudo. R: reacción.")
   else
     Pf(B, "La parte aislada no tiene cargas ni reacciones.")
@@ -490,7 +491,7 @@ local function cap_parte(X)
     local n = cer.nodos[nodo]
     filas[i] = { etiqueta(cer, e), tostring(nodo), num(n.x), num(n.y), num(limpio(cx, 1)), num(limpio(cy, 1)) }
   end
-  Tab(B, { "Barra", "Nudo", "x [m]", "y [m]", "cos", "sen" }, filas)
+  Tab(B, { "Barra", "Nudo", "x [" .. LG.u .. "]", "y [" .. LG.u .. "]", "cos", "sen" }, filas)
   Pf(B, "Cada N tira de su nudo hacia la parte quitada. + tracción, − compresión.")
   return B
 end

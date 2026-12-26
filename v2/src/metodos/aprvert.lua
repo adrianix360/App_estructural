@@ -1,5 +1,6 @@
 -- metodos/aprvert.lua: metodo aproximado para cargas verticales en porticos (docs/memoria.md §19
 -- y §20). Base: metodos/portico.lua. res solo sirve para la comparacion informativa.
+local LG = require("core.largo")
 local P = require("metodos.portico")
 local F = require("metodos.fuerzas")
 
@@ -153,8 +154,8 @@ local function cap_vigas(X, k)
       Pf(B, "Sin carga: M = 0 y V = 0.")
     else
       local d = a * t.L
-      Ec(B, "w = " .. num(t.w * f) .. " " .. u.uF .. "/m, L = " .. num(t.L) .. " m")
-      Ec(B, "a·L = " .. num(d) .. " m")
+      Ec(B, "w = " .. num(t.w * f) .. " " .. u.uF .. "/" .. LG.u .. ", L = " .. num(t.L) .. " " .. LG.u)
+      Ec(B, "a·L = " .. num(d) .. " " .. LG.u)
       Ec(B, "M+ = " .. par(t.w * f) .. "·(" .. num(t.L) .. " − 2·" .. num(d) .. ")²/8 = "
         .. num(limpio(t.Mpos, em) * f) .. " " .. u.uM)
       Ec(B, "M extremos = −" .. par(t.w * f) .. "·" .. num(d) .. "·(" .. num(t.L) .. " − " .. num(d) .. ")/2 = "
@@ -182,9 +183,9 @@ local function cap_nudos(X, k)
       Ec(B, "ΣMv = " .. m(x.sv))
     end
     local art = k == 1 and g.base[i] == "art"
-    Ec(B, "k abajo = " .. (art and "3/4·" or "") .. "I/H = " .. num(x.kb * u.I) .. " " .. u.uI .. "/m")
+    Ec(B, "k abajo = " .. (art and "3/4·" or "") .. "I/H = " .. num(x.kb * u.I) .. " " .. u.uI .. "/" .. LG.u)
     if k < g.np then
-      Ec(B, "k arriba = I/H = " .. num(x.ka * u.I) .. " " .. u.uI .. "/m")
+      Ec(B, "k arriba = I/H = " .. num(x.ka * u.I) .. " " .. u.uI .. "/" .. LG.u)
       local suma = num(x.kb * u.I) .. " + " .. num(x.ka * u.I)
       Ec(B, "M col. abajo = " .. p(-x.sv) .. "·" .. num(x.kb * u.I) .. "/(" .. suma .. ") = " .. m(x.Mb))
       Ec(B, "M col. arriba = " .. p(-x.sv) .. "·" .. num(x.ka * u.I) .. "/(" .. suma .. ") = " .. m(x.Ma))

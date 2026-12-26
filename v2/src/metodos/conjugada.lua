@@ -7,6 +7,7 @@
 -- "Segmento" = lo que queda entre rotulas internas de la viga real (apoyos conjugados): se corta ahi
 -- y en cada uno las incognitas son V' y M' en su extremo izquierdo I. En una viga estable siempre hay
 -- un orden en el que cada ecuacion tiene una sola incognita (no hace falta un sistema).
+local LG = require("core.largo")
 local P = require("core.poly")
 local Vg = require("metodos.viga")
 local Rig = require("metodos.rigidez") -- se reutiliza su capitulo "Datos"
@@ -183,11 +184,11 @@ local function nombre(C, i)
   return "punto x = " .. num(X_de(C, i))
 end
 local function con_x(C, i)
-  return nombre(C, i) .. " (x = " .. num(X_de(C, i)) .. " m)"
+  return nombre(C, i) .. " (x = " .. num(X_de(C, i)) .. " " .. LG.u .. ")"
 end
 local function titulo_tramo(C, k)
   local t = C.T[k]
-  return "Tramo " .. k .. ": x de " .. num(t.x0) .. " a " .. num(t.x1) .. " m"
+  return "Tramo " .. k .. ": x de " .. num(t.x0) .. " a " .. num(t.x1) .. " " .. LG.u
 end
 local function titulo_seg(C, g)
   if #C.seg == 1 then return "Toda la viga" end
@@ -251,11 +252,11 @@ local function cap_conj(C)
       hay = true
       H(B, "Valores impuestos")
     end
-    local donde = "Nodo " .. p.nodo .. " (x = " .. num(p.x) .. " m), "
+    local donde = "Nodo " .. p.nodo .. " (x = " .. num(p.x) .. " " .. LG.u .. "), "
     if v ~= 0 then
       Pf(B, donde .. (p.resorte and "resorte: v = −R/k, con R de la viga real" or "asentamiento")
         .. ". En la conjugada es un momento concentrado conocido:")
-      Ec(B, "M' = v = " .. f7(v) .. " m")
+      Ec(B, "M' = v = " .. f7(v) .. " " .. LG.u)
     end
     if th ~= 0 then
       Pf(B, donde .. (p.resorte_giro and "resorte de giro: θ = −M/k" or "giro impuesto")
@@ -277,7 +278,7 @@ local function cap_carga(C)
   local B = {}
   Vg.bloques_reacciones(B, V, C.hiper, u)
   H(B, "Carga elástica w' = M/EI")
-  Pf(B, "M en " .. u.uM .. " (positivo si tracciona abajo), EI en " .. u.uF .. "·m². Resultante W en rad; "
+  Pf(B, "M en " .. u.uM .. " (positivo si tracciona abajo), EI en " .. u.uF .. "·" .. LG.u .. "². Resultante W en rad; "
     .. "Q es su momento respecto al borde izquierdo a del tramo. x desde el extremo izquierdo; s = x − a.")
   local filas = {}
   for k, t in ipairs(C.T) do
@@ -294,7 +295,7 @@ local function cap_carga(C)
     Ec(B, "EI" .. k .. " = " .. ei)
     if t.kap ~= 0 then
       Pf(B, "Gradiente térmico: se suma la curvatura κ = −α·Δg/h.")
-      Ec(B, "κ" .. k .. " = " .. f7(t.kap) .. " 1/m")
+      Ec(B, "κ" .. k .. " = " .. f7(t.kap) .. " 1/" .. LG.u)
     end
     local bordes = {}
     for n, s in ipairs({ 0, t.h }) do
@@ -302,9 +303,9 @@ local function cap_carga(C)
       for i = #t.c, 1, -1 do m = m * s + t.c[i] end
       bordes[n] = { num(t.x0 + s), num(limpio(m / (t.EI * F) + t.kap, C.escT / V.L)) }
     end
-    Tab(B, { "x [m]", "w' [1/m]" }, bordes)
+    Tab(B, { "x [" .. LG.u .. "]", "w' [1/" .. LG.u .. "]" }, bordes)
     local h = f7(t.h)
-    Ec(B, "h = " .. h .. " m")
+    Ec(B, "h = " .. h .. " " .. LG.u)
     local function integral(d)
       local s = {}
       for i, c in ipairs(t.c) do
@@ -318,10 +319,10 @@ local function cap_carga(C)
     Ec(B, "W" .. k .. " = " .. integral(0))
     Ec(B, "W" .. k .. " = " .. f7(t.S) .. " rad")
     Ec(B, "Q" .. k .. " = " .. integral(1))
-    Ec(B, "Q" .. k .. " = " .. f7(t.Q) .. " m")
+    Ec(B, "Q" .. k .. " = " .. f7(t.Q) .. " " .. LG.u)
     if t.xc then
       Pf(B, "Posición de W, desde x = 0:")
-      Ec(B, "xc" .. k .. " = " .. f7(t.x0) .. " + " .. p7(t.Q) .. "/" .. p7(t.S) .. " = " .. f7(t.xc) .. " m")
+      Ec(B, "xc" .. k .. " = " .. f7(t.x0) .. " + " .. p7(t.Q) .. "/" .. p7(t.S) .. " = " .. f7(t.xc) .. " " .. LG.u)
     elseif t.Q ~= 0 then
       Pf(B, "W es casi nula pero hace momento (un par): no se usa posición. Su momento respecto a X es "
         .. "W·(X − a) − Q.")
@@ -331,7 +332,7 @@ local function cap_carga(C)
     filas[k] = { tostring(k), num(t.x0), num(t.x1), num(t.S), t.xc and num(t.xc) or "-" }
   end
   H(B, "Resumen")
-  Tab(B, { "Tramo", "de x", "a x", "W [rad]", "xc [m]" }, filas)
+  Tab(B, { "Tramo", "de x", "a x", "W [rad]", "xc [" .. LG.u .. "]" }, filas)
   return B
 end
 
@@ -351,23 +352,23 @@ local function cap_reac(C)
     elseif q.v ~= 0 then que = "asentamiento"
     else que = "apoyo" end
     Pf(B, letra .. ": " .. con_x(C, q.i) .. ", M' conocido (" .. que .. "):")
-    Ec(B, "M'" .. letra .. " = " .. f7(limpio(q.v, C.escV)) .. " m")
+    Ec(B, "M'" .. letra .. " = " .. f7(limpio(q.v, C.escV)) .. " " .. LG.u)
   end
   local function momento_I(g)
     local q, I = g.A, g.a
     local V0 = limpio(g.V0, C.escT)
     if q.i == I then
-      Ec(B, "M'I = M'A = " .. f7(limpio(g.M0, C.escV)) .. " m")
+      Ec(B, "M'I = M'A = " .. f7(limpio(g.M0, C.escV)) .. " " .. LG.u)
       return
     end
     local XA, XI = X_de(C, q.i), X_de(C, I)
     local t = limpio(t_de(C, I, q.i, XA), C.escV)
     local brazo = "(" .. f7(XA) .. " − " .. f7(XI) .. ")"
     Pf(B, "ΣM' en A, desde I:")
-    Ec(B, "ΣW·(xA − xc) = " .. t_texto(C, I, q.i) .. " = " .. f7(t) .. " m")
+    Ec(B, "ΣW·(xA − xc) = " .. t_texto(C, I, q.i) .. " = " .. f7(t) .. " " .. LG.u)
     Ec(B, f7(limpio(q.v, C.escV)) .. " = M'I + " .. p7(V0) .. "·" .. brazo .. " + " .. p7(t))
     Ec(B, "M'I = " .. p7(limpio(q.v, C.escV)) .. " − " .. p7(V0) .. "·" .. brazo .. " − " .. p7(t)
-      .. " = " .. f7(limpio(g.M0, C.escV)) .. " m")
+      .. " = " .. f7(limpio(g.M0, C.escV)) .. " " .. LG.u)
   end
   local function fuerza_I(g, i, v, nom)
     if i == g.a then
@@ -397,8 +398,8 @@ local function cap_reac(C)
       dato(A, "A")
       dato(Bq, "B")
       Pf(B, "ΣM' en B del trozo A-B. Única incógnita, V'A:")
-      Ec(B, "L = xB − xA = " .. f7(XB) .. " − " .. f7(XA) .. " = " .. f7(XB - XA) .. " m")
-      Ec(B, "ΣW·(xB − xc) = " .. t_texto(C, A.i, Bq.i) .. " = " .. f7(t) .. " m")
+      Ec(B, "L = xB − xA = " .. f7(XB) .. " − " .. f7(XA) .. " = " .. f7(XB - XA) .. " " .. LG.u)
+      Ec(B, "ΣW·(xB − xc) = " .. t_texto(C, A.i, Bq.i) .. " = " .. f7(t) .. " " .. LG.u)
       Ec(B, f7(vB) .. " = " .. p7(vA) .. " + V'A·" .. f7(XB - XA) .. " + " .. p7(t))
       Ec(B, "V'A = (" .. f7(vB) .. " − " .. p7(vA) .. " − " .. p7(t) .. ")/" .. f7(XB - XA)
         .. " = " .. f7(limpio(g.VA, C.escT)) .. " rad")
@@ -411,14 +412,14 @@ local function cap_reac(C)
   H(B, "Extremos y apoyos conjugados")
   Pf(B, "Fuerzas positivas hacia arriba. En x = 0 la fuerza es V'(0); en x = L es −V'(L).")
   Ec(B, "F'0 = " .. f7(C.V0) .. " rad")
-  Ec(B, "M'0 = " .. f7(C.M0) .. " m")
+  Ec(B, "M'0 = " .. f7(C.M0) .. " " .. LG.u)
   for j, q in ipairs(C.inter) do
     Pf(B, "Apoyo conjugado en " .. con_x(C, q.i) .. ": R' = V' der − V' izq (salto de giro).")
     Ec(B, "R'" .. j .. " = " .. p7(limpio(q.der, C.escT)) .. " − " .. p7(limpio(q.izq, C.escT))
       .. " = " .. f7(q.R) .. " rad")
   end
   Ec(B, "F'L = −V'(L) = " .. f7(C.VL == 0 and 0 or -C.VL) .. " rad")
-  Ec(B, "M'L = " .. f7(C.ML) .. " m")
+  Ec(B, "M'L = " .. f7(C.ML) .. " " .. LG.u)
 
   -- reacciones: solo lo que no era dato
   local filas = {}
@@ -436,7 +437,7 @@ local function cap_reac(C)
   extremo(#V.puntos, n, -C.VL == 0 and 0 or -C.VL, C.ML)
   H(B, "Reacciones conjugadas")
   if #filas > 0 then
-    Tab(B, { "Nodo", "x [m]", "F' [rad]", "M' [m]" }, filas)
+    Tab(B, { "Nodo", "x [" .. LG.u .. "]", "F' [rad]", "M' [" .. LG.u .. "]" }, filas)
   else
     Pf(B, "Ninguna: en la conjugada todo en los extremos era dato.")
   end
@@ -483,7 +484,7 @@ local function cap_reac(C)
     for i = g.a, g.b do
       local p = C.pt[i]
       if p and p.v and not C.usada_M[g.n .. ":" .. i] then
-        revisa("M' en " .. nombre(C, i) .. sg, M_en(C, g, i), p.v, C.escV, " m")
+        revisa("M' en " .. nombre(C, i) .. sg, M_en(C, g, i), p.v, C.escV, " " .. LG.u)
       end
     end
     for _, e in ipairs(g.giros) do
@@ -493,7 +494,7 @@ local function cap_reac(C)
     end
     local h = C.seg[g.n + 1]
     if h and not C.usada_rot[g.n] and not C.pt[g.b].v then
-      revisa("M' a ambos lados de " .. nombre(C, g.b), M_en(C, g, g.b), h.M0, C.escV, " m")
+      revisa("M' a ambos lados de " .. nombre(C, g.b), M_en(C, g, g.b), h.M0, C.escV, " " .. LG.u)
     end
   end
   if #ch > 0 then
@@ -520,13 +521,13 @@ local function maximo(C, B)
   local t, k = C.T[m.k], m.k
   local tha, va = limpio(m.tha, C.escT), limpio(m.va, C.escV)
   if m.borde then
-    Pf(B, "La mayor |M'| está en un borde del tramo " .. k .. " (ahí V' no es cero), x = " .. num(m.x) .. " m.")
+    Pf(B, "La mayor |M'| está en un borde del tramo " .. k .. " (ahí V' no es cero), x = " .. num(m.x) .. " " .. LG.u .. ".")
   else
     Pf(B, "M' es máximo donde V' = 0: en el tramo " .. k .. " el cortante V' cambia de signo. "
       .. "Desde su borde A la carga debe sumar −V'A.")
   end
   Ec(B, "V'A = " .. f7(tha) .. " rad")
-  Ec(B, "M'A = " .. f7(va) .. " m")
+  Ec(B, "M'A = " .. f7(va) .. " " .. LG.u)
   local ei = f7(t.EI * F)
   -- resultante (d = 0) o su momento respecto a x (d = 1) desde A hasta s
   local function acumulada(s, d)
@@ -543,14 +544,14 @@ local function maximo(C, B)
   end
   if not m.borde then Ec(B, acumulada("s", 0) .. " = " .. f7(-tha)) end
   local s = f7(m.s)
-  Ec(B, "s = " .. s .. " m, x = " .. f7(t.x0) .. " + " .. s .. " = " .. num(m.x) .. " m")
+  Ec(B, "s = " .. s .. " " .. LG.u .. ", x = " .. f7(t.x0) .. " + " .. s .. " = " .. num(m.x) .. " " .. LG.u)
   local S, tm = limpio(m.S, C.escT), limpio(m.t, C.escV)
   Ec(B, "W = " .. acumulada(s, 0) .. " = " .. f7(S) .. " rad")
-  Ec(B, "Mw = " .. acumulada(s, 1) .. " = " .. f7(tm) .. " m")
+  Ec(B, "Mw = " .. acumulada(s, 1) .. " = " .. f7(tm) .. " " .. LG.u)
   Ec(B, "M' = M'A + V'A·s + Mw = " .. p7(va) .. " + " .. p7(tha) .. "·" .. s .. " + " .. p7(tm)
-    .. " = " .. f7(limpio(m.v, C.escV)) .. " m")
+    .. " = " .. f7(limpio(m.v, C.escV)) .. " " .. LG.u)
   local x = abs(m.x) <= 1e-9 * V.L and 0 or m.x
-  Ec(B, "v máx = " .. num(m.v * u.D) .. " " .. u.uD .. " en x = " .. num(x) .. " m")
+  Ec(B, "v máx = " .. num(m.v * u.D) .. " " .. u.uD .. " en x = " .. num(x) .. " " .. LG.u)
   Pf(B, m.v < 0 and "Negativa: hacia abajo." or "Positiva: hacia arriba.")
 end
 
@@ -565,7 +566,7 @@ local function cap_giro(C)
     local th, v = limpio(g.V0, C.escT), limpio(g.M0, C.escV)
     Pf(B, "Inicio A, " .. con_x(C, g.a) .. (g.n > 1 and ", a la derecha del apoyo conjugado:" or ":"))
     Ec(B, "V'A = " .. f7(th) .. " rad")
-    Ec(B, "M'A = " .. f7(v) .. " m")
+    Ec(B, "M'A = " .. f7(v) .. " " .. LG.u)
     local j = g.a
     for k = g.a + 1, g.b do
       if C.pt[k] then
@@ -574,9 +575,9 @@ local function cap_giro(C)
         local h = X_de(C, k) - X_de(C, j)
         Pf(B, "B = " .. con_x(C, k) .. ":")
         Ec(B, "V'B = V'A + ΣW = " .. p7(th) .. " + " .. s_texto(C, j, k) .. " = " .. f7(thb) .. " rad")
-        Ec(B, "ΣW·(xB − xc) = " .. t_texto(C, j, k) .. " = " .. f7(tm) .. " m")
+        Ec(B, "ΣW·(xB − xc) = " .. t_texto(C, j, k) .. " = " .. f7(tm) .. " " .. LG.u)
         Ec(B, "M'B = M'A + V'A·(xB − xA) + ΣW·(xB − xc) = " .. p7(v) .. " + " .. p7(th) .. "·" .. f7(h)
-          .. " + " .. p7(tm) .. " = " .. f7(vb) .. " m")
+          .. " + " .. p7(tm) .. " = " .. f7(vb) .. " " .. LG.u)
         th, v, j = thb, vb, k
       end
     end
@@ -584,7 +585,7 @@ local function cap_giro(C)
   H(B, "En los nodos")
   local filas = {}
   for i, q in ipairs(C.val) do filas[i] = { q.nombre, num(q.x), num(q.th), num(q.v * u.D) } end
-  Tab(B, { "Nodo", "x [m]", "θ [rad]", "v [" .. u.uD .. "]" }, filas)
+  Tab(B, { "Nodo", "x [" .. LG.u .. "]", "θ [rad]", "v [" .. u.uD .. "]" }, filas)
   maximo(C, B)
   return B
 end

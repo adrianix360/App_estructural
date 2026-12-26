@@ -94,7 +94,7 @@ local function formulario(def, props, aplicar)
   for i = 1, #def.dims do
     local k = def.dims[i]
     campos[#campos + 1] = { id = k[1], etq = k[2] .. " (" .. U.etiqueta("canto") .. ")",
-                            valor = U.de_interna("canto", mem[k[1]] or k[3]) }
+                            valor = U.de_interna("canto", mem[k[1]] or U.canto_def(k[3])) }
   end
 
   local function vista(gc, x, y, w, h, d)

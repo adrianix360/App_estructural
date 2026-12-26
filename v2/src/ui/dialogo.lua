@@ -207,7 +207,10 @@ function D.form(spec)
                 min = c.min, max = c.max, largo = c.largo, fresh = true }
     if f.tipo == "opcion" then f.opt = c.valor or 1
     elseif f.tipo == "texto" then f.buf = c.valor or ""
-    else f.buf = fmt_num(c.valor) end
+    else
+      f.buf = fmt_num(c.valor)
+      if type(c.valor) == "number" then f.buf0, f.val0 = f.buf, c.valor end
+    end
     d.campos[i] = f
   end
   return abrir(d)
@@ -255,6 +258,9 @@ function D.valores(d)
   for i, f in ipairs(d.campos) do
     if f.tipo == "opcion" then v[f.id] = f.opt
     elseif f.tipo == "texto" then v[f.id] = f.buf
+    elseif f.buf == f.buf0 then
+      -- sin tocar: el valor exacto, no el redondeado a 6 cifras (convertir unidades ida y vuelta)
+      v[f.id] = f.val0
     else
       local x = parse_num(f.buf)
       if not x then return nil, "'" .. f.etq .. "' no es un numero valido", i end

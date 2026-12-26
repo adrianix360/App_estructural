@@ -104,7 +104,7 @@ end
 
 -- factor y etiqueta de desplazamiento y giro; con EI relativo los valores son ×1/EI
 function R.unid_desp()
-  if R.res and R.res.rel then return 1, "/EI", 1, "/EI" end
+  if R.res and R.res.rel then return U.rel("desp"), "/EI", U.rel("giro"), "/EI" end
   return U.factor("desp"), U.etiqueta("desp"), U.factor("giro"), U.etiqueta("giro")
 end
 
@@ -429,6 +429,7 @@ function punto_barra(e, x, src, bus)
   if not c then c = {}; R.cur = c end
   c.e, c.nodo, c.x, c.src, c.bus = e, nil, x, src, bus
   c.N, c.V, c.M, c.th, c.v, c.u, c.ux, c.uy = N, Vv, M, th, v, u, ux, uy
+  local uL = U.etiqueta("long")
   local kF, kM = U.factor("fuerza"), U.factor("momento")
   local uF, uM = U.etiqueta("fuerza"), U.etiqueta("momento")
   local kD, uD = R.unid_desp()
@@ -438,8 +439,8 @@ function punto_barra(e, x, src, bus)
   if bus then
     local nom, k, un = bus.campo, kF, uF
     if nom == "M" then k, un = kM, uM
-    elseif nom == "th" then nom, k, un = "θ", res.rel and 1 or U.factor("giro"), res.rel and "×1/EI" or U.etiqueta("giro")
-    elseif nom == "y" then k, un = res.rel and 1 or U.factor("desp"), res.rel and "×1/EI" or U.etiqueta("desp") end
+    elseif nom == "th" then nom, k, un = "θ", res.rel and U.rel("giro") or U.factor("giro"), res.rel and "×1/EI" or U.etiqueta("giro")
+    elseif nom == "y" then k, un = res.rel and U.rel("desp") or U.factor("desp"), res.rel and "×1/EI" or U.etiqueta("desp") end
     local sb = num(bus.valor * k, 6)
     if bus.tipo == "salto" then
       local s = num(bus.de * k) .. " a " .. num(bus.a * k)
@@ -447,18 +448,18 @@ function punto_barra(e, x, src, bus)
       local par = num(bus.de * k) .. "/" .. num(bus.a * k)
       if nom == "N" then sN = par elseif nom == "V" then sV = par else sM = par end
     elseif bus.tipo == "intervalo" then
-      extra = nom .. "=" .. sb .. " " .. un .. " de x=" .. num(bus.x0) .. " a " .. num(bus.x1)
+      extra = nom .. "=" .. sb .. " " .. un .. " de x=" .. U.len(bus.x0) .. " a " .. U.len(bus.x1)
     else
       extra = nom .. (bus.campo == "y" and " local" or "") .. "=" .. sb .. " " .. un
         .. (bus.lado and (" (lado " .. bus.lado .. ".)") or ("  x/L=" .. num(x / rb.L, 3)))
     end
   end
-  c.l1 = "Barra " .. e .. "  x=" .. num(x, 3) .. " m"
+  c.l1 = "Barra " .. e .. "  x=" .. U.len(x, 3) .. " " .. uL
   c.l2 = "N=" .. sN .. "  V=" .. sV .. " " .. uF
   c.l3 = "M=" .. sM .. " " .. uM
   c.l4 = "δ=" .. sd .. " " .. uD .. " (" .. num(ux * kD) .. "; " .. num(uy * kD) .. ")"
   c.l5 = extra
-  c.txt = "B" .. e .. " x=" .. num(x, 3) .. " m | " .. (extra and (extra .. " | ") or "") .. "N=" .. sN .. " V=" .. sV .. " " .. uF .. " M=" .. sM
+  c.txt = "B" .. e .. " x=" .. U.len(x, 3) .. " " .. uL .. " | " .. (extra and (extra .. " | ") or "") .. "N=" .. sN .. " V=" .. sV .. " " .. uF .. " M=" .. sM
     .. " " .. uM .. " | δ=" .. sd .. " " .. uD
   R.eb = e
   return c.txt
@@ -1290,7 +1291,7 @@ local function preparar_cabecera()
       if c.dmax > 1e-12 then
         local kD, uD = R.unid_desp()
         hdr2 = "δmax=" .. num(c.dmax * kD) .. " " .. uD .. " (B" .. c.dmax_e
-          .. ", x=" .. num(c.dmax_x, 3) .. " m)"
+          .. ", x=" .. U.len(c.dmax_x, 3) .. " " .. U.etiqueta("long") .. ")"
       else
         hdr2 = "sin desplazamientos"
       end
@@ -1449,12 +1450,15 @@ local function construir_tabla()
     local N0, V0v, M0 = E.eval(res, e, 0)
     local N1, V1, M1 = E.eval(res, e, rb.L)
     fila(XB, { tostring(e) .. " (" .. rb.ni .. "-" .. rb.nj .. ")", "i  x=0", num(N0 * kF), num(V0v * kF), num(M0 * kM) }, false, 2)
-    fila(XB, { "L=" .. num(rb.L, 3) .. " m", "j  x=L", num(N1 * kF), num(V1 * kF), num(M1 * kM) }, false, 2)
+    fila(XB, { "L=" .. U.len(rb.L, 3) .. " " .. U.etiqueta("long"), "j  x=L", num(N1 * kF), num(V1 * kF), num(M1 * kM) }, false, 2)
   end
   local eq = res.equilibrio
   t("Equilibrio global (cargas + reacciones)", true)
   if eq then
-    t("SFx=" .. exp_txt(eq.fx) .. "  SFy=" .. exp_txt(eq.fy) .. "  SM=" .. exp_txt(eq.m) .. "  (kN, kN·m)")
+    -- los tres sistemas de siempre muestran el residuo interno (kN, kN·m)
+    local f, fm, un = 1, 1, "(kN, kN·m)"
+    if not U.viejo() then f, fm, un = kF, kM, "(" .. uF .. ", " .. uM .. ")" end
+    t("SFx=" .. exp_txt(eq.fx * f) .. "  SFy=" .. exp_txt(eq.fy * f) .. "  SM=" .. exp_txt(eq.m * fm) .. "  " .. un)
     t("Residuo relativo: " .. exp_txt(eq.rel or 0) .. ((eq.rel or 0) < 1e-9 and "  (equilibrio correcto)" or "  (REVISAR)"))
   end
   R.tab_rows = rows
@@ -1517,19 +1521,25 @@ local function construir_ecs()
   local lines = {}
   local ncas, ntot = 0, 0
   local function add(s, tipo) lines[#lines + 1] = { s = s, t = tipo or "r" } end
-  add("Barra " .. e .. "  (nodos " .. rb.ni .. "-" .. rb.nj .. ", L=" .. num(rb.L, 4) .. " m)", "h")
-  -- x siempre en m; los coeficientes se escalan para que los valores salgan en las unidades del sistema
+  add("Barra " .. e .. "  (nodos " .. rb.ni .. "-" .. rb.nj .. ", L=" .. U.len(rb.L, 4) .. " " .. U.etiqueta("long") .. ")", "h")
+  -- x en la longitud elegida (coef. de x^i entre f^i); los coeficientes se escalan para que los valores salgan en las unidades del sistema
   local kF, kM, kD = U.factor("fuerza"), U.factor("momento"), U.factor("desp")
-  if res.rel then kD = 1 end
-  local ESC = { V = kF, N = kF, M = kM, th = 1, y = kD }
+  local kG, f, uL = 1, U.factor("long"), U.etiqueta("long")
+  if res.rel then kD, kG = U.rel("desp"), U.rel("giro") end
+  local ESC = { V = kF, N = kF, M = kM, th = kG, y = kD }
   for k = 1, #eqs do
     local q = eqs[k]
-    add("Tramo " .. k .. ":  " .. num(q.x0, 4) .. " <= x <= " .. num(q.x1, 4) .. " m", "s")
+    add("Tramo " .. k .. ":  " .. U.len(q.x0, 4) .. " <= x <= " .. U.len(q.x1, 4) .. " " .. uL, "s")
     for j = 1, #CAMPOS_ECS do
       local key, nom = CAMPOS_ECS[j][1], CAMPOS_ECS[j][2]
       local p = q[key]
       if ESC[key] ~= 1 then p = PL.scale(p, ESC[key]) end
-      local txt, src = CAS.ecuacion(p, q.x0, q.x1, rb.L)
+      if f ~= 1 then
+        local c = {}
+        for i = 1, #p do c[i] = p[i] / f ^ (i - 1) end
+        p = c
+      end
+      local txt, src = CAS.ecuacion(p, q.x0 * f, q.x1 * f, rb.L * f)
       -- N(x) = 0 (vigas sin carga axial) no aporta: se omite
       if not (key == "N" and txt == "0") then
         ntot = ntot + 1
@@ -1609,8 +1619,11 @@ local function pintar_ecs(gc)
   local uF, uM, uD = U.etiqueta("fuerza"), U.etiqueta("momento"), U.etiqueta("desp")
   local uG = "rad"
   if R.res.rel then uD, uG = "/EI", "/EI" end
-  PR.txt(gc, "x en m desde el nodo i | N,V en " .. uF .. " | M en " .. uM .. " | θ en " .. uG .. " | y en " .. uD,
-    R0.x + 4, R0.y + 13, 7, "l")
+  local cab = " | N,V en " .. uF .. " | M en " .. uM .. " | θ en " .. uG .. " | y en " .. uD
+  local x_en = "x en " .. U.etiqueta("long")
+  PR.fuente(gc, "r", 7)
+  local desde = gc:getStringWidth(x_en .. " desde el nodo i" .. cab) <= R0.w - 8 and " desde el nodo i" or ""
+  PR.txt(gc, x_en .. desde .. cab, R0.x + 4, R0.y + 13, 7, "l")
   PR.txt(gc, "Motor: " .. ecs.fuente, R0.x + 4, R0.y + 21, 7, "l")
   PR.setc(gc, PR.C.tb_borde); gc:drawLine(R0.x, R0.y + 29, R0.x + R0.w - 1, R0.y + 29)
   for k = 1, vis do

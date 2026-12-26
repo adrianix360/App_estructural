@@ -3,6 +3,8 @@
 -- API: V.a_pantalla(x,y) -> px,py   V.a_mundo(px,py) -> x,y   V.snap(x,y) -> x,y
 --      V.zoom(f,px,py)  V.pan(dx,dy)  V.encuadrar(modelo)  V.set_rect(x,y,w,h)
 --      V.paso_rejilla()  V.paso_etiqueta()  V.snap_valor()  V.ciclar_snap()
+local U = require("ui.unidades")
+
 local V = {}
 
 local floor, ceil, abs, min, max = math.floor, math.ceil, math.abs, math.min, math.max
@@ -11,7 +13,11 @@ V.rect = { x = 0, y = 22, w = 318, h = 164 }   -- area del lienzo en la ventana
 V.s = 30                                       -- px por metro
 V.ox, V.oy = 40, 150                           -- posicion en pantalla del origen del mundo
 V.rejilla = true
-V.pasos = { 0.1, 0.25, 0.5, 1, 0 }             -- 0 = libre (sin snap)
+V.pasos = { 0.1, 0.25, 0.5, 1, 0 }             -- en m; 0 = libre (sin snap)
+-- pasos redondos en las otras longitudes (se guarda el indice, snap_i)
+local PASOS = { mm = { 100, 250, 500, 1000, 0 }, cm = { 10, 25, 50, 100, 0 }, ["in"] = { 3, 6, 12, 24, 0 },
+                ft = { 0.25, 0.5, 1, 2, 0 } }
+function V.lista_pasos() return PASOS[U.lu] or V.pasos end
 V.snap_i = 3
 V.S_MIN, V.S_MAX = 4, 400
 V.S_FIT = 90                                   -- tope de escala al encuadrar (px por metro)
@@ -19,7 +25,7 @@ V.auto = true                                  -- true: la vista se encuadra sol
 V.grilla_on = true                             -- snap a las intersecciones de la grilla X Y del modelo
 V.GTOL = 10                                    -- tolerancia de ese snap (px)
 
-local NICE = { 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 }
+local NICE = { 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000 }
 
 function V.set_rect(x, y, w, h)
   V.rect.x, V.rect.y, V.rect.w, V.rect.h = x, y, w, h
@@ -47,24 +53,26 @@ local function limpio(v)
 end
 V.limpio = limpio
 
+-- siempre en m
 function V.snap_valor()
-  return V.pasos[V.snap_i]
+  return V.lista_pasos()[V.snap_i] / U.factor("long")
 end
 
 function V.ciclar_snap()
   V.snap_i = V.snap_i % #V.pasos + 1
-  return V.pasos[V.snap_i]
+  return V.snap_valor()
 end
 
 function V.fijar_snap(v)
-  for i = 1, #V.pasos do
-    if V.pasos[i] == v then V.snap_i = i; return true end
+  local p, f = V.lista_pasos(), U.factor("long")
+  for i = 1, #p do
+    if abs(p[i] / f - v) <= 1e-9 then V.snap_i = i; return true end
   end
   return false
 end
 
 function V.snap(x, y)
-  local st = V.pasos[V.snap_i]
+  local st = V.snap_valor()
   if st and st > 0 then
     return limpio(floor(x / st + 0.5) * st), limpio(floor(y / st + 0.5) * st)
   end
@@ -171,19 +179,21 @@ function V.conviene_encuadrar(m)
 end
 
 -- Paso de rejilla visible: el menor "redondo" que quede a >= 16 px
-function V.paso_rejilla()
+local function paso(minimo)
+  local f = U.factor("long")
   for i = 1, #NICE do
-    if NICE[i] * V.s >= 16 then return NICE[i] end
+    if NICE[i] * V.s / f >= minimo then return NICE[i] / f end
   end
-  return NICE[#NICE]
+  return NICE[#NICE] / f
+end
+
+function V.paso_rejilla()
+  return paso(16)
 end
 
 -- Paso de las etiquetas numericas de los ejes (>= 44 px)
 function V.paso_etiqueta()
-  for i = 1, #NICE do
-    if NICE[i] * V.s >= 44 then return NICE[i] end
-  end
-  return NICE[#NICE]
+  return paso(44)
 end
 
 -- Rango visible del mundo: x0, y0 (abajo), x1, y1 (arriba)

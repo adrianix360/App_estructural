@@ -1,6 +1,7 @@
 -- metodos/rigidez.lua: memoria de calculo del metodo de la rigidez matricial
 -- (contrato: docs/memoria.md §1-§3). Sin interfaz: devuelve capitulos y bloques.
 -- Los numeros salen de S.sistema, core.elemento y res; el modelo no se vuelve a resolver.
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
@@ -150,23 +151,23 @@ local function texto_carga(q, L, u)
   if q.t == "P" then
     local p = q.p or 0
     return "Puntual P = " .. num(abs(p) * u.F) .. " " .. u.uF .. " " .. sentido(q.dir, p)
-      .. ", a = " .. num(q.a or 0) .. " m desde i."
+      .. ", a = " .. num(q.a or 0) .. " " .. LG.u .. " desde i."
   elseif q.t == "M" then
     local m = q.m or 0
     return "Momento M = " .. num(abs(m) * u.F) .. " " .. u.uM .. " "
-      .. (m >= 0 and "antihorario" or "horario") .. ", a = " .. num(q.a or 0) .. " m desde i."
+      .. (m >= 0 and "antihorario" or "horario") .. ", a = " .. num(q.a or 0) .. " " .. LG.u .. " desde i."
   elseif q.t == "m" then
     local m = q.m or 0
-    return "Momento repartido m = " .. num(abs(m) * u.F) .. " " .. u.uM .. "/m "
+    return "Momento repartido m = " .. num(abs(m) * u.F) .. " " .. u.uM .. "/" .. LG.u .. " "
       .. (m >= 0 and "antihorario" or "horario") .. ", de x = " .. num(q.a or 0) .. " a " .. num(q.b or L)
-      .. " m."
+      .. " " .. LG.u .. "."
   elseif q.t == "w" then
     local a, b = q.a or 0, q.b or L
     local w1, w2 = q.w1 or 0, q.w2 or q.w1 or 0
     local tramo
     if a <= 1e-9 * L and b >= L * (1 - 1e-9) then tramo = ", en toda la barra."
-    else tramo = ", de x = " .. num(a) .. " a " .. num(b) .. " m." end
-    local un = " " .. u.uF .. "/m "
+    else tramo = ", de x = " .. num(a) .. " a " .. num(b) .. " " .. LG.u .. "." end
+    local un = " " .. u.uF .. "/" .. LG.u .. " "
     if abs(w1 - w2) <= 1e-12 * max(abs(w1), abs(w2)) then
       return "Distribuida uniforme w = " .. num(abs(w1) * u.F) .. un .. sentido(q.dir, w1) .. tramo
     end
@@ -183,12 +184,12 @@ local function texto_carga(q, L, u)
   end
   local t = {}
   if (q.du or 0) ~= 0 or (q.dg or 0) == 0 then
-    t[1] = "Δu = " .. num(q.du or 0) .. " °C (uniforme)"
+    t[1] = "Δu = " .. num(q.du or 0) .. " " .. LG.T .. " (uniforme)"
   end
   if (q.dg or 0) ~= 0 then
-    t[#t + 1] = "Δg = " .. num(q.dg) .. " °C (gradiente), h = " .. num(q.h) .. " m"
+    t[#t + 1] = "Δg = " .. num(q.dg) .. " " .. LG.T .. " (gradiente), h = " .. num(q.h) .. " " .. LG.u
   end
-  return "Térmica: " .. concat(t, ", ") .. ", α = " .. num(q.alfa or 1.2e-5) .. " 1/°C."
+  return "Térmica: " .. concat(t, ", ") .. ", α = " .. num(q.alfa or 1.2e-5) .. " 1/" .. LG.T .. "."
 end
 
 ---------------------------------------------------------------------- 1. datos
@@ -198,7 +199,7 @@ local function cap_datos(C)
   H(B, "Nodos")
   local filas = {}
   for i, n in ipairs(modelo.nodos) do filas[i] = { tostring(i), num(n.x), num(n.y) } end
-  Tab(B, { "Nodo", "x [m]", "y [m]" }, filas)
+  Tab(B, { "Nodo", "x [" .. LG.u .. "]", "y [" .. LG.u .. "]" }, filas)
 
   H(B, "Barras: geometría")
   filas = {}
@@ -210,7 +211,7 @@ local function cap_datos(C)
     f2[e] = { tostring(e), num(b.E * u.E), num(b.A * u.A), tiene_I(b) and num(b.I * u.I) or "-",
       (g.ri and g.rj) and "i, j" or (g.ri and "i") or (g.rj and "j") or "no" }
   end
-  Tab(B, { "Barra", "i-j", "L [m]", "cos", "sen", "Tipo" }, filas)
+  Tab(B, { "Barra", "i-j", "L [" .. LG.u .. "]", "cos", "sen", "Tipo" }, filas)
   H(B, "Barras: sección y rótulas")
   Tab(B, { "Barra", "E [" .. u.uE .. "]", "A [" .. u.uA .. "]", "I [" .. u.uI .. "]", "Rótulas" }, f2)
 
@@ -241,12 +242,12 @@ local function cap_datos(C)
           fila[k + 1] = "fijo"; hay = true
           if sis.presc[g] ~= 0 then
             notas[#notas + 1] = "Asentamiento: " .. etq(g) .. " = " .. num(sis.presc[g])
-              .. (k == 3 and " rad." or " m.")
+              .. (k == 3 and " rad." or " " .. LG.u .. ".")
           end
         elseif sis.kres[g] > 0 then
           fila[k + 1] = "resorte"; hay = true
           notas[#notas + 1] = "Resorte en " .. etq(g) .. ": k = " .. num(sis.kres[g] * u.F) .. " "
-            .. (k == 3 and (u.uM .. "/rad.") or (u.uF .. "/m."))
+            .. (k == 3 and (u.uM .. "/rad.") or (u.uF .. "/" .. LG.u .. "."))
         else
           fila[k + 1] = "libre"
         end
@@ -348,20 +349,20 @@ local function cap_barra(C, e)
   local ni, nj = C.modelo.nodos[b.ni], C.modelo.nodos[b.nj]
   local dx, dy = nj.x - ni.x, nj.y - ni.y
   local bi = g.ri and g.rj -- biarticulada: solo rigidez axial
-  local uk, uf = u.uF .. ", m", u.uF .. ", " .. u.uM
+  local uk, uf = u.uF .. ", " .. LG.u, u.uF .. ", " .. u.uM
   local B = {}
 
   H(B, "Geometría")
   Pf(B, "Nodo i = " .. b.ni .. ", nodo j = " .. b.nj .. ". El eje x local va de i a j.")
-  Ec(B, "L = √(" .. par(dx) .. "² + " .. par(dy) .. "²) = " .. num(L) .. " m")
+  Ec(B, "L = √(" .. par(dx) .. "² + " .. par(dy) .. "²) = " .. num(L) .. " " .. LG.u)
   Ec(B, "cos α = " .. par(dx) .. "/" .. num(L) .. " = " .. num(limpio(c, 1)))
   Ec(B, "sen α = " .. par(dy) .. "/" .. num(L) .. " = " .. num(limpio(s, 1)))
 
   H(B, "Términos de rigidez")
   local EA, EI = el.E * el.A * F, el.E * el.I * F
   Ec(B, "EA = " .. num(EA) .. " " .. u.uF)
-  if not bi then Ec(B, "EI = " .. num(EI) .. " " .. u.uF .. "·m²") end
-  Ec(B, "EA/L = " .. num(EA) .. "/" .. num(L) .. " = " .. num(EA / L) .. " " .. u.uF .. "/m")
+  if not bi then Ec(B, "EI = " .. num(EI) .. " " .. u.uF .. "·" .. LG.u .. "²") end
+  Ec(B, "EA/L = " .. num(EA) .. "/" .. num(L) .. " = " .. num(EA / L) .. " " .. u.uF .. "/" .. LG.u)
   local phi = el.phi
   if not bi and b.GAs then
     local GAs = b.GAs * F
@@ -369,7 +370,7 @@ local function cap_barra(C, e)
     Ec(B, "φ = 12EI/(G·As·L²) = 12·" .. num(EI) .. "/(" .. num(GAs) .. "·" .. num(L) .. "²) = " .. num(phi))
     local p1 = "/(1 + " .. num(phi) .. ")"
     Ec(B, "12EI/((1+φ)L³) = 12·" .. num(EI) .. "/" .. num(L) .. "³" .. p1 .. " = "
-      .. num(12 * EI / L ^ 3 / (1 + phi)) .. " " .. u.uF .. "/m")
+      .. num(12 * EI / L ^ 3 / (1 + phi)) .. " " .. u.uF .. "/" .. LG.u)
     Ec(B, "6EI/((1+φ)L²) = 6·" .. num(EI) .. "/" .. num(L) .. "²" .. p1 .. " = "
       .. num(6 * EI / L ^ 2 / (1 + phi)) .. " " .. u.uF)
     Ec(B, "(4+φ)EI/((1+φ)L) = (4 + " .. num(phi) .. ")·" .. num(EI) .. "/" .. num(L) .. p1 .. " = "
@@ -377,7 +378,7 @@ local function cap_barra(C, e)
     Ec(B, "(2−φ)EI/((1+φ)L) = (2 − " .. num(phi) .. ")·" .. num(EI) .. "/" .. num(L) .. p1 .. " = "
       .. num((2 - phi) * EI / L / (1 + phi)) .. " " .. u.uM)
   elseif not bi then
-    Ec(B, "12EI/L³ = 12·" .. num(EI) .. "/" .. num(L) .. "³ = " .. num(12 * EI / L ^ 3) .. " " .. u.uF .. "/m")
+    Ec(B, "12EI/L³ = 12·" .. num(EI) .. "/" .. num(L) .. "³ = " .. num(12 * EI / L ^ 3) .. " " .. u.uF .. "/" .. LG.u)
     Ec(B, "6EI/L² = 6·" .. num(EI) .. "/" .. num(L) .. "² = " .. num(6 * EI / L ^ 2) .. " " .. u.uF)
     Ec(B, "4EI/L = 4·" .. num(EI) .. "/" .. num(L) .. " = " .. num(4 * EI / L) .. " " .. u.uM)
     Ec(B, "2EI/L = 2·" .. num(EI) .. "/" .. num(L) .. " = " .. num(2 * EI / L) .. " " .. u.uM)
@@ -395,14 +396,14 @@ local function cap_barra(C, e)
         local wx, wy = limpio(q.w1 * kx * F, abs(q.w1 * F)), limpio(q.w1 * ky * F, abs(q.w1 * F))
         if wy ~= 0 then
           local a = abs(wy)
-          Ec(B, "w perpendicular = " .. num(wy) .. " " .. u.uF .. "/m")
+          Ec(B, "w perpendicular = " .. num(wy) .. " " .. u.uF .. "/" .. LG.u)
           if not bi then
             Ec(B, "|V0| = wL/2 = " .. num(a) .. "·" .. num(L) .. "/2 = " .. num(a * L / 2))
             Ec(B, "|M0| = wL²/12 = " .. num(a) .. "·" .. num(L) .. "²/12 = " .. num(a * L * L / 12))
           end
         end
         if wx ~= 0 then
-          Ec(B, "w axial = " .. num(wx) .. " " .. u.uF .. "/m")
+          Ec(B, "w axial = " .. num(wx) .. " " .. u.uF .. "/" .. LG.u)
           Ec(B, "|N0| = wL/2 = " .. num(abs(wx)) .. "·" .. num(L) .. "/2 = " .. num(abs(wx) * L / 2))
         end
       elseif q.t == "T" then
@@ -412,7 +413,7 @@ local function cap_barra(C, e)
           Ec(B, "N0 = EA·ε = " .. num(EA * eps) .. " " .. u.uF)
         end
         if kap ~= 0 then
-          Ec(B, "κ = −α·Δg/h = " .. num(kap) .. " 1/m")
+          Ec(B, "κ = −α·Δg/h = " .. num(kap) .. " 1/" .. LG.u)
           if not bi then Ec(B, "M0 = EI·κ = " .. num(EI * kap) .. " " .. u.uM) end
         end
       end
@@ -535,7 +536,7 @@ local function cap_ensamblaje(C)
 
   H(B, "Matriz de rigidez K")
   if nf <= MAX_K then
-    Mat(B, "K", u.uF .. ", m", lab, lab, sis.K, F)
+    Mat(B, "K", u.uF .. ", " .. LG.u, lab, lab, sis.K, F)
   else
     Pf(B, "K es de " .. nf .. "×" .. nf .. ": es muy grande para mostrarla completa (máximo " .. MAX_K .. ").")
   end
@@ -592,7 +593,7 @@ local function cap_desplazamientos(C)
       -- solo se anula el ruido muy por debajo del mayor desplazamiento
       m[f] = { limpio(desp(res, g), esc * 1e-3) }
     end
-    B[#B + 1] = { t = "mat", s = "d", u = "m, rad", fil = lab, col = { "" }, m = m }
+    B[#B + 1] = { t = "mat", s = "d", u = LG.u .. ", rad", fil = lab, col = { "" }, m = m }
   else
     Pf(B, "No hay desplazamientos desconocidos: todos son conocidos (apoyos).")
   end
@@ -631,7 +632,7 @@ local function cap_fuerzas(C)
         Pf(B, "Barra sin I: los giros de extremo no intervienen (se anotan 0).")
       end
     end
-    B[#B + 1] = { t = "mat", s = "d local", u = "m, rad", fil = LOCAL, col = { "" }, m = dl }
+    B[#B + 1] = { t = "mat", s = "d local", u = LG.u .. ", rad", fil = LOCAL, col = { "" }, m = dl }
     local fl = {}
     for a = 1, 6 do fl[a] = limpio(rb.fl[a], C.escF) end
     Mat(B, "f = k·d + f0", u.uF .. ", " .. u.uM, LOCAL, nil, fl, F)

@@ -1,6 +1,7 @@
 -- metodos/virtual.lua: memoria del trabajo virtual (carga unitaria)
 -- (contrato: docs/memoria.md §1, §2, §5 y §14). Sin interfaz: devuelve capitulos y bloques.
 -- Punto, estado virtual y aportes salen de metodos/punto.lua; M(x) y N(x) reales, de res.
+local LG = require("core.largo")
 local Pt = require("metodos.punto")
 local F = require("metodos.fuerzas")
 local Rig = require("metodos.rigidez") -- se reutiliza su capitulo "Datos"
@@ -141,13 +142,13 @@ local function cap_reales(C)
     end
   end
   reacciones(B, C, q, u.F, C.escF)
-  Pf(B, "x en m desde el nodo i; M en " .. u.uM .. " (+ tracciona la cara −y local) y N en "
+  Pf(B, "x en " .. LG.u .. " desde el nodo i; M en " .. u.uM .. " (+ tracciona la cara −y local) y N en "
     .. u.uF .. " (tracción +).")
   for _, e in ipairs(detalladas(B, C)) do
     local L = eq.geo[e].L
     H(B, titulo_barra(C, e))
     for _, tr in ipairs(C.tr[e]) do
-      Pf(B, "Tramo de x = " .. num(tr.x0) .. " a " .. num(tr.x1) .. " m")
+      Pf(B, "Tramo de x = " .. num(tr.x0) .. " a " .. num(tr.x1) .. " " .. LG.u)
       if not Pt.es_cercha(C.V, e) then Ec(B, "M(x) = " .. Pt.poli(tr.M, L, C.escF, u.F)) end
       Ec(B, "N(x) = " .. Pt.poli(tr.N, L, C.escF, u.F))
       if C.modelo.barras[e].GAs and not C.sin_V then Ec(B, "V(x) = " .. Pt.poli(tr.V, L, C.escF, u.F)) end
@@ -162,7 +163,7 @@ local function cap_virtuales(C)
   Pf(B, "Carga de " .. C.uno .. " en " .. C.pt.etq .. (#V.red > 0 and ", sobre la primaria." or "."))
   H(B, "Reacciones virtuales")
   reacciones(B, C, V.q, 1, C.escV)
-  Pf(B, "x en m desde el nodo i; m en " .. u.uM .. " y n en " .. u.uF .. ".")
+  Pf(B, "x en " .. LG.u .. " desde el nodo i; m en " .. u.uM .. " y n en " .. u.uF .. ".")
   for _, e in ipairs(detalladas(B, C)) do
     local L = eq.geo[e].L
     H(B, titulo_barra(C, e))
@@ -185,7 +186,7 @@ local function detalle_barra(B, C, a)
   local int = M and "∫M·m dx" or V and "∫V·v dx" or "∫N·n dx"
   local rig = M and "EI" or V and "G·As" or "EA"
   Pf(B, M and "Flexión:" or V and "Cortante:" or "Deformación axial:")
-  Ec(B, rig .. " = " .. num(a.den * f) .. " " .. u.uF .. (M and "·m²" or ""))
+  Ec(B, rig .. " = " .. num(a.den * f) .. " " .. u.uF .. (M and "·" .. LG.u .. "²" or ""))
   for _, t in ipairs(a.tramos) do
     Ec(B, int .. " de " .. num(t[1]) .. " a " .. num(t[2]) .. ": " .. num(t[3] * f))
   end
@@ -266,7 +267,7 @@ local function cap_integrales(C)
         Ec(B, s .. " = " .. par(V.n[a.e]) .. "·" .. par(a.eps) .. "·" .. num(L) .. "/1")
       else
         Pf(B, "Barra " .. a.e .. ", gradiente: κ·∫m dx")
-        Ec(B, "κ = " .. num(a.kap) .. " 1/m")
+        Ec(B, "κ = " .. num(a.kap) .. " 1/" .. LG.u)
         Ec(B, "∫m dx = " .. num(a.num))
         Ec(B, s .. " = " .. par(a.kap) .. "·" .. par(a.num) .. "/1")
       end
@@ -278,7 +279,7 @@ local function cap_integrales(C)
     if a.tipo == "resorte" then
       if not tit then H(B, "Resortes"); tit = true end
       local giro = a.k == 3
-      local uk = giro and (u.uM .. "/rad") or (u.uF .. "/m")
+      local uk = giro and (u.uM .. "/rad") or (u.uF .. "/" .. LG.u)
       Pf(B, "Resorte " .. Pt.NOMGDL[a.k] .. " del nodo " .. a.nodo .. ": R·r/k")
       Ec(B, "R = " .. num(a.R * f) .. " " .. (giro and u.uM or u.uF))
       Ec(B, "r = " .. num(a.r))
@@ -291,7 +292,7 @@ local function cap_integrales(C)
   for _, a in ipairs(C.ap) do
     if a.tipo == "asent" then
       if not tit then H(B, "Asentamientos"); tit = true end
-      local un = a.k == 3 and "rad" or "m"
+      local un = a.k == 3 and "rad" or LG.u
       Pf(B, "Apoyo " .. Pt.NOMGDL[a.k] .. " del nodo " .. a.nodo .. ": −r·Δapoyo")
       Ec(B, "r = " .. num(a.r))
       Ec(B, "Δapoyo = " .. num(a.D) .. " " .. un)

@@ -3,6 +3,7 @@
 -- Incognitas: φi = 2·K0·θi (K0 = menor EI/L) y, por cada Δk, ψ'k = f[k]·Δk con f[k] = −6·K0·ψ de una
 -- barra de referencia; en las demas ψ'ij = Σ r[k]·ψ'k. Si ninguna barra gira con Δk, f[k] = 1 (la incognita
 -- es Δk en m).
+local LG = require("core.largo")
 local N = require("metodos.nudos")
 local PD = require("metodos.pendiente")
 local Bs = PD.base
@@ -353,7 +354,7 @@ local function cap_delta(B, S)
   local P, u = S.P, S.P.u
   local F, m, n = u.F, P.m, #P.nudos
   H(B, "Desplazamientos en momento ψ'")
-  Ec(B, "ψ' = −6·E·K0·ψ   (E·K0 = " .. num(S.K0 * F) .. " " .. u.uF .. "·m)")
+  Ec(B, "ψ' = −6·E·K0·ψ   (E·K0 = " .. num(S.K0 * F) .. " " .. u.uF .. "·" .. LG.u .. ")")
   Pf(B, "ψ: rotación de la cuerda. Lo que imponen los apoyos ya está en C.")
   for d = 1, m do
     local e = S.ref_d[d]
@@ -364,7 +365,7 @@ local function cap_delta(B, S)
       Pf(B, "Δ" .. d .. " = " .. nombre_delta(P, d) .. ". Barra de referencia: " .. P.R.barra[e]
         .. ", ψ = " .. num(psi) .. "·Δ" .. d .. ".")
     else
-      Pf(B, "Ninguna barra gira con Δ" .. d .. " (" .. nombre_delta(P, d) .. "): la incógnita es Δ" .. d .. " en m.")
+      Pf(B, "Ninguna barra gira con Δ" .. d .. " (" .. nombre_delta(P, d) .. "): la incógnita es Δ" .. d .. " en " .. LG.u .. ".")
     end
   end
   Pf(B, "En cada barra ψ'ij = Σ r·ψ', con r = ψij/ψ de la referencia. Con una sola Δ y columnas iguales, r = 1.")
@@ -416,7 +417,7 @@ local function cap_factores(S)
 
   H(B, "Rigideces relativas k")
   Ec(B, "K = EI/L,  k = K/K0")
-  Pf(B, "K0 = menor EI/L = " .. num(S.K0 * F) .. " " .. u.uF .. "·m (barra " .. P.R.barra[S.eref] .. ").")
+  Pf(B, "K0 = menor EI/L = " .. num(S.K0 * F) .. " " .. u.uF .. "·" .. LG.u .. " (barra " .. P.R.barra[S.eref] .. ").")
   filas = {}
   for e, el in ipairs(P.el) do
     if S.k[e] > 0 then
@@ -528,7 +529,7 @@ local function cap_iteracion(S)
       end,
     })
     for d = 1, m do
-      if not S.ref_d[d] then Pf(B, "Δ" .. d .. " está en m.") end
+      if not S.ref_d[d] then Pf(B, "Δ" .. d .. " está en " .. LG.u .. ".") end
     end
   else
     Pf(B, "No hay incógnitas que iterar.")
@@ -626,7 +627,7 @@ local function cap_reales(S)
       if S.ref_d[d] then
         s = s .. num(limpio(S.y[d], abs(S.f[d]) * escD) * F) .. "/" .. par(S.f[d] * F) .. " = "
       end
-      Ec(B, s .. num(x) .. " m = " .. num(x * u.D) .. " " .. u.uD)
+      Ec(B, s .. num(x) .. " " .. LG.u .. " = " .. num(x * u.D) .. " " .. u.uD)
     end
   end
   if #P.info.quitadas > 0 then Pf(B, "Los extremos de los voladizos no se calculan aquí.") end

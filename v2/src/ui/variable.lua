@@ -35,7 +35,7 @@ local function datos(def, rel, v)
   local cant = (def.id ~= "directa") and "canto" or ((not rel) and "I" or nil)
   local function ai(x) if cant then return U.a_interna(cant, x) end return x end
   local d = { sec = def.id, dims = {}, forma = FORMAS[v.forma], modo = MODOS[v.modo],
-              hi = ai(v.hi), hj = ai(v.hj), hc = ai(v.hc), Lc = v.Lc, n = v.n }
+              hi = ai(v.hi), hj = ai(v.hj), hc = ai(v.hc), Lc = U.a_interna("long", v.Lc), n = v.n }
   local f = fijas(def)
   for i = 1, #f do d.dims[f[i][1]] = U.a_interna("canto", v[f[i][1]]) end
   -- nombre de los tramos: tipo y cantos de i a j
@@ -97,6 +97,7 @@ local function formulario(e, def, mem)
       local k = def.dims[i][1]
       if k == "h" or (def.id == "circ" and k == "d") then base = def.dims[i][3] end
     end
+    base = U.canto_def(base)
   end
   local doble = directa and 8 or 2
   local V0 = directa and "I" or (def.id == "circ" and "d" or "h")
@@ -106,14 +107,16 @@ local function formulario(e, def, mem)
     { id = "hi", etq = V0 .. " en i " .. uni, valor = ui(q.hi or base * doble) },
     { id = "hj", etq = V0 .. " en j " .. uni, valor = ui(q.hj or base) },
     { id = "hc", etq = V0 .. " centro " .. uni, valor = ui(q.hc or base) },
-    { id = "Lc", etq = "Cartela (m)", valor = q.Lc and math.min(q.Lc, L / 2) or floor(L * 25 + 0.5) / 100 },
+    { id = "Lc", etq = "Cartela (" .. U.etiqueta("long") .. ")",
+      valor = U.de_interna("long", q.Lc and math.min(q.Lc, L / 2)
+        or floor(U.de_interna("long", L) * 25 + 0.5) / 100 / U.factor("long")) },
     { id = "n", etq = "Tramos (2-16)", valor = q.n or V.N_DEFECTO },
   }
   local f = fijas(def)
   for i = 1, #f do
     local k = f[i]
     campos[#campos + 1] = { id = k[1], etq = k[2] .. " " .. U.etiqueta("canto"),
-                            valor = U.de_interna("canto", q.dims and q.dims[k[1]] or k[3]) }
+                            valor = U.de_interna("canto", q.dims and q.dims[k[1]] or U.canto_def(k[3])) }
   end
 
   local firma, c_d, c_msg, c_cortes, c_pie
@@ -175,7 +178,7 @@ local function formulario(e, def, mem)
   end
 
   D.form({
-    titulo = "Barra " .. e .. " variable: " .. def.corto .. " (L=" .. U.num(L, 4) .. " m)",
+    titulo = "Barra " .. e .. " variable: " .. def.corto .. " (L=" .. U.len(L, 4) .. " " .. U.etiqueta("long") .. ")",
     campos = campos,
     vista = vista,
     aceptar = function(v)

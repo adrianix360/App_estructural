@@ -4,6 +4,7 @@
 --   r(a) = r0(a) - Σ z_local·fc(a)
 -- fc = empotramiento condensado de la carga unitaria en la barra cargada; r0 = parte de la respuesta
 -- con d = 0. Polinomio de grado <= 3 en cada barra (partido en la seccion).
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
@@ -208,7 +209,7 @@ function R.opciones(modelo, res, op)
     local it = {}
     for e, b in ipairs(modelo.barras) do it[e] = "Barra " .. e .. " (" .. b.ni .. "-" .. b.nj .. ")" end
     t[#t + 1] = { id = "barra", titulo = "Barra de la sección", items = it, n = 1, sel = { X.barra } }
-    t[#t + 1] = { id = "x", titulo = "x en la sección", tipo = "num", valor = X.x, unidad = "m", min = 0, max = X.L }
+    t[#t + 1] = { id = "x", titulo = "x en la sección", tipo = "num", valor = X.x, unidad = LG.u, min = 0, max = X.L }
   end
   return t
 end
@@ -322,7 +323,7 @@ local function calcular(modelo, res, u, op)
 
   -- unidades de la ordenada (por cada unidad de carga)
   C.momento = r.tipo == "M" or (r.tipo == "R" and r.k == 3)
-  C.uo = C.momento and "m" or ""
+  C.uo = C.momento and LG.u or ""
   C.uresp = C.momento and u.uM or u.uF
   C.esc = C.momento and max(1, C.camino.L) or 1
 
@@ -419,7 +420,7 @@ end
 local function nombre_resp(C)
   local r = C.r
   if r.tipo == "R" then return r.etq end
-  if r.sec then return r.tipo .. " en x = " .. num(C.x) .. " m, barra " .. C.barra end
+  if r.sec then return r.tipo .. " en x = " .. num(C.x) .. " " .. LG.u .. ", barra " .. C.barra end
   return r.etq
 end
 
@@ -434,7 +435,7 @@ local function cap_que(C)
   H(B, "Camino de la carga")
   Pf(B, "Una carga de 1 " .. C.u.uF .. " hacia abajo recorre las barras "
     .. lista_barras(C.camino.barras) .. ".")
-  Ec(B, "X va de 0 a " .. num(C.camino.x1 - C.camino.x0) .. " m desde el extremo izquierdo")
+  Ec(B, "X va de 0 a " .. num(C.camino.x1 - C.camino.x0) .. " " .. LG.u .. " desde el extremo izquierdo")
   Pf(B, "s se mide en cada barra desde su nodo i.")
   if #C.caminos > 1 then Pf(B, "Hay " .. #C.caminos .. " caminos: se elige en Opciones (o).") end
   if C.cercha then
@@ -467,11 +468,11 @@ local function cap_principio(C)
   Pf(B, "La línea de influencia es la forma que toma el camino al imponer una dislocación unitaria en lo que se busca.")
   if r.tipo == "R" then
     Pf(B, r.k == 3 and "Se suelta el giro del apoyo y se gira 1 rad en el sentido de M."
-      or "Se suelta el apoyo y se mueve 1 m en el sentido de la reacción.")
+      or "Se suelta el apoyo y se mueve 1 " .. LG.u .. " en el sentido de la reacción.")
   elseif r.tipo == "N" then
-    Pf(B, "Se libera N en la sección y se separan sus caras 1 m a lo largo de la barra.")
+    Pf(B, "Se libera N en la sección y se separan sus caras 1 " .. LG.u .. " a lo largo de la barra.")
   elseif r.tipo == "V" then
-    Pf(B, "Se libera V en la sección y una cara desliza 1 m respecto a la otra, sin girar.")
+    Pf(B, "Se libera V en la sección y una cara desliza 1 " .. LG.u .. " respecto a la otra, sin girar.")
   else
     Pf(B, "Se pone una rótula en la sección y sus caras giran 1 rad entre sí.")
   end
@@ -495,14 +496,14 @@ local function cap_principio(C)
     end
   end
   Tab(B, { "GDL", "c", "z" }, filas)
-  Pf(B, "Unidades internas: kN, m, rad.")
+  Pf(B, "Unidades internas: kN, " .. LG.u .. ", rad.")
   return B
 end
 
 local function cap_ordenadas(C)
   local B = {}
   Pf(B, "η = valor de " .. C.r.etq .. " con la carga unitaria en s"
-    .. (C.momento and ", en m." or " (sin unidades)."))
+    .. (C.momento and ", en " .. LG.u .. "." or " (sin unidades)."))
   local hay_cubico = false
   for _, t in ipairs(C.tramos) do hay_cubico = hay_cubico or #t.p > 2 end
   Pf(B, hay_cubico and "En cada tramo es un polinomio cúbico o menor."
@@ -540,7 +541,7 @@ local function cap_ordenadas(C)
         fila(a, t)
       end
     end
-    Tab(B, { "s [m]", "X [m]", "η" }, filas)
+    Tab(B, { "s [" .. LG.u .. "]", "X [" .. LG.u .. "]", "η" }, filas)
   end
   return B
 end
@@ -566,10 +567,10 @@ local function cap_grafica(C)
   if A.max.v > 0 then marcas[#marcas + 1] = { A.max.X, A.max.v, num(A.max.v) } end
   if A.min.v < 0 then marcas[#marcas + 1] = { A.min.X, A.min.v, num(A.min.v) } end
   Pf(B, nombre_resp(C) .. ".")
-  B[#B + 1] = { t = "graf", s = "η" .. (C.momento and " [m]" or "") .. " contra X [m]", x = xs, y = ys, ux = "m",
+  B[#B + 1] = { t = "graf", s = "η" .. (C.momento and " [" .. LG.u .. "]" or "") .. " contra X [" .. LG.u .. "]", x = xs, y = ys, ux = LG.u,
     uy = C.uo, marcas = marcas, cortes = cortes }
-  Ec(B, "máximo = " .. conu(A.max.v, C.uo) .. " en X = " .. num(A.max.X) .. " m")
-  Ec(B, "mínimo = " .. conu(A.min.v, C.uo) .. " en X = " .. num(A.min.X) .. " m")
+  Ec(B, "máximo = " .. conu(A.max.v, C.uo) .. " en X = " .. num(A.max.X) .. " " .. LG.u)
+  Ec(B, "mínimo = " .. conu(A.min.v, C.uo) .. " en X = " .. num(A.min.X) .. " " .. LG.u)
   Pf(B, "Las líneas verticales son los apoyos del camino.")
   return B
 end
@@ -578,21 +579,21 @@ local function zonas(z)
   if #z == 0 then return "ninguna" end
   local t = {}
   for i, q in ipairs(z) do t[i] = "X de " .. num(q[1]) .. " a " .. num(q[2]) end
-  return concat(t, "; ") .. " m"
+  return concat(t, "; ") .. " " .. LG.u
 end
 
 local function cap_uso(C)
   local B, A, u = {}, analizar(C), C.u
   H(B, "Carga puntual de 1 " .. u.uF)
-  Ec(B, "máximo: " .. conu(A.max.v, C.uresp) .. " en X = " .. num(A.max.X) .. " m")
-  Ec(B, "mínimo: " .. conu(A.min.v, C.uresp) .. " en X = " .. num(A.min.X) .. " m")
+  Ec(B, "máximo: " .. conu(A.max.v, C.uresp) .. " en X = " .. num(A.max.X) .. " " .. LG.u)
+  Ec(B, "mínimo: " .. conu(A.min.v, C.uresp) .. " en X = " .. num(A.min.X) .. " " .. LG.u)
   Pf(B, "Con una carga P se multiplica por P. Con varias: Σ Pi·ηi.")
   H(B, "Carga repartida: áreas")
-  local ua = C.momento and "m²" or "m"
+  local ua = C.momento and LG.u .. "²" or LG.u
   Ec(B, "A+ = " .. num(A.pos) .. " " .. ua)
   Ec(B, "A− = " .. num(A.neg) .. " " .. ua)
   Ec(B, "A = A+ + A− = " .. num(limpio(A.pos + A.neg, C.esc * C.camino.L)) .. " " .. ua)
-  Pf(B, "Respuesta = w·(área bajo la zona cargada). Con w = 1 " .. u.uF .. "/m:")
+  Pf(B, "Respuesta = w·(área bajo la zona cargada). Con w = 1 " .. u.uF .. "/" .. LG.u .. ":")
   Ec(B, "mayor: " .. num(A.pos) .. " " .. C.uresp)
   Ec(B, "menor: " .. num(A.neg) .. " " .. C.uresp)
   H(B, "Dónde poner la carga repartida")
@@ -649,7 +650,7 @@ local function cap_comprob(C)
     if abs(v - w) > 1e-5 * max(C.esc, abs(v)) then bien = false end
     filas[#filas + 1] = { q[3], num(limpio(X_de(t, a), C.camino.L)), num(v), num(limpio(w, C.esc)) }
   end
-  Tab(B, { "Punto", "X [m]", "línea", "completa" }, filas)
+  Tab(B, { "Punto", "X [" .. LG.u .. "]", "línea", "completa" }, filas)
   add(B, bien and "ok" or "mal", bien and "La línea coincide con la solución completa."
     or "La línea NO coincide con la solución completa.")
   return B

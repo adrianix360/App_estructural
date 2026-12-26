@@ -6,6 +6,7 @@
 --   T.leer_lista(texto, nombre) -> { n1, n2, ... } | nil, motivo
 --   T.desvio(valores) -> m : separacion maxima entre la poligonal del arco y la curva
 local S = require("core.solver")
+local LG = require("core.largo")
 
 local T = {}
 
@@ -74,6 +75,8 @@ local function decimal(s)
 end
 
 -- "5, 6 5" separados por coma, punto y coma o espacio (decimales con punto); "3@5" = 5, 5, 5
+-- los numeros del texto van en la longitud vigente (LG); devuelve metros
+local function med(m) return fmt(m * LG.f) .. " " .. LG.u end
 function T.leer_lista(texto, nombre)
   nombre = nombre or "Lista"
   if type(texto) == "number" then texto = fmt(texto) end
@@ -96,8 +99,9 @@ function T.leer_lista(texto, nombre)
     end
     local v = decimal(val)
     if not v then return nil, nombre .. ": '" .. item .. "' no es un número" end
-    if v < MIN_L then return nil, nombre .. ": cada medida debe ser al menos 0.01 m" end
-    if v > MAX_L then return nil, nombre .. ": cada medida debe ser como máximo 1000 m" end
+    v = v / LG.f
+    if v < MIN_L * (1 - 1e-9) then return nil, nombre .. ": cada medida debe ser al menos " .. med(MIN_L) end
+    if v > MAX_L * (1 + 1e-9) then return nil, nombre .. ": cada medida debe ser como máximo " .. med(MAX_L) end
     if #out + rep > T.MAX_ITEMS then return nil, nombre .. ": máximo " .. T.MAX_ITEMS .. " medidas" end
     for _ = 1, rep do out[#out + 1] = v end
   end
@@ -140,7 +144,7 @@ end
 local function longitud(v, id, nombre)
   local x, msg = campo_num(v, id, nombre)
   if not x then return nil, msg end
-  if x < MIN_L or x > MAX_L then return nil, nombre .. " debe estar entre 0.01 y 1000 m" end
+  if x < MIN_L or x > MAX_L then return nil, nombre .. " debe estar entre " .. med(MIN_L) .. " y " .. med(MAX_L) end
   return x
 end
 
@@ -160,7 +164,7 @@ function G.viga(v, p)
   local vi, vd = v.vi, v.vd
   if not (num(vi) and num(vd)) or vi < 0 or vd < 0 then return nil, "Los volados deben ser 0 o positivos" end
   if (vi > 0 and vi < MIN_L) or (vd > 0 and vd < MIN_L) or vi > MAX_L or vd > MAX_L then
-    return nil, "Volado fuera de rango (0.01 a 1000 m)"
+    return nil, "Volado fuera de rango (" .. med(MIN_L) .. " a " .. med(MAX_L) .. ")"
   end
   local tramos = {}
   if vi > 0 then tramos[1] = vi end
@@ -257,7 +261,7 @@ function G.cercha(v, p)
     if warren then return nil, "Warren solo con cordón superior plano" end
     h0 = v.alt0
     if not num(h0) or h0 < 0 then return nil, "H extremos debe ser 0 o positiva" end
-    if h0 > 0 and h0 < MIN_L then return nil, "H extremos: 0 o al menos 0.01 m" end
+    if h0 > 0 and h0 < MIN_L then return nil, "H extremos: 0 o al menos " .. med(MIN_L) end
     if h0 > h then return nil, "H extremos no puede pasar la altura central" end
   end
 

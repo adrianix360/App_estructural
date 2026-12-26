@@ -2,6 +2,7 @@
 -- (contrato: docs/memoria.md §1, §2, §5 y §12). Sin interfaz: devuelve capitulos y bloques.
 -- Redundantes, estados y solucion salen de metodos/fuerzas.lua (R.base). Aqui se arman M(x) y
 -- N(x) en funcion de X, las derivadas de la energia barra por barra y la energia total.
+local LG = require("core.largo")
 local F = require("metodos.fuerzas")
 local Elem = require("core.elemento")
 local P = require("core.poly")
@@ -306,7 +307,7 @@ local function cap_barra(C, e)
     Pf(B, "Sin M ni N que cuenten: no depende de X.")
     return B
   end
-  Pf(B, "x en m desde el nodo i; M en " .. u.uM .. " (+ tracciona la cara −y local) y N en "
+  Pf(B, "x en " .. LG.u .. " desde el nodo i; M en " .. u.uM .. " (+ tracciona la cara −y local) y N en "
     .. u.uF .. " (tracción +).")
   if C.solo_m and not cuenta_N(C, e) then Pf(B, "N se desprecia (Solo M).") end
 
@@ -344,7 +345,7 @@ local function cap_deriv(C)
     Pf(B, "Con g = " .. g .. " se detalla ∂U/∂X1; del resto, solo la ecuación final.")
   end
   for k = 1, g do
-    local un = C.inc[C.red[k]].momento and "rad" or "m"
+    local un = C.inc[C.red[k]].momento and "rad" or LG.u
     local Dk = asentamiento(C, k)
     H(B, "∂U/∂X" .. k .. " (" .. C.inc[C.red[k]].etq .. ")")
     if g <= DET_G or k == 1 then
@@ -367,7 +368,7 @@ local function cap_deriv(C)
     end
     Ec(B, "Ec. " .. k .. ": " .. lineal(C, k, C.D[k], C.d0[k], abs(C.d0[k])) .. " = 0")
   end
-  Pf(B, "Cada ecuación está en m o rad, con las X en " .. u.uF .. " o " .. u.uM .. ".")
+  Pf(B, "Cada ecuación está en " .. LG.u .. " o rad, con las X en " .. u.uF .. " o " .. u.uM .. ".")
   return B
 end
 
@@ -381,7 +382,7 @@ local function cap_total(C)
   local u, f = C.u, C.u.F
   local total, t = energia(C, C.X)
   local B = {}
-  local un = u.uF .. "·m"
+  local un = u.uF .. "·" .. LG.u
   local comp = complementaria(C)
   -- ruido: relativo a la suma de las partes
   local mag = abs(t.resortes) + abs(t.termico) + abs(t.asent)
@@ -431,7 +432,7 @@ local function cap_comprob(C)
     local ref = abs(C.d0[k])
     for j = 1, g do ref = ref + abs(C.D[k][j] * C.X[j]) end
     ref = max(ref, C.D[k][k] * C.escF * 1e-3)
-    local un = C.inc[C.red[k]].momento and "rad" or "m"
+    local un = C.inc[C.red[k]].momento and "rad" or LG.u
     local bien = abs(d) <= TOL * ref
     add(B, bien and "ok" or "mal", nom .. k .. " = " .. num(limpio(d, ref)) .. " " .. un
       .. (bien and " (nula)." or " (no es nula)."))

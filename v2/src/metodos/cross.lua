@@ -1,5 +1,6 @@
 -- metodos/cross.lua: memoria del metodo de Hardy Cross (contrato: docs/memoria.md §8 y §9).
 -- Sin interfaz. Todo en unidades internas; se multiplica por u.F al mostrar.
+local LG = require("core.largo")
 local N = require("metodos.nudos")
 local PD = require("metodos.pendiente")
 local Bs = PD.base
@@ -158,7 +159,7 @@ local function cap_factores(S)
   local F, B = u.F, {}
   Pf(B, "Rigidez K = 4EI/L, o 3EI/L si el otro extremo es articulado o simple. Factor de distribución "
     .. "FD = K/ΣK del nudo. Transporte: 1/2, o 0 hacia una articulación o un extremo simple.")
-  Pf(B, "K en " .. u.uF .. "·m.")
+  Pf(B, "K en " .. u.uF .. "·" .. LG.u .. ".")
   local filas = {}
   for _, nd in ipairs(P.nudos) do
     local i = P.R.nodo[nd.i]
@@ -304,7 +305,7 @@ local function cap_delta(S, k)
   local c = S.k[k]
   Pf(B, "Caso " .. k .. ": se impone Δ" .. k .. " (" .. nombre_delta(P, k) .. ") sin girar los nudos ni poner "
     .. "cargas. Se elige Δ' para que el mayor momento sea 100 " .. u.uM .. ".")
-  Ec(B, "Δ' = " .. num(c.db) .. " m")
+  Ec(B, "Δ' = " .. num(c.db) .. " " .. LG.u)
   Pf(B, "Momentos iniciales: −6EIψ/L, o −3EIψ/L con el otro extremo articulado o simple.")
   for e, el in ipairs(P.el) do
     local psi = el.psi[k] * c.db
@@ -378,7 +379,7 @@ local function cap_correccion(S)
     local x = limpio(S.x[k], escx)
     Ec(B, "x" .. k .. " = " .. num(x))
     Ec(B, "Δ" .. k .. " = x" .. k .. "·Δ' = " .. num(x) .. "·" .. num(S.k[k].db) .. " = " .. num(x * S.k[k].db)
-      .. " m = " .. num(x * S.k[k].db * u.D) .. " " .. u.uD)
+      .. " " .. LG.u .. " = " .. num(x * S.k[k].db * u.D) .. " " .. u.uD)
   end
 
   H(B, "Superposición")

@@ -2,6 +2,7 @@
 -- area-momento, viga conjugada). Contrato: docs/memoria.md §13. No es un metodo: no va en METODOS.
 -- Coordenada x: desde el extremo izquierdo de la viga. v positiva hacia arriba, giro antihorario,
 -- M positivo tracciona abajo. Unidades internas (kN, m, rad).
+local LG = require("core.largo")
 local P = require("core.poly")
 local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
@@ -312,7 +313,7 @@ function Vg.bloques_reacciones(B, V, hiper, u)
         hay_m and num(limpio(r.mz, V.esc) * F) or "-" }
     end
   end
-  base.Tab(B, { "Nodo", "x [m]", "Ry [" .. u.uF .. "]", "M [" .. u.uM .. "]" }, filas)
+  base.Tab(B, { "Nodo", "x [" .. LG.u .. "]", "Ry [" .. u.uF .. "]", "M [" .. u.uM .. "]" }, filas)
   base.Pf(B, "Positivas: hacia arriba y antihorario.")
 end
 
@@ -354,9 +355,9 @@ function Vg.cap_comprobacion(V, K, valores, u)
     if abs(q.v - r.v) > 1e-6 * ev or abs(q.th - r.th) > 1e-6 * et then malos[#malos + 1] = q.nombre end
   end
   base.Pf(B, "Giros θ [rad]:")
-  base.Tab(B, { "Punto", "x [m]", "Método", "Rigidez" }, ft)
+  base.Tab(B, { "Punto", "x [" .. LG.u .. "]", "Método", "Rigidez" }, ft)
   base.Pf(B, "Flechas v [" .. u.uD .. "]:")
-  base.Tab(B, { "Punto", "x [m]", "Método", "Rigidez" }, fv)
+  base.Tab(B, { "Punto", "x [" .. LG.u .. "]", "Método", "Rigidez" }, fv)
   if #malos == 0 then
     base.add(B, "ok", "Flechas y giros coinciden.")
   else

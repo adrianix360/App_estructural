@@ -1,6 +1,7 @@
 -- metodos/estab.lua: memoria de equilibrio y estabilidad (contrato: docs/memoria.md §1, §2 y §15).
 -- Vale tambien para estructuras inestables (inestables = true): no necesita res. Con res (estable)
 -- solo se usan sus reacciones para comprobar. Todo sale de la matriz de equilibrio S.equilibrio.
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local LA = require("core.linalg")
@@ -289,8 +290,8 @@ local function cap_apoyos(C)
       local x = limpio(a.x0 - v * a.Lr / w, a.Lr)
       local y = limpio(a.y0 + u * a.Lr / w, a.Lr)
       add(B, "mal", "Reacciones concurrentes: pasan por un mismo punto y no impiden girar en torno a él.")
-      Ec(B, "x = " .. num(x) .. " m")
-      Ec(B, "y = " .. num(y) .. " m")
+      Ec(B, "x = " .. num(x) .. " " .. LG.u)
+      Ec(B, "y = " .. num(y) .. " " .. LG.u)
     end
   else
     add(B, "mal", "Los apoyos solo impiden " .. a.rango_ap .. " de los 3 movimientos.")

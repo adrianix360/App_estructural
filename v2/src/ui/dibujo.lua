@@ -206,12 +206,13 @@ local function rejilla(gc)
   -- etiquetas numericas en los bordes del lienzo
   local le = V.paso_etiqueta()
   setc(gc, C.etiq)
+  local fl = U.factor("long")        -- los numeros de los ejes van en la longitud elegida
   local k0, k1 = math.ceil(x0 / le), floor(x1 / le)
   for k = k0, k1 do
     local px = V.ox + k * le * V.s
     if px > R.x + 8 and px < R.x + R.w - 14 then
       gc:drawLine(r(px), R.y + R.h - 4, r(px), R.y + R.h - 1)
-      txt(gc, fmtc(k * le), px, R.y + R.h - 13, 7, "c")
+      txt(gc, fmtc(k * le * fl), px, R.y + R.h - 13, 7, "c")
     end
   end
   k0, k1 = math.ceil(y0 / le), floor(y1 / le)
@@ -219,7 +220,7 @@ local function rejilla(gc)
     local py = V.oy - k * le * V.s
     if py > R.y + 6 and py < R.y + R.h - 14 then
       gc:drawLine(R.x, r(py), R.x + 3, r(py))
-      local sl = fmtc(k * le)
+      local sl = fmtc(k * le * fl)
       fuente(gc, "r", 7)
       local wl = gc:getStringWidth(sl)
       local ty = floor(py - 4 + 0.5)
@@ -228,7 +229,7 @@ local function rejilla(gc)
       end
     end
   end
-  txt(gc, "m", R.x + R.w - 3, R.y + R.h - 13, 7, "r")
+  txt(gc, U.etiqueta("long"), R.x + R.w - 3, R.y + R.h - 13, 7, "r")
 end
 
 -- ------------------------------------------------------------------ grilla X Y
@@ -1066,8 +1067,8 @@ end
 
 -- --------------------------------------------------------------------- todo
 -- primitivas que usa ui.resultados (evita duplicar recorte y fuentes)
-P.VERSION = "v2.7"
-P.AUTOR = "App Estructural v2.7 · Adrián Castro Ramírez"
+P.VERSION = "v2.8"
+P.AUTOR = "App Estructural v2.8 · Adrián Castro Ramírez"
 local PRIM = { zigzag = zigzag, setc = setc, pen = pen, ln = ln, txt = txt, r = r, disco = disco, anillo = anillo,
                punta = punta, fuente = fuente, C = C, ocupado = lb_libre }
 

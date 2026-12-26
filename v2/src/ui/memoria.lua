@@ -14,6 +14,8 @@ local V0 = require("ui.vista")
 local Res = require("ui.resultados")
 local U = require("ui.unidades")
 local CAS = require("ui.cas")
+local LG = require("core.largo")
+local S = require("core.solver")
 
 local M = {}
 
@@ -114,7 +116,7 @@ end
 -- Modelo y resultados para un metodo. Con cortante, los que no lo incluyen (sin met.cortante)
 -- reciben el modelo y la solucion SIN cortante, para comparar con lo mismo que calculan.
 local sv_res, sv_mc, sv_de
-local function entradas(met)
+local function en_m(met)
   local mc, res = ED.calculo(ED.m), datos(met)
   if mc.hay_V and not (met and met.cortante) then
     mc = ED.calculo_sv(ED.m)
@@ -126,6 +128,36 @@ local function entradas(met)
     end
   end
   return mc, res
+end
+
+-- Con EI relativo y resortes (rigidez real) la memoria se queda en m
+local function solo_m(mc)
+  if not mc.rel or U.lu == "m" then return false end
+  for _, n in ipairs(mc.nodos) do
+    local a = n.apoyo
+    if a and ((a.kx or 0) > 0 or (a.ky or 0) > 0 or (a.kr or 0) > 0) then return true end
+  end
+  for _, b in ipairs(mc.barras) do
+    if b.resorte then return true end
+  end
+  return false
+end
+local function fijar_largo(m)
+  LG.u, LG.f = m and "m" or U.lu, m and 1 or U.factor("long")
+end
+
+-- Lo mismo, con el modelo y la solucion en la longitud y la temperatura elegidas (core.largo)
+local es_de, es_mc, es_res, es_ver = nil, nil, {}, nil
+local function entradas(met)
+  local mc, res = en_m(met)
+  if solo_m(mc) then return mc, res end
+  if es_de == mc and es_ver == U.ver and res and es_res.de == res then return es_mc, es_res.r end
+  local c = LG.modelo(mc)
+  if c == mc then return mc, res end
+  local r = res
+  if res and res ~= Res.mec then r = S.resolver(c) end
+  es_de, es_mc, es_res, es_ver = mc, c, { de = res, r = r }, U.ver
+  return c, r
 end
 
 -- Indicio corto de la opcion de cortante al principio de la memoria
@@ -145,6 +177,7 @@ local function aplica(met)
   if mc.rel and met.id == "holgura" then
     return false, "Con EI relativo no se admite: la holgura es un desplazamiento real."
   end
+  if Res.res and not res then return false, "No se pudo resolver en " .. LG.u .. ": revise las rigideces." end
   local ok, si, por = pcall(met.aplica, mc, res)
   if not ok then return false, "Error del método: " .. tostring(si), true end
   if not si then
@@ -158,10 +191,13 @@ local function aplica(met)
   return true
 end
 
+-- las opciones numericas son longitudes: se guardan en m y el metodo las recibe en la elegida
 local function op_de(id)
   local o = id and ops[id]
-  if o and next(o) ~= nil then return o end
-  return nil
+  if not (o and next(o) ~= nil) then return nil end
+  local t = {}
+  for k, v in pairs(o) do t[k] = v.largo and { v[1] * LG.f } or v end
+  return t
 end
 
 -- No ofrece la biela ni su nodo: van al final, asi que quitarlos no mueve los demas indices.
@@ -190,6 +226,7 @@ local function lista_opciones()
   local met = cargar(ent)
   if not (datos(met) and met and type(met.opciones) == "function" and aplica(met)) then return {} end
   local mc, res = entradas(met)
+  fijar_largo(solo_m(mc))
   local ok, l = pcall(met.opciones, mc, res, op_de(id_de(ent)), unidades())
   local out = {}
   if ok and type(l) == "table" then
@@ -218,12 +255,15 @@ end
 
 function unidades()
   local f, e = U.factor, U.etiqueta
-  if ED.calculo(ED.m).rel then      -- EI relativo: E = 1, I = multiplo de EI; desplazamientos ×1/EI
-    return { F = f("fuerza"), uF = e("fuerza"), uM = e("momento"), E = 1, uE = "rel.", A = 1, uA = "rel.",
+  local mc = ED.calculo(ED.m)
+  local m = solo_m(mc)
+  local l = m and 1 or f("long")     -- el modelo del metodo viene en la longitud elegida
+  if mc.rel then      -- EI relativo: E = 1, I = multiplo de EI; desplazamientos ×1/EI
+    return { F = f("fuerza"), uF = e("fuerza"), uM = m and U.fu .. "·m" or e("momento"), E = 1, uE = "rel.", A = 1, uA = "rel.",
              I = 1, uI = "×EI", D = 1, uD = "/EI" }
   end
-  return { F = f("fuerza"), uF = e("fuerza"), uM = e("momento"), E = f("E"), uE = e("E"), A = f("A"), uA = e("A"),
-           I = f("I"), uI = e("I"), D = f("desp"), uD = e("desp") }
+  return { F = f("fuerza"), uF = e("fuerza"), uM = m and U.fu .. "·m" or e("momento"), E = f("E") * l * l, uE = e("E"),
+           A = f("A") / (l * l), uA = e("A"), I = f("I") / (l * l * l * l), uI = e("I"), D = f("desp") / l, uD = e("desp") }
 end
 
 local function cap_aviso(tipo, texto)
@@ -248,7 +288,8 @@ local function texto_origen(o)
     local sg = h and -1 or 1
     s = "por proyección, " .. n4("dist", sg * c.w1)
     if c.w1 ~= c.w2 then s = s .. " a " .. n4("dist", sg * c.w2) end
-    s = s .. " " .. U.etiqueta("dist") .. (h and " por metro horizontal (+ abajo)" or " por metro vertical (+ a la derecha)")
+    s = s .. " " .. U.etiqueta("dist") .. (" por " .. (U.lu == "m" and "metro" or U.lu)
+      .. (h and " horizontal (+ abajo)" or " vertical (+ a la derecha)"))
       .. ", × " .. (h and "|cos|" or "|sen|")
   else
     s = "error de fabricación δ = " .. (c.d > 0 and "+" or "") .. con_u("desp", c.d)
@@ -276,22 +317,24 @@ end
 -- ×1/EI y se rotulan "/EI". Las longitudes siguen en m.
 local DESPL = { "^v[%w']*[ %(]", "^M'", "^t[ %(]", "^Δ", "^Q%d", "^Mw ", "^ΣW·", "^δ", "^∂U" }
 local function rel_txt(s)
-  s = s:gsub("m, rad", "/EI"):gsub("rad, m", "/EI")
-  s = s:gsub("%f[%a]m o rad%f[%A]", "/EI")
+  local u = LG.u
+  s = s:gsub(u .. ", rad", "/EI"):gsub("rad, " .. u, "/EI")
+  s = s:gsub("%f[%a]" .. u .. " o rad%f[%A]", "/EI")
   s = s:gsub("%f[%a]rad%f[%A]", "/EI")
-  s = s:gsub("([vM]'?) %[m%]", "%1 [/EI]"):gsub("nodos %[m%]", "nodos [/EI]")
-  s = s:gsub("([vθu]) en m%f[%A]", "%1 en /EI")
+  s = s:gsub("([vM]'?) %[" .. u .. "%]", "%1 [/EI]"):gsub("nodos %[" .. u .. "%]", "nodos [/EI]")
+  s = s:gsub("([vθu]) en " .. u .. "%f[%A]", "%1 en /EI")
   -- EI y EA tambien son multiplos de EI
-  s = s:gsub("kN·m²", "×EI"):gsub("^(EA.*) kN$", "%1 ×EI")
+  local f = U.viejo() and "kN" or U.fu
+  s = s:gsub(f .. "·" .. u .. "²", "×EI"):gsub("^(EA.*) " .. f .. "$", "%1 ×EI")
   local desp = false
   for i = 1, #DESPL do
     if s:find(DESPL[i]) then desp = true end
   end
   if desp and not s:find("en x =", 1, true) then
     -- flexibilidades: desplazamiento por unidad de fuerza o momento
-    s = s:gsub("(%d) m/(kN)", "%1 /EI por %2"):gsub("(%d) m( %()", "%1 /EI%2")
-    s = s:gsub("(%d) m = ([^=]*/EI)$", function(d, resto) return d .. " = " .. resto end)
-    s = s:gsub("(%d) m$", "%1 /EI"):gsub("(%d) m([%.,;%)])", "%1 /EI%2")
+    s = s:gsub("(%d) " .. u .. "/(" .. f .. ")", "%1 /EI por %2"):gsub("(%d) " .. u .. "( %()", "%1 /EI%2")
+    s = s:gsub("(%d) " .. u .. " = ([^=]*/EI)$", function(d, resto) return d .. " = " .. resto end)
+    s = s:gsub("(%d) " .. u .. "$", "%1 /EI"):gsub("(%d) " .. u .. "([%.,;%)])", "%1 /EI%2")
   end
   return s
 end
@@ -338,11 +381,28 @@ local function generar(ent)
     end
     return d
   end
+  local m_ = solo_m(mc)
+  fijar_largo(m_)
   local ok2, d = pcall(met.generar, mc, res, unidades(), op_de(id_de(ent)))
   if not ok2 or type(d) ~= "table" or type(d.caps) ~= "table" or #d.caps == 0 then
     return cap_aviso("mal", "No se pudo generar la memoria: " .. tostring(d))
   end
   if mc.rel then relativo(d.caps) end
+  if m_ then                          -- los bloques se componen despues: con m cada vez
+    for i, c in ipairs(d.caps) do
+      local f = c.bloques
+      d.caps[i] = { titulo = c.titulo, bloques = function()
+        fijar_largo(true)
+        local B = f()
+        fijar_largo(false)
+        if i == 1 then
+          table.insert(B, 1, { t = "p", s = "EI relativo con resortes: esta memoria va en m." })
+        end
+        return B
+      end }
+    end
+    fijar_largo(false)
+  end
   local nota = nota_cortante(met)
   if nota then
     local f = d.caps[1].bloques
@@ -502,7 +562,7 @@ local function menu_numero(o, vigente_aun)
         if lo and x < lo then x = lo end
         if hi and x > hi then x = hi end
         -- o.factor: lo guardado va en unidades internas
-        fijar_opcion(o.id, { o.factor and x / o.factor or x })
+        fijar_opcion(o.id, { (o.factor and x / o.factor or x) / LG.f, largo = true })
       end })
   end
   D.menu({ titulo = tostring(o.titulo), ancho = 270,

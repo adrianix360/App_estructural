@@ -20,6 +20,11 @@ local UB = require("ui.buscar")
 
 local H = {}
 
+-- longitud interna (m) -> texto en la longitud elegida, y su etiqueta
+local function lf(v) return ED.fmt(v * U.factor("long"), 2) end
+local function uL() return U.etiqueta("long") end
+local function f_temp() return U.etiqueta("temp") == "°F" end
+
 local floor, abs, sqrt, min, max = math.floor, math.abs, math.sqrt, math.min, math.max
 
 H.TAB_H = 14           -- fila de pestanas
@@ -319,7 +324,7 @@ local function actualizar_hover(x, y)
 end
 
 -- ------------------------------------------------------- texto de la barra
-local est_key = {}
+local est_key = {}     -- incluye U.ver (est_key.u): otras unidades, otro texto
 local est_txt = ""
 
 local function nombre_modo()
@@ -334,11 +339,12 @@ function H.texto_estado()
   end
   local t, s, a, v, tp = H.tool, H.sel, H.barra_a, H.ver, ED.props.tipo
   if est_key.t == t and est_key.s == s and est_key.si == (s and s.i) and est_key.a == a and est_key.v == v
-     and est_key.d == (drag ~= nil) and est_key.tp == tp then
+     and est_key.d == (drag ~= nil) and est_key.tp == tp and est_key.u == U.ver then
     return est_txt
   end
   est_key.t, est_key.s, est_key.si, est_key.a, est_key.v, est_key.d, est_key.tp =
     t, s, s and s.i, a, v, (drag ~= nil), tp
+  est_key.u = U.ver
   local m = ED.m
   local r
   if drag then
@@ -348,7 +354,7 @@ function H.texto_estado()
       r = "Nodo " .. s.i .. ": ENTER edita, DEL borra"
     elseif s and s.t == "barra" and m.barras[s.i] then
       local b = m.barras[s.i]
-      r = "Barra " .. s.i .. " (" .. b.ni .. "-" .. b.nj .. ") L=" .. fmt(ED.longitud(m, s.i)) .. " m"
+      r = "Barra " .. s.i .. " (" .. b.ni .. "-" .. b.nj .. ") L=" .. lf(ED.longitud(m, s.i)) .. " " .. uL()
       if #r <= 22 then r = r .. ": ENTER edita" end
     else
       r = "Seleccionar: clic o arrastra"
@@ -381,17 +387,17 @@ function H.texto_coord_partes()
   local en = hv.en_lienzo
   local g = V.grilla_on and m.grilla ~= nil
   if ct.en == en and ct.wx == hv.wx and ct.wy == hv.wy and ct.nn == nn and ct.nb == nb and ct.si == V.snap_i
-     and ct.cv == Res.cl_ver and ct.g == g and ct.eje == hv.eje then
+     and ct.cv == Res.cl_ver and ct.g == g and ct.eje == hv.eje and ct.u == U.ver then
     return ct.coord, ct.cls
   end
   ct.en, ct.wx, ct.wy, ct.nn, ct.nb, ct.si, ct.cv = en, hv.wx, hv.wy, nn, nb, V.snap_i, Res.cl_ver
-  ct.g, ct.eje = g, hv.eje
-  local coord = en and ("x=" .. fmt(hv.wx) .. " y=" .. fmt(hv.wy)) or ""
+  ct.g, ct.eje, ct.u = g, hv.eje, U.ver
+  local coord = en and ("x=" .. lf(hv.wx) .. " y=" .. lf(hv.wy)) or ""
   -- pegado a la grilla: los ejes van junto al snap (parte que siempre se ve) o junto a las coordenadas
   if en and hv.eje and cls ~= "" then coord = hv.eje .. ": " .. coord end
   if cls == "" then
     local st = V.snap_valor()
-    local sn = (st and st > 0) and ("snap " .. fmt(st)) or "libre"
+    local sn = (st and st > 0) and ("snap " .. lf(st)) or "libre"
     if g then sn = "grilla, " .. sn end
     cls = ((en and hv.eje) and ("cruce " .. hv.eje) or (nn .. "N " .. nb .. "B")) .. " | " .. sn
   end
@@ -489,7 +495,7 @@ end
 function H.set_snap(v)
   V.fijar_snap(v)
   if v == 0 then aviso("Snap desactivado (coordenadas libres)")
-  else aviso("Snap a " .. fmt(v) .. " m") end
+  else aviso("Snap a " .. lf(v) .. " " .. uL()) end
 end
 
 function H.toggle_snap_grilla()
@@ -545,9 +551,12 @@ end
 
 -- Menu Ajustes: snap, unidades y deformada
 function H.menu_snap()
-  local pasos = { 0.1, 0.25, 0.5, 1, 0 }
-  local items = { "0.1 m", "0.25 m", "0.5 m", "1 m", "Sin snap (libre)",
-                  "Pegar a la grilla X Y: " .. (V.grilla_on and "sí" or "no") }
+  local pasos, items = {}, {}
+  for i, v in ipairs(V.lista_pasos()) do
+    pasos[i] = v / U.factor("long")
+    items[i] = (v == 0) and "Sin snap (libre)" or (ED.fmt(v, 2) .. " " .. uL())
+  end
+  items[#items + 1] = "Pegar a la grilla X Y: " .. (V.grilla_on and "sí" or "no")
   D.menu({
     titulo = "Snap",
     items = items,
@@ -567,13 +576,34 @@ function H.set_unidades(nombre)
   aviso("Unidades: " .. nombre .. " (fuerza " .. U.etiqueta("fuerza") .. ", E en " .. U.etiqueta("E") .. ")")
 end
 
+-- Dos pasos: fuerza y despues longitud (ESC en cualquiera deja todo como estaba)
+local FUERZA_TXT = { "kN (kilonewton)", "N (newton)", "tf (tonelada fuerza)", "kgf (kilogramo fuerza)",
+                     "lbf (libra fuerza)", "kip (1000 lbf)" }
+local LARGO_TXT = { "mm", "cm", "m", "in (pulgada)", "ft (pie)" }
+
+local function posicion(t, v)
+  for i = 1, #t do if t[i] == v then return i end end
+  return 1
+end
+
+local function menu_largo(f)
+  D.menu({
+    titulo = "Longitud (con " .. f .. ")",
+    items = LARGO_TXT,
+    sel = posicion(U.longitudes, U.lu),
+    ancho = 230,
+    elegir = function(k) H.set_unidades(f .. "-" .. U.longitudes[k]) end,
+  })
+end
+
 function H.menu_unidades()
   D.menu({
     titulo = "Unidades de presentacion",
-    items = { U.nombres[1], U.nombres[2], U.nombres[3] },
-    sel = U.indice(),
+    msg = "Ahora " .. U.actual .. ". Elija la fuerza.",
+    items = FUERZA_TXT,
+    sel = posicion(U.fuerzas, U.fu),
     ancho = 230,
-    elegir = function(k) H.set_unidades(U.sistemas[k]) end,
+    elegir = function(k) menu_largo(U.fuerzas[k]) end,
   })
 end
 
@@ -703,17 +733,22 @@ local function form(spec) return D.form(spec) end
 -- Coordenadas exactas -> accion segun la herramienta
 function H.dialogo_coordenadas()
   local hv = H.hover
+  local u = " (" .. uL() .. ")"
+  local f = U.factor("long")
   form({
-    titulo = (H.tool == "barra") and (H.barra_a and "Nodo B: coordenadas (m)" or "Nodo A: coordenadas (m)")
-        or "Nodo: coordenadas exactas (m)",
+    titulo = (H.tool == "barra") and ((H.barra_a and "Nodo B" or "Nodo A") .. ": coordenadas" .. u)
+        or ("Nodo: coordenadas exactas" .. u),
     campos = {
-      { id = "x", etq = "x (m)", valor = hv.en_lienzo and hv.wx or 0 },
-      { id = "y", etq = "y (m)", valor = hv.en_lienzo and hv.wy or 0 },
+      { id = "x", etq = "x" .. u, valor = hv.en_lienzo and hv.wx * f or 0 },
+      { id = "y", etq = "y" .. u, valor = hv.en_lienzo and hv.wy * f or 0 },
     },
     aceptar = function(v)
-      if abs(v.x) > ED.MAXCOORD or abs(v.y) > ED.MAXCOORD then return "Coordenada fuera de rango (max 10000 m)" end
-      local i = ED.nodo_cerca(ED.m, v.x, v.y, 1e-6)
-      H.accion({ nodo = i, wx = v.x, wy = v.y }, true)
+      local x, y = v.x / f, v.y / f
+      if abs(x) > ED.MAXCOORD or abs(y) > ED.MAXCOORD then
+        return "Coordenada fuera de rango (max " .. U.len(ED.MAXCOORD, 8) .. " " .. uL() .. ")"
+      end
+      local i = ED.nodo_cerca(ED.m, x, y, 1e-6)
+      H.accion({ nodo = i, wx = x, wy = y }, true)
       return nil
     end,
   })
@@ -733,14 +768,14 @@ local function dialogo_nodo(i)
   form({
     titulo = "Nodo " .. i,
     campos = {
-      { id = "x", etq = "x (m)", valor = n.x }, { id = "y", etq = "y (m)", valor = n.y },
+      { id = "x", etq = ef("x", "long"), valor = vi("long", n.x) }, { id = "y", etq = ef("y", "long"), valor = vi("long", n.y) },
       { id = "fx", etq = ef("Fx", "fuerza", ", + derecha"), valor = vi("fuerza", c.fx) },
       { id = "fy", etq = ef("Fy", "fuerza", ", + arriba"), valor = vi("fuerza", c.fy) },
       { id = "mz", etq = ef("Mz", "momento", ", + antih."), valor = vi("momento", c.mz) },
     },
     aceptar = function(v)
       local ok, msg = ED.hacer(function(m)
-        local a, b = ED.mover_nodo(m, i, v.x, v.y)
+        local a, b = ED.mover_nodo(m, i, ai("long", v.x), ai("long", v.y))
         if not a then return nil, b end
         local c2, d2 = ED.set_carga_nodo(m, i, ai("fuerza", v.fx), ai("fuerza", v.fy), ai("momento", v.mz))
         if not c2 then return nil, d2 end
@@ -817,7 +852,7 @@ local function dialogo_barra(e)
   }
   for i = 1, #campos_V do campos[#campos + 1] = campos_V[i] end
   form({
-    titulo = "Barra " .. e .. " (nodos " .. b.ni .. "-" .. b.nj .. ", L=" .. fmt(ED.longitud(m, e)) .. " m)",
+    titulo = "Barra " .. e .. " (nodos " .. b.ni .. "-" .. b.nj .. ", L=" .. lf(ED.longitud(m, e)) .. " " .. uL() .. ")",
     campos = campos,
     aceptar = function(v)
       local tipo = TIPOS[v.tipo]
@@ -1052,10 +1087,10 @@ local function nf(cant, v, sig) return U.num(U.de_interna(cant, v), sig or 4) en
 function H.describir_carga(c)
   if c.t == "P" then
     local k, mag = opcion_de(c.dir, c.p)
-    return "P " .. nf("fuerza", mag) .. " " .. U.etiqueta("fuerza") .. " " .. DIR_TXT[k] .. " a=" .. nf("long", c.a) .. " m"
+    return "P " .. nf("fuerza", mag) .. " " .. U.etiqueta("fuerza") .. " " .. DIR_TXT[k] .. " a=" .. nf("long", c.a) .. " " .. uL()
   elseif c.t == "M" then
     return "M " .. nf("momento", abs(c.m)) .. " " .. U.etiqueta("momento") .. (c.m > 0 and " antih." or " horario")
-      .. " a=" .. nf("long", c.a) .. " m"
+      .. " a=" .. nf("long", c.a) .. " " .. uL()
   elseif c.t == "w" then
     local ref = (c.w1 ~= 0) and c.w1 or c.w2
     local k = opcion_de(c.dir, ref)
@@ -1063,22 +1098,22 @@ function H.describir_carga(c)
     local v1, v2 = sg * c.w1, sg * c.w2
     local val
     if c.w1 == c.w2 then val = nf("dist", v1) else val = nf("dist", v1) .. "->" .. nf("dist", v2) end
-    return "w " .. val .. " " .. U.etiqueta("dist") .. " " .. nf("long", c.a) .. "-" .. nf("long", c.b) .. " m " .. DIR_TXT[k]
+    return "w " .. val .. " " .. U.etiqueta("dist") .. " " .. nf("long", c.a) .. "-" .. nf("long", c.b) .. " " .. uL() .. " " .. DIR_TXT[k]
   elseif c.t == "T" then
     return "T du=" .. nf("temp", c.du) .. " dg=" .. nf("temp", c.dg) .. " " .. U.etiqueta("temp")
   end
   if c.t == "Pi" then
     return "P " .. nf("fuerza", c.p) .. " " .. U.etiqueta("fuerza") .. " a " .. U.num(c.ang, 4) .. "° a="
-      .. nf("long", c.a) .. " m"
+      .. nf("long", c.a) .. " " .. uL()
   elseif c.t == "wp" then
     local sg = c.proy == "H" and -1 or 1
     local val = nf("dist", sg * c.w1)
     if c.w1 ~= c.w2 then val = val .. "->" .. nf("dist", sg * c.w2) end
-    return "w " .. val .. " " .. U.etiqueta("dist") .. " " .. nf("long", c.a) .. "-" .. nf("long", c.b) .. " m "
+    return "w " .. val .. " " .. U.etiqueta("dist") .. " " .. nf("long", c.a) .. "-" .. nf("long", c.b) .. " " .. uL() .. " "
       .. (c.proy == "H" and "proy. horiz." or "proy. vert.")
   elseif c.t == "m" then
     return "m " .. nf("mdist", abs(c.m)) .. " " .. U.etiqueta("mdist") .. (c.m > 0 and " antih. " or " horario ")
-      .. nf("long", c.a) .. "-" .. nf("long", c.b) .. " m"
+      .. nf("long", c.a) .. "-" .. nf("long", c.b) .. " " .. uL()
   elseif c.t == "err" then
     return "Error δ " .. (c.d > 0 and "+" or "") .. nf("desp", c.d) .. " " .. U.etiqueta("desp")
       .. (c.d > 0 and " (larga)" or " (corta)")
@@ -1159,16 +1194,16 @@ local function dialogo_carga_barra(e, tipo, o)
   local b = m.barras[e]
   if not b then return end
   local L = ED.longitud(m, e)
-  local Ls = fmt(L)
+  local Ls = lf(L)
   local c0 = o.c
   local pos = o.a or (L / 2)
   local st = V.snap_valor()
   if not c0 then
-    if st and st > 0 then pos = floor(pos / st + 0.5) * st else pos = floor(pos * 100 + 0.5) / 100 end
+    if st and st > 0 then pos = floor(pos / st + 0.5) * st else local f = U.factor("long"); pos = floor(pos * f * 100 + 0.5) / 100 / f end
   end
   if pos < 0 then pos = 0 elseif pos > L then pos = L end
   local editar = o.k ~= nil
-  local titulo = "Barra " .. e .. " (L=" .. Ls .. " m): "
+  local titulo = "Barra " .. e .. " (L=" .. Ls .. " " .. uL() .. "): "
   local function terminar(c, texto)
     local ok, msg = ED.hacer(function(mm)
       if editar then return ED.reemplazar_carga_barra(mm, e, o.k, c) end
@@ -1178,41 +1213,41 @@ local function dialogo_carga_barra(e, tipo, o)
     aviso(editar and ("Carga " .. o.k .. " de la barra " .. e .. " modificada") or texto)
     return nil
   end
-  local mag0 = U.defecto("fuerza")
+  local mag0, w0 = U.defecto("fuerza"), U.defecto("dist")
   if tipo == "P" then
     local opt, mag = 1, mag0
     if c0 then opt, mag = opcion_de(c0.dir, c0.p); mag = vi("fuerza", mag) end
     form({
       titulo = titulo .. (editar and "editar puntual" or "carga puntual"),
       campos = {
-        { id = "a", etq = "a (m, desde nodo " .. b.ni .. ")", valor = c0 and c0.a or pos },
+        { id = "a", etq = "a (" .. uL() .. ", desde nodo " .. b.ni .. ")", valor = vi("long", c0 and c0.a or pos) },
         { id = "p", etq = ef("Valor P", "fuerza"), valor = mag },
         { id = "d", etq = "Direccion", tipo = "opcion", opciones = DIR_OPC, valor = opt },
       },
       aceptar = function(v)
         local dir, val = dir_desde_opcion(v.d, ai("fuerza", v.p))
-        return terminar({ t = "P", a = v.a, p = val, dir = dir }, "Carga puntual agregada a la barra " .. e)
+        return terminar({ t = "P", a = ai("long", v.a), p = val, dir = dir }, "Carga puntual agregada a la barra " .. e)
       end,
     })
   elseif tipo == "w" then
-    local opt, mag = 1, mag0
+    local opt, mag = 1, w0
     if c0 then opt, mag = opcion_de(c0.dir, (c0.w1 ~= 0) and c0.w1 or c0.w2); mag = vi("dist", mag) end
     form({
       titulo = titulo .. (editar and "editar distribuida" or "distribuida"),
       campos = {
-        { id = "a", etq = "Desde a (m)", valor = c0 and c0.a or 0 },
-        { id = "b", etq = "Hasta b (m)", valor = c0 and c0.b or L },
+        { id = "a", etq = ef("Desde a", "long"), valor = vi("long", c0 and c0.a or 0) },
+        { id = "b", etq = ef("Hasta b", "long"), valor = vi("long", c0 and c0.b or L) },
         { id = "w", etq = ef("Valor w", "dist"), valor = mag },
         { id = "d", etq = "Direccion", tipo = "opcion", opciones = DIR_OPC, valor = opt },
       },
       aceptar = function(v)
         local dir, val = dir_desde_opcion(v.d, ai("dist", v.w))
-        return terminar({ t = "w", a = v.a, b = v.b, w1 = val, w2 = val, dir = dir },
+        return terminar({ t = "w", a = ai("long", v.a), b = ai("long", v.b), w1 = val, w2 = val, dir = dir },
           "Carga distribuida agregada a la barra " .. e)
       end,
     })
   elseif tipo == "trap" then
-    local opt, m1, m2 = 1, 0, mag0
+    local opt, m1, m2 = 1, 0, w0
     if c0 then
       opt = opcion_de(c0.dir, (c0.w1 ~= 0) and c0.w1 or c0.w2)
       m1, m2 = vi("dist", DIR_SIG[opt] * c0.w1), vi("dist", DIR_SIG[opt] * c0.w2)
@@ -1220,8 +1255,8 @@ local function dialogo_carga_barra(e, tipo, o)
     form({
       titulo = titulo .. (editar and "editar trapezoidal" or "trapezoidal"),
       campos = {
-        { id = "a", etq = "Desde a (m)", valor = c0 and c0.a or 0 },
-        { id = "b", etq = "Hasta b (m)", valor = c0 and c0.b or L },
+        { id = "a", etq = ef("Desde a", "long"), valor = vi("long", c0 and c0.a or 0) },
+        { id = "b", etq = ef("Hasta b", "long"), valor = vi("long", c0 and c0.b or L) },
         { id = "w1", etq = ef("w1 en a", "dist"), valor = m1 },
         { id = "w2", etq = ef("w2 en b", "dist"), valor = m2 },
         { id = "d", etq = "Direccion", tipo = "opcion", opciones = DIR_OPC, valor = opt },
@@ -1229,7 +1264,7 @@ local function dialogo_carga_barra(e, tipo, o)
       aceptar = function(v)
         local dir, w1 = dir_desde_opcion(v.d, ai("dist", v.w1))
         local _, w2 = dir_desde_opcion(v.d, ai("dist", v.w2))
-        return terminar({ t = "w", a = v.a, b = v.b, w1 = w1, w2 = w2, dir = dir },
+        return terminar({ t = "w", a = ai("long", v.a), b = ai("long", v.b), w1 = w1, w2 = w2, dir = dir },
           "Carga trapezoidal agregada a la barra " .. e)
       end,
     })
@@ -1237,17 +1272,17 @@ local function dialogo_carga_barra(e, tipo, o)
     form({
       titulo = titulo .. (editar and "editar inclinada" or "inclinada"),
       campos = {
-        { id = "a", etq = "a (m, desde nodo " .. b.ni .. ")", valor = c0 and c0.a or pos },
+        { id = "a", etq = "a (" .. uL() .. ", desde nodo " .. b.ni .. ")", valor = vi("long", c0 and c0.a or pos) },
         { id = "p", etq = ef("Valor P", "fuerza"), valor = c0 and vi("fuerza", c0.p) or mag0 },
         { id = "ang", etq = "Ángulo (° desde X)", valor = c0 and c0.ang or -60 },
       },
       aceptar = function(v)
-        return terminar({ t = "Pi", a = v.a, p = ai("fuerza", v.p), ang = v.ang },
+        return terminar({ t = "Pi", a = ai("long", v.a), p = ai("fuerza", v.p), ang = v.ang },
           "Carga inclinada agregada a la barra " .. e)
       end,
     })
   elseif tipo == "wp" then
-    local opt, m1, m2 = 1, mag0, mag0
+    local opt, m1, m2 = 1, w0, w0
     if c0 then
       opt = c0.proy == "H" and 1 or 2
       local sg = c0.proy == "H" and -1 or 1
@@ -1258,15 +1293,15 @@ local function dialogo_carga_barra(e, tipo, o)
       campos = {
         { id = "d", etq = "Por metro", tipo = "opcion",
           opciones = { "Horizontal (↓)", "Vertical (→)" }, valor = opt },
-        { id = "a", etq = "Desde a (m)", valor = c0 and c0.a or 0 },
-        { id = "b", etq = "Hasta b (m)", valor = c0 and c0.b or L },
+        { id = "a", etq = ef("Desde a", "long"), valor = vi("long", c0 and c0.a or 0) },
+        { id = "b", etq = ef("Hasta b", "long"), valor = vi("long", c0 and c0.b or L) },
         { id = "w1", etq = ef("w1 en a", "dist"), valor = m1 },
         { id = "w2", etq = ef("w2 en b", "dist"), valor = m2 },
       },
       aceptar = function(v)
         local proy = v.d == 1 and "H" or "V"
         local sg = v.d == 1 and -1 or 1
-        return terminar({ t = "wp", a = v.a, b = v.b, w1 = sg * ai("dist", v.w1), w2 = sg * ai("dist", v.w2),
+        return terminar({ t = "wp", a = ai("long", v.a), b = ai("long", v.b), w1 = sg * ai("dist", v.w1), w2 = sg * ai("dist", v.w2),
           proy = proy }, "Carga por proyección agregada a la barra " .. e)
       end,
     })
@@ -1274,12 +1309,12 @@ local function dialogo_carga_barra(e, tipo, o)
     form({
       titulo = titulo .. (editar and "editar m repartido" or "m repartido"),
       campos = {
-        { id = "a", etq = "Desde a (m)", valor = c0 and c0.a or 0 },
-        { id = "b", etq = "Hasta b (m)", valor = c0 and c0.b or L },
-        { id = "m", etq = ef("m", "mdist", ", + antih."), valor = c0 and vi("mdist", c0.m) or mag0 },
+        { id = "a", etq = ef("Desde a", "long"), valor = vi("long", c0 and c0.a or 0) },
+        { id = "b", etq = ef("Hasta b", "long"), valor = vi("long", c0 and c0.b or L) },
+        { id = "m", etq = ef("m", "mdist", ", + antih."), valor = c0 and vi("mdist", c0.m) or U.defecto("mdist") },
       },
       aceptar = function(v)
-        return terminar({ t = "m", a = v.a, b = v.b, m = ai("mdist", v.m) },
+        return terminar({ t = "m", a = ai("long", v.a), b = ai("long", v.b), m = ai("mdist", v.m) },
           "Momento repartido agregado a la barra " .. e)
       end,
     })
@@ -1288,7 +1323,7 @@ local function dialogo_carga_barra(e, tipo, o)
       titulo = titulo .. (editar and "editar error δ" or "error de fabr."),
       campos = {
         { id = "d", etq = ef("δ", "desp", ", + larga"),
-          valor = c0 and vi("desp", c0.d) or U.de_interna("desp", 0.005) },
+          valor = vi("desp", c0 and c0.d or U.canto_def(0.005)) },
       },
       aceptar = function(v)
         return terminar({ t = "err", d = ai("desp", v.d) }, "Error de fabricación agregado a la barra " .. e)
@@ -1298,10 +1333,10 @@ local function dialogo_carga_barra(e, tipo, o)
     form({
       titulo = titulo .. (editar and "editar temperatura" or "temperatura"),
       campos = {
-        { id = "du", etq = ef("du uniforme", "temp"), valor = c0 and vi("temp", c0.du) or 20 },
+        { id = "du", etq = ef("du uniforme", "temp"), valor = c0 and vi("temp", c0.du) or (f_temp() and 40 or 20) },
         { id = "dg", etq = ef("dg inf-sup", "temp"), valor = c0 and vi("temp", c0.dg) or 0 },
-        { id = "al", etq = ef("alfa", "alfa"), valor = vi("alfa", c0 and c0.alfa or 1.2e-5) },
-        { id = "h", etq = ef("h canto", "canto"), valor = vi("canto", c0 and c0.h or b.h or 0.3) },
+        { id = "al", etq = ef("alfa", "alfa"), valor = vi("alfa", c0 and c0.alfa or (f_temp() and 6.5e-6 * 1.8 or 1.2e-5)) },
+        { id = "h", etq = ef("h canto", "canto"), valor = vi("canto", c0 and c0.h or b.h or U.canto_def(0.3)) },
       },
       aceptar = function(v)
         if v.al <= 0 then return "alfa debe ser mayor que 0" end
@@ -1315,11 +1350,11 @@ local function dialogo_carga_barra(e, tipo, o)
     form({
       titulo = titulo .. (editar and "editar momento" or "momento"),
       campos = {
-        { id = "a", etq = "a (m, desde nodo " .. b.ni .. ")", valor = c0 and c0.a or pos },
-        { id = "m", etq = ef("M", "momento", ", + antih."), valor = c0 and vi("momento", c0.m) or mag0 },
+        { id = "a", etq = "a (" .. uL() .. ", desde nodo " .. b.ni .. ")", valor = vi("long", c0 and c0.a or pos) },
+        { id = "m", etq = ef("M", "momento", ", + antih."), valor = c0 and vi("momento", c0.m) or U.defecto("momento") },
       },
       aceptar = function(v)
-        return terminar({ t = "M", a = v.a, m = ai("momento", v.m) }, "Momento agregado a la barra " .. e)
+        return terminar({ t = "M", a = ai("long", v.a), m = ai("momento", v.m) }, "Momento agregado a la barra " .. e)
       end,
     })
   end
@@ -1419,7 +1454,7 @@ local function dividir_en_clic(t)
   if not ok then aviso(msg, true); return nil end
   H.sel = { t = "nodo", i = idx }
   local nuevo_tipo = ED.m.barras[e] and ED.m.barras[e].tipo
-  aviso("Nodo " .. idx .. " divide la barra " .. e .. " en " .. fmt(a2) .. " m"
+  aviso("Nodo " .. idx .. " divide la barra " .. e .. " en " .. lf(a2) .. " " .. uL()
     .. ((tipo0 == "cercha" and nuevo_tipo ~= "cercha") and " (articuladas)" or "") .. ". U deshace")
   return idx
 end
@@ -1809,7 +1844,7 @@ local AYUDA = {
   "G rejilla   J snap   P propiedades",
   "GRILLA X Y (Ajustes); pegar: Snap...",
   "CARTELAS: editar barra > Sección > Var.",
-  "Q o Ajustes: unidades kN-m, N-m, tf-m.",
+  "Q: kN-m, N-m, tf-m, kip-ft. Ajustes: más.",
   "M mueve el nodo elegido (clic suelta)",
   "PESTAÑAS: 1 Estructura  2 Diagramas",
   "  3 Memoria (o clic en la pestaña).",
@@ -1850,11 +1885,11 @@ local AYUDA = {
   "El modelo siempre se guarda en kN, m.",
   "Supuestos: 2D lineal, Euler-Bernoulli",
   "(Timoshenko: CORTANTE en Ajustes).",
-  "App Estructural v2.7 · Adrián Castro Ramírez",
+  "App Estructural v2.8 · Adrián Castro Ramírez",
 }
 
 local ACERCA = {
-  "App Estructural v2.7",
+  "App Estructural v2.8",
   "Autor: Adrián Castro Ramírez",
   "Análisis estructural 2D de vigas, marcos y cerchas por el método de rigidez directa, con diagramas N, V, M y deformada.",
   "Supuestos: elementos Euler-Bernoulli, pequeñas deformaciones, material lineal elástico, análisis 2D estático (sin P-Δ). El cortante (Timoshenko) es opcional.",
@@ -1943,7 +1978,7 @@ function H.arrow(k)
   local s = H.sel
   if H.tool == "sel" and s and s.t == "nodo" and ED.m.nodos[s.i] and not drag then
     local st = V.snap_valor()
-    if not st or st == 0 then st = 0.1 end
+    if not st or st == 0 then st = V.lista_pasos()[1] / U.factor("long") end
     local n = ED.m.nodos[s.i]
     local nx, ny = n.x, n.y
     if k == "left" then nx = nx - st elseif k == "right" then nx = nx + st

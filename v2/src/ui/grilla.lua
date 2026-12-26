@@ -4,6 +4,7 @@
 local ED = require("ui.modelo_ed")
 local D = require("ui.dialogo")
 local T = require("core.plantillas")
+local U = require("ui.unidades")
 
 local GR = {}
 
@@ -16,7 +17,7 @@ function GR.texto(pos)
     if n > 0 then out[#out + 1] = (n > 1) and (n .. "@" .. ant) or ant end
   end
   for i = 2, #pos do
-    local s = ED.fmt(pos[i] - pos[i - 1], 6)
+    local s = ED.fmt((pos[i] - pos[i - 1]) * U.factor("long"), 6)
     if s == ant then n = n + 1
     else volcar(); ant, n = s, 1 end
   end
@@ -33,7 +34,8 @@ local function construir(v)
   if not sy then return nil, msg end
   local m = {}
   local ok
-  ok, msg = ED.set_grilla(m, sx, sy, v.x0, v.y0)
+  local f = U.factor("long")
+  ok, msg = ED.set_grilla(m, sx, sy, v.x0 / f, v.y0 / f)
   if not ok then return nil, msg end
   return m.grilla, nil, sx, sy
 end
@@ -75,11 +77,13 @@ end
 
 function GR.abrir()
   local g = ED.m.grilla
+  local f, uL = U.factor("long"), U.etiqueta("long")
+  local function sep(m) return "2@" .. U.num(U.redondo(m) * f, 6) end
   local campos = {
-    { id = "x", etq = "Sep. X (m)", tipo = "texto", largo = 120, valor = g and GR.texto(g.x) or "2@5" },
-    { id = "y", etq = "Sep. Y (m)", tipo = "texto", largo = 120, valor = g and GR.texto(g.y) or "2@3" },
-    { id = "x0", etq = "Origen X", valor = g and g.x[1] or 0 },
-    { id = "y0", etq = "Origen Y", valor = g and g.y[1] or 0 },
+    { id = "x", etq = "Sep. X (" .. uL .. ")", tipo = "texto", largo = 120, valor = g and GR.texto(g.x) or sep(5) },
+    { id = "y", etq = "Sep. Y (" .. uL .. ")", tipo = "texto", largo = 120, valor = g and GR.texto(g.y) or sep(3) },
+    { id = "x0", etq = "Origen X", valor = g and g.x[1] * f or 0 },
+    { id = "y0", etq = "Origen Y", valor = g and g.y[1] * f or 0 },
   }
   if g then campos[5] = { id = "acc", etq = "Grilla", tipo = "opcion", opciones = ACCIONES, valor = 1 } end
 
@@ -129,7 +133,10 @@ function GR.abrir()
       local gg, msg, sx, sy = construir(v)
       if not gg then return msg end
       local ok
-      ok, msg = ED.hacer(function(m) return ED.set_grilla(m, sx, sy, v.x0, v.y0) end)
+      ok, msg = ED.hacer(function(m)
+        local f = U.factor("long")
+        return ED.set_grilla(m, sx, sy, v.x0 / f, v.y0 / f)
+      end)
       if not ok then return msg end
       if GR.al_cambiar then GR.al_cambiar(true) end
       return nil

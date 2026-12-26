@@ -6,6 +6,7 @@
 local CALC = require("core.calculo")
 local VAR = require("core.variable")
 
+local U = require("ui.unidades")
 local ED = {}
 
 local floor, abs, sqrt = math.floor, math.abs, math.sqrt
@@ -84,7 +85,7 @@ function ED.set_grilla(m, sx, sy, x0, y0)
   if not (num(x0) and num(y0)) then return nil, "Origen no válido" end
   local x, y = posiciones(x0, sx), posiciones(y0, sy)
   if not (x and y) then return nil, "Las separaciones deben ser positivas" end
-  if not (ejes_validos(x) and ejes_validos(y)) then return nil, "Grilla fuera de rango (máx. 10000 m)" end
+  if not (ejes_validos(x) and ejes_validos(y)) then return nil, "Grilla fuera de rango (máx. " .. U.len(ED.MAXCOORD, 8) .. " " .. U.lu .. ")" end
   m.grilla = { x = x, y = y, x0 = x0, y0 = y0 }
   return true
 end
@@ -111,7 +112,7 @@ end
 function ED.agregar_nodo(m, x, y)
   if not (num(x) and num(y)) then return nil, "Coordenadas no validas" end
   if abs(x) > ED.MAXCOORD or abs(y) > ED.MAXCOORD then
-    return nil, "Coordenada fuera de rango (max 10000 m)"
+    return nil, "Coordenada fuera de rango (max " .. U.len(ED.MAXCOORD, 8) .. " " .. U.lu .. ")"
   end
   local i = ED.nodo_cerca(m, x, y, TOL)
   if i then return i, false end
@@ -124,7 +125,7 @@ function ED.mover_nodo(m, i, x, y)
   if not n then return nil, "El nodo no existe" end
   if not (num(x) and num(y)) then return nil, "Coordenadas no validas" end
   if abs(x) > ED.MAXCOORD or abs(y) > ED.MAXCOORD then
-    return nil, "Coordenada fuera de rango (max 10000 m)"
+    return nil, "Coordenada fuera de rango (max " .. U.len(ED.MAXCOORD, 8) .. " " .. U.lu .. ")"
   end
   local j = ED.nodo_cerca(m, x, y, TOL)
   if j and j ~= i then return nil, "Ya existe un nodo en esa posicion" end
@@ -247,24 +248,24 @@ function ED.validar_carga(m, e, c)
   if not b then return nil, "La barra no existe" end
   if b.tipo == "resorte" then return nil, ED.MSG_RESORTE end
   local L = ED.longitud(m, e)
-  local Ls = ED.fmt(L, 2)
+  local Ls = ED.fmt(L * U.factor("long"), 2)
   if c.t == "P" then
     if not (num(c.a) and num(c.p)) then return nil, "Valores no validos" end
-    if c.a < -1e-9 or c.a > L + 1e-9 then return nil, "La posicion debe estar entre 0 y " .. Ls .. " m" end
+    if c.a < -1e-9 or c.a > L + 1e-9 then return nil, "La posicion debe estar entre 0 y " .. Ls .. " " .. U.lu end
     if c.p == 0 then return nil, "La carga no puede ser cero" end
     if not DIRS[c.dir] then return nil, "Direccion no valida" end
   elseif c.t == "M" then
     if not (num(c.a) and num(c.m)) then return nil, "Valores no validos" end
-    if c.a < -1e-9 or c.a > L + 1e-9 then return nil, "La posicion debe estar entre 0 y " .. Ls .. " m" end
+    if c.a < -1e-9 or c.a > L + 1e-9 then return nil, "La posicion debe estar entre 0 y " .. Ls .. " " .. U.lu end
     if c.m == 0 then return nil, "El momento no puede ser cero" end
   elseif c.t == "Pi" then
     if not (num(c.a) and num(c.p) and num(c.ang)) then return nil, "Valores no validos" end
-    if c.a < -1e-9 or c.a > L + 1e-9 then return nil, "La posicion debe estar entre 0 y " .. Ls .. " m" end
+    if c.a < -1e-9 or c.a > L + 1e-9 then return nil, "La posicion debe estar entre 0 y " .. Ls .. " " .. U.lu end
     if c.p == 0 then return nil, "La carga no puede ser cero" end
     if c.ang < -360 or c.ang > 360 then return nil, "Ángulo entre -360 y 360" end
   elseif c.t == "m" then
     if not (num(c.a) and num(c.b) and num(c.m)) then return nil, "Valores no validos" end
-    if c.a < -1e-9 or c.b > L + 1e-9 then return nil, "El tramo debe estar entre 0 y " .. Ls .. " m" end
+    if c.a < -1e-9 or c.b > L + 1e-9 then return nil, "El tramo debe estar entre 0 y " .. Ls .. " " .. U.lu end
     if c.b - c.a < 1e-6 then return nil, "El tramo debe tener b mayor que a" end
     if c.m == 0 then return nil, "El momento no puede ser cero" end
   elseif c.t == "err" then
@@ -273,7 +274,7 @@ function ED.validar_carga(m, e, c)
     if abs(c.d) > 0.1 * L then return nil, "δ demasiado grande para esta barra" end
   elseif c.t == "w" or c.t == "wp" then
     if not (num(c.a) and num(c.b) and num(c.w1) and num(c.w2)) then return nil, "Valores no validos" end
-    if c.a < -1e-9 or c.b > L + 1e-9 then return nil, "El tramo debe estar entre 0 y " .. Ls .. " m" end
+    if c.a < -1e-9 or c.b > L + 1e-9 then return nil, "El tramo debe estar entre 0 y " .. Ls .. " " .. U.lu end
     if c.b - c.a < 1e-6 then return nil, "El tramo debe tener b mayor que a" end
     if c.w1 == 0 and c.w2 == 0 then return nil, "La carga no puede ser cero" end
     if c.t == "wp" then

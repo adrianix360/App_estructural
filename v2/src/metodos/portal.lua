@@ -1,5 +1,6 @@
 -- metodos/portal.lua: metodo del portal para carga horizontal en porticos (docs/memoria.md §19 y
 -- §21). Base: metodos/portico.lua. res solo sirve para la comparacion informativa.
+local LG = require("core.largo")
 local P = require("metodos.portico")
 local F = require("metodos.fuerzas")
 
@@ -137,7 +138,7 @@ local function cap_piso(X, k)
   Pf(B, "h = altura del punto M = 0.")
   for i = 1, g.nv + 1 do
     local t = p.col[i]
-    Ec(B, "Eje " .. i .. ": h = " .. num(t.h) .. " m")
+    Ec(B, "Eje " .. i .. ": h = " .. num(t.h) .. " " .. LG.u)
     Ec(B, "M arriba = " .. pv(t.Vt) .. "·" .. num(g.H[k] - t.h) .. " = " .. m(t.Mt))
     Ec(B, "M abajo = " .. pv(t.Vt) .. "·" .. num(t.h) .. " = " .. m(t.Mb))
   end

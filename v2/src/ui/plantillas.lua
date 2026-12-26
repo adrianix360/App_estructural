@@ -20,7 +20,13 @@ local DESTINOS = { "Reemplazar", "Agregar der." }
 -- ------------------------------------------------------------------ valores
 local function etiqueta(c)
   if c.cant == "dist" then return c.etq .. " " .. U.etiqueta("dist") end
-  return c.etq
+  return (c.etq:gsub("%(m%)", "(" .. U.etiqueta("long") .. ")"))
+end
+
+-- medidas por omision (escritas en m en core) en numeros redondos de la longitud elegida
+local function redondas(texto)
+  local k = U.redondo(1) * U.factor("long")
+  return (texto:gsub("[%d%.]+", function(n) return U.num(tonumber(n) * k, 6) end))
 end
 
 -- valores del formulario (pantalla) -> valores de core (internos)
@@ -29,7 +35,7 @@ local function internos(def, v)
   for i = 1, #def.campos do
     local c = def.campos[i]
     local x = v[c.id]
-    if c.cant == "dist" then x = U.a_interna("dist", x) end
+    if c.cant then x = U.a_interna(c.cant, x) end
     r[c.id] = x
   end
   return r
@@ -45,11 +51,13 @@ local function recordar(def, d)
     else
       local x = D.parse_num(f.buf)
       if x then
-        if def.campos[i] and def.campos[i].cant == "dist" then x = U.a_interna("dist", x) end
+        local cant = def.campos[i] and def.campos[i].cant
+        if cant then x = U.a_interna(cant, x) end
         mem[f.id] = x
       end
     end
   end
+  mem.lu = U.lu                 -- las listas de texto quedan en esta longitud
 end
 
 -- ------------------------------------------------------------------- unir
@@ -172,7 +180,7 @@ local function pie(def, v, m, total)
   if total > Res.MAX_NODOS then l[#l + 1] = "Más de " .. Res.MAX_NODOS .. " nodos: R" end
   if def.id == "arco" then
     local d = T.desvio(v)
-    l[#l + 1] = "Poligonal: se aparta " .. U.num(d, 2) .. " m del arco"
+    l[#l + 1] = "Poligonal: se aparta " .. U.len(d, 2) .. " " .. U.etiqueta("long") .. " del arco"
     l[#l + 1] = "(2x tramos: 1/4)"
   end
   return l
@@ -211,6 +219,11 @@ function PL.abrir(id)
     if val == nil then val = c.valor end
     if c.cant == "dist" then
       if mem[c.id] == nil then val = U.defecto("dist") else val = U.de_interna("dist", val) end
+    elseif c.cant == "long" then
+      if mem[c.id] == nil then val = U.redondo(val) end
+      val = U.de_interna("long", val)
+    elseif c.tipo == "lista" and (mem[c.id] == nil or mem.lu ~= U.lu) then
+      val = redondas(c.valor)
     end
     campos[i] = { id = c.id, etq = etiqueta(c), valor = val, opciones = c.opciones,
                   tipo = (c.tipo == "lista") and "texto" or c.tipo, largo = (c.tipo == "lista") and 40 or nil }
@@ -269,7 +282,10 @@ function PL.abrir(id)
       PL.memoria[id] = mm
       for k, x in pairs(v) do mm[k] = x end
       local vi = internos(def, v)
-      mm.w = vi.w
+      for _, c in ipairs(def.campos) do
+        if c.cant then mm[c.id] = vi[c.id] end
+      end
+      mm.lu = U.lu
       if total > Res.MAX_NODOS then
         D.menu({
           titulo = "Modelo grande",

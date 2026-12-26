@@ -6,6 +6,7 @@
 -- Los "tramos" de aqui son los de Vg cortados ademas en cada nodo. El borde i es el extremo
 -- derecho del tramo i (borde 0 = x 0). Un "segmento" es lo que queda entre rotulas internas: en el
 -- θ y v son continuos y basta hallar θ y v en su extremo izquierdo I.
+local LG = require("core.largo")
 local P = require("core.poly")
 local LA = require("core.linalg")
 local Vg = require("metodos.viga")
@@ -262,11 +263,11 @@ local function nombre(C, i)
   return "punto x = " .. num(X_de(C, i))
 end
 local function con_x(C, i)
-  return nombre(C, i) .. (C.pt[i] and (" (x = " .. num(X_de(C, i)) .. " m)") or " m")
+  return nombre(C, i) .. (C.pt[i] and (" (x = " .. num(X_de(C, i)) .. " " .. LG.u .. ")") or " " .. LG.u)
 end
 local function titulo_tramo(C, k)
   local t = C.T[k]
-  return "Tramo " .. k .. ": x de " .. num(t.x0) .. " a " .. num(t.x1) .. " m"
+  return "Tramo " .. k .. ": x de " .. num(t.x0) .. " a " .. num(t.x1) .. " " .. LG.u
 end
 local function titulo_seg(C, g)
   if #C.seg == 1 then return "Toda la viga" end
@@ -279,7 +280,7 @@ local function cap_diagrama(C)
   local B = {}
   Vg.bloques_reacciones(B, V, C.hiper, u)
   H(B, "Diagrama M/EI")
-  Pf(B, "M en " .. u.uM .. " (positivo si tracciona abajo), EI en " .. u.uF .. "·m², M/EI en 1/m. "
+  Pf(B, "M en " .. u.uM .. " (positivo si tracciona abajo), EI en " .. u.uF .. "·" .. LG.u .. "², M/EI en 1/" .. LG.u .. ". "
     .. "x desde el extremo izquierdo; s = x − a desde el borde izquierdo a del tramo.")
   for k, t in ipairs(C.T) do
     H(B, titulo_tramo(C, k))
@@ -294,7 +295,7 @@ local function cap_diagrama(C)
     Ec(B, "EI" .. k .. " = " .. f7(t.EI * F))
     if t.kap ~= 0 then
       Pf(B, "Gradiente térmico: se suma la curvatura κ = −α·Δg/h.")
-      Ec(B, "κ" .. k .. " = " .. f7(t.kap) .. " 1/m")
+      Ec(B, "κ" .. k .. " = " .. f7(t.kap) .. " 1/" .. LG.u)
     end
     local filas = {}
     for n, s in ipairs({ 0, t.h }) do
@@ -303,7 +304,7 @@ local function cap_diagrama(C)
       m = limpio(m, C.escM * F)
       filas[n] = { num(t.x0 + s), num(m), num(limpio(m / (t.EI * F) + t.kap, C.escT / V.L)) }
     end
-    Tab(B, { "x [m]", "M", t.kap ~= 0 and "M/EI + κ" or "M/EI" }, filas)
+    Tab(B, { "x [" .. LG.u .. "]", "M", t.kap ~= 0 and "M/EI + κ" or "M/EI" }, filas)
   end
   return B
 end
@@ -312,13 +313,13 @@ end
 local function cap_areas(C)
   local u, F = C.u, C.u.F
   local B = {}
-  Pf(B, "Área S de M/EI (más κ) de cada tramo, en rad, y su momento Q respecto al borde izquierdo, en m. "
+  Pf(B, "Área S de M/EI (más κ) de cada tramo, en rad, y su momento Q respecto al borde izquierdo, en " .. LG.u .. ". "
     .. "Con M(s) = c0 + c1·s + ...: S = Σ ci·h^(i+1)/(i+1) / EI y Q = Σ ci·h^(i+2)/(i+2) / EI.")
   local filas = {}
   for k, t in ipairs(C.T) do
     H(B, titulo_tramo(C, k))
     local h = f7(t.h)
-    Ec(B, "h = " .. h .. " m")
+    Ec(B, "h = " .. h .. " " .. LG.u)
     local function integral(d)
       local l = {}
       for i, c in ipairs(t.c) do
@@ -334,10 +335,10 @@ local function cap_areas(C)
     Ec(B, "S" .. k .. " = " .. integral(0))
     Ec(B, "S" .. k .. " = " .. f7(t.S) .. " rad")
     Ec(B, "Q" .. k .. " = " .. integral(1))
-    Ec(B, "Q" .. k .. " = " .. f7(t.Q) .. " m")
+    Ec(B, "Q" .. k .. " = " .. f7(t.Q) .. " " .. LG.u)
     if t.xc then
       Pf(B, "Centroide del área, medido desde x = 0:")
-      Ec(B, "xc" .. k .. " = " .. f7(t.x0) .. " + " .. p7(t.Q) .. "/" .. p7(t.S) .. " = " .. f7(t.xc) .. " m")
+      Ec(B, "xc" .. k .. " = " .. f7(t.x0) .. " + " .. p7(t.Q) .. "/" .. p7(t.S) .. " = " .. f7(t.xc) .. " " .. LG.u)
     elseif t.Q ~= 0 then
       Pf(B, "S es casi nula pero hay momento de área: no se usa centroide. Se calcula directo "
         .. "∫(M/EI)(xB − x)dx = S·(xB − a) − Q.")
@@ -347,7 +348,7 @@ local function cap_areas(C)
     filas[k] = { tostring(k), num(t.x0), num(t.x1), num(t.S), t.xc and num(t.xc) or "-" }
   end
   H(B, "Resumen")
-  Tab(B, { "Tramo", "de x", "a x", "S [rad]", "xc [m]" }, filas)
+  Tab(B, { "Tramo", "de x", "a x", "S [rad]", "xc [" .. LG.u .. "]" }, filas)
   return B
 end
 
@@ -381,15 +382,15 @@ local function cap_ref(C)
   local function v_inicio(g)
     local q, I = g.A, g.a
     if q.i == I then
-      Ec(B, "vI = " .. f7(limpio(q.v, C.escV)) .. " m")
+      Ec(B, "vI = " .. f7(limpio(q.v, C.escV)) .. " " .. LG.u)
       return
     end
     local XA, XI = X_de(C, q.i), X_de(C, I)
     Pf(B, "vI sale de la flecha conocida en " .. con_x(C, q.i) .. ":")
-    Ec(B, "t(A/I) = " .. t_texto(C, I, q.i) .. " = " .. f7(limpio(t_de(C, I, q.i, XA), C.escV)) .. " m")
+    Ec(B, "t(A/I) = " .. t_texto(C, I, q.i) .. " = " .. f7(limpio(t_de(C, I, q.i, XA), C.escV)) .. " " .. LG.u)
     Ec(B, "vI = vA − θI·(xA − xI) − t(A/I) = " .. p7(limpio(q.v, C.escV)) .. " − " .. p7(limpio(g.th0, C.escT))
       .. "·(" .. f7(XA) .. " − " .. f7(XI) .. ") − " .. p7(limpio(t_de(C, I, q.i, XA), C.escV))
-      .. " = " .. f7(limpio(g.v0, C.escV)) .. " m")
+      .. " = " .. f7(limpio(g.v0, C.escV)) .. " " .. LG.u)
   end
   for n, g in ipairs(C.orden) do
     H(B, titulo_seg(C, g))
@@ -400,7 +401,7 @@ local function cap_ref(C)
       Pf(B, "Giro conocido en E, " .. con_x(C, E.i) .. " (" .. que .. "):")
       Ec(B, "θE = " .. f7(E.th) .. " rad")
       Pf(B, "Flecha conocida en A, " .. con_x(C, g.A.i) .. " (" .. origen(C, g, g.A) .. "):")
-      Ec(B, "vA = " .. f7(limpio(g.A.v, C.escV)) .. " m")
+      Ec(B, "vA = " .. f7(limpio(g.A.v, C.escV)) .. " " .. LG.u)
       if E.i == g.a then Ec(B, "θI = θE = " .. f7(E.th) .. " rad")
       else hasta_I(g, E.i, E.th, "E") end
       v_inicio(g)
@@ -408,11 +409,11 @@ local function cap_ref(C)
       local A, Bq = g.A, g.B
       local XA, XB = X_de(C, A.i), X_de(C, Bq.i)
       Pf(B, "A: " .. con_x(C, A.i) .. ", " .. origen(C, g, A) .. ".")
-      Ec(B, "vA = " .. f7(limpio(A.v, C.escV)) .. " m")
+      Ec(B, "vA = " .. f7(limpio(A.v, C.escV)) .. " " .. LG.u)
       Pf(B, "B: " .. con_x(C, Bq.i) .. ", " .. origen(C, g, Bq) .. ".")
-      Ec(B, "vB = " .. f7(limpio(Bq.v, C.escV)) .. " m")
-      Ec(B, "t(B/A) = " .. t_texto(C, A.i, Bq.i) .. " = " .. f7(limpio(g.tBA, C.escV)) .. " m")
-      Ec(B, "L = xB − xA = " .. f7(XB) .. " − " .. f7(XA) .. " = " .. f7(XB - XA) .. " m")
+      Ec(B, "vB = " .. f7(limpio(Bq.v, C.escV)) .. " " .. LG.u)
+      Ec(B, "t(B/A) = " .. t_texto(C, A.i, Bq.i) .. " = " .. f7(limpio(g.tBA, C.escV)) .. " " .. LG.u)
+      Ec(B, "L = xB − xA = " .. f7(XB) .. " − " .. f7(XA) .. " = " .. f7(XB - XA) .. " " .. LG.u)
       Ec(B, "θA = ((vB − vA) − t(B/A))/L = ((" .. f7(limpio(Bq.v, C.escV)) .. " − " .. p7(limpio(A.v, C.escV))
         .. ") − " .. p7(limpio(g.tBA, C.escV)) .. ")/" .. f7(XB - XA) .. " = " .. f7(limpio(g.thA, C.escT)) .. " rad")
       if A.i == g.a then Ec(B, "θI = θA = " .. f7(limpio(g.th0, C.escT)) .. " rad")
@@ -428,7 +429,7 @@ local function cap_ref(C)
     Pf(B, "Solución:")
     for _, g in ipairs(C.sis.pend) do
       Ec(B, "θI" .. g.n .. " = " .. f7(limpio(g.th0, C.escT)) .. " rad")
-      Ec(B, "vI" .. g.n .. " = " .. f7(limpio(g.v0, C.escV)) .. " m")
+      Ec(B, "vI" .. g.n .. " = " .. f7(limpio(g.v0, C.escV)) .. " " .. LG.u)
     end
   end
   return B
@@ -450,16 +451,16 @@ local function cap_giros(C)
     end
     Pf(B, "Inicio, " .. con_x(C, g.a) .. ":")
     Ec(B, "θA = " .. f7(th) .. " rad")
-    Ec(B, "vA = " .. f7(v) .. " m")
+    Ec(B, "vA = " .. f7(v) .. " " .. LG.u)
     for k = g.a + 1, g.b do
       local t = C.T[k]
       local tb = limpio(t_de(C, k - 1, k, t.x1), C.escV)
       local thb, vb = limpio(th_en(C, g, k), C.escT), limpio(v_en(C, g, k), C.escV)
       Pf(B, "B = " .. con_x(C, k) .. ", tramo " .. k .. ":")
       Ec(B, "θB = θA + S" .. k .. " = " .. p7(th) .. " + " .. p7(t.S) .. " = " .. f7(thb) .. " rad")
-      Ec(B, "t(B/A) = " .. t_texto(C, k - 1, k) .. " = " .. f7(tb) .. " m")
+      Ec(B, "t(B/A) = " .. t_texto(C, k - 1, k) .. " = " .. f7(tb) .. " " .. LG.u)
       Ec(B, "vB = vA + θA·(xB − xA) + t(B/A) = " .. p7(v) .. " + " .. p7(th) .. "·" .. f7(t.h) .. " + " .. p7(tb)
-        .. " = " .. f7(vb) .. " m")
+        .. " = " .. f7(vb) .. " " .. LG.u)
       th, v = thb, vb
     end
   end
@@ -472,7 +473,7 @@ local function cap_giros(C)
     for i = g.a, g.b do
       local p = C.pt[i]
       if p and p.v and not C.usada_v[g.n .. ":" .. i] then
-        revisa("v en " .. nombre(C, i) .. (#C.seg > 1 and ", segmento " .. g.n or ""), v_en(C, g, i), p.v, C.escV, " m")
+        revisa("v en " .. nombre(C, i) .. (#C.seg > 1 and ", segmento " .. g.n or ""), v_en(C, g, i), p.v, C.escV, " " .. LG.u)
       end
     end
     for _, e in ipairs(g.giros) do
@@ -482,7 +483,7 @@ local function cap_giros(C)
     end
     local h = C.seg[g.n + 1]
     if h and not C.usada_rot[g.n] and not C.pt[g.b].v then
-      revisa("v a ambos lados de la rótula, " .. nombre(C, g.b), v_en(C, g, g.b), h.v0, C.escV, " m")
+      revisa("v a ambos lados de la rótula, " .. nombre(C, g.b), v_en(C, g, g.b), h.v0, C.escV, " " .. LG.u)
     end
   end
   if #ch > 0 then
@@ -497,7 +498,7 @@ local function cap_giros(C)
   H(B, "En los nodos")
   local filas = {}
   for i, q in ipairs(C.val) do filas[i] = { q.nombre, num(q.x), num(q.th), num(q.v * u.D) } end
-  Tab(B, { "Nodo", "x [m]", "θ [rad]", "v [" .. u.uD .. "]" }, filas)
+  Tab(B, { "Nodo", "x [" .. LG.u .. "]", "θ [rad]", "v [" .. u.uD .. "]" }, filas)
   return B
 end
 
@@ -513,13 +514,13 @@ local function cap_max(C)
   local t, k = C.T[m.k], m.k
   local tha, va = limpio(m.tha, C.escT), limpio(m.va, C.escV)
   if m.borde then
-    Pf(B, "La mayor |v| está en un borde del tramo " .. k .. " (ahí θ no es cero), x = " .. num(m.x) .. " m.")
+    Pf(B, "La mayor |v| está en un borde del tramo " .. k .. " (ahí θ no es cero), x = " .. num(m.x) .. " " .. LG.u .. ".")
   else
     Pf(B, "La mayor |v| está donde θ = 0: en el tramo " .. k .. " el giro cambia de signo. "
       .. "Desde su borde A hay que acumular un área igual a −θA.")
   end
   Ec(B, "θA = " .. f7(tha) .. " rad")
-  Ec(B, "vA = " .. f7(va) .. " m")
+  Ec(B, "vA = " .. f7(va) .. " " .. LG.u)
   local ei = f7(t.EI * F)
   -- area (d = 0) o momento de area respecto a x (d = 1) desde A hasta s
   local function acumulada(s, d)
@@ -538,14 +539,14 @@ local function cap_max(C)
     Ec(B, acumulada("s", 0) .. " = " .. f7(-tha))
   end
   local s = f7(m.s)
-  Ec(B, "s = " .. s .. " m, x = " .. f7(t.x0) .. " + " .. s .. " = " .. num(m.x) .. " m")
+  Ec(B, "s = " .. s .. " " .. LG.u .. ", x = " .. f7(t.x0) .. " + " .. s .. " = " .. num(m.x) .. " " .. LG.u)
   local S, tm = limpio(m.S, C.escT), limpio(m.t, C.escV)
   Ec(B, "S = " .. acumulada(s, 0) .. " = " .. f7(S) .. " rad")
-  Ec(B, "t = " .. acumulada(s, 1) .. " = " .. f7(tm) .. " m")
+  Ec(B, "t = " .. acumulada(s, 1) .. " = " .. f7(tm) .. " " .. LG.u)
   Ec(B, "v = vA + θA·s + t = " .. p7(va) .. " + " .. p7(tha) .. "·" .. s .. " + " .. p7(tm)
-    .. " = " .. f7(limpio(m.v, C.escV)) .. " m")
+    .. " = " .. f7(limpio(m.v, C.escV)) .. " " .. LG.u)
   local x = abs(m.x) <= 1e-9 * V.L and 0 or m.x
-  Ec(B, "v máx = " .. num(m.v * u.D) .. " " .. u.uD .. " en x = " .. num(x) .. " m")
+  Ec(B, "v máx = " .. num(m.v * u.D) .. " " .. u.uD .. " en x = " .. num(x) .. " " .. LG.u)
   Pf(B, m.v < 0 and "Negativa: hacia abajo." or "Positiva: hacia arriba.")
   return B
 end

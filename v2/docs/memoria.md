@@ -14,8 +14,11 @@ R.generar(modelo, res, u) -> doc
 - `res` es el resultado de `S.resolver(modelo)`; el método **no** vuelve a resolver el modelo.
 - `u` trae las unidades (el método no conoce `ui.unidades`):
   `u = { F = factor, uF = "kN", uM = "kN·m", E = f, uE = "GPa", A = f, uA = "cm²", I = f, uI = "cm4", D = f, uD = "mm" }`.
-  presentación = interna × factor. La longitud siempre es m y los giros rad, así que toda fuerza, momento o rigidez
-  se multiplica por `u.F` y las ecuaciones mostradas quedan coherentes: K en `uF/m`, `uF`, `uF·m`; d en m y rad.
+  presentación = interna × factor.
+- **Longitud y temperatura** (`core/largo.lua`): el método recibe el modelo y la solución **ya en la longitud elegida** y en °C o °F
+  (kN sigue siendo la fuerza), y `u.E`, `u.A`, `u.I`, `u.D` ya vienen ajustados. El método no convierte longitudes: toda fuerza, momento o rigidez
+  se multiplica por `u.F`. Las etiquetas salen de `LG = require("core.largo")`: `LG.u` (longitud), `LG.f` (unidades por metro, para
+  opciones o umbrales que sean longitudes) y `LG.T` (temperatura). No escribir "m" ni "°C" fijos. En este documento, «m» es `LG.u`.
 - `doc = { metodo = "Rigidez matricial", caps = { cap, ... } }`
 - `cap = { titulo = "Barra 1 (1-2)", bloques = function() return { bloque, ... } end }`. Los bloques se generan
   **al abrir el capítulo**, no antes: con 20 nodos no se puede tener todo en memoria.

@@ -1,5 +1,6 @@
 -- metodos/kani.lua: memoria del metodo de Kani (contrato: docs/memoria.md §8 y §10).
 -- Sin interfaz. Todo en unidades internas; se multiplica por u.F al mostrar.
+local LG = require("core.largo")
 local N = require("metodos.nudos")
 local PD = require("metodos.pendiente")
 local Bs = PD.base
@@ -271,7 +272,7 @@ local function cap_factores(S)
 
   H(B, "Factores de giro μ")
   Pf(B, "K = 4EI/L, o 3EI/L si el otro extremo es articulado o simple. μij = −½·Kij/ΣK del nudo, en "
-    .. u.uF .. "·m. Sin resorte de giro, Σμ = −½.")
+    .. u.uF .. "·" .. LG.u .. ". Sin resorte de giro, Σμ = −½.")
   filas = {}
   for _, nd in ipairs(P.nudos) do
     local i = P.R.nodo[nd.i]
@@ -325,9 +326,9 @@ local function cap_factores(S)
   end
   local cols = col_delta(P)
   if P.m == 1 then
-    Pf(B, "Con una sola Δ: Δ = −V/kΔ y M''ij = s·Δ = νij·V, con νij = −sij/kΔ (ν en m).")
+    Pf(B, "Con una sola Δ: Δ = −V/kΔ y M''ij = s·Δ = νij·V, con νij = −sij/kΔ (ν en " .. LG.u .. ").")
   else
-    Pf(B, "Las Δ se resuelven juntas: M''ij = Σ νij,d·Vd (ν en m).")
+    Pf(B, "Las Δ se resuelven juntas: M''ij = Σ νij,d·Vd (ν en " .. LG.u .. ").")
   end
   filas = {}
   for _, q in ipairs(cols) do
@@ -448,7 +449,7 @@ local function cap_iteracion(S)
     for k = 1, P.m do esc = max(esc, abs(S.D[k])) end
     for k = 1, P.m do
       local d = limpio(S.D[k], esc)
-      Ec(B, "Δ" .. k .. " (" .. nombre_delta(P, k) .. ") = " .. num(d) .. " m = " .. num(d * u.D) .. " " .. u.uD)
+      Ec(B, "Δ" .. k .. " (" .. nombre_delta(P, k) .. ") = " .. num(d) .. " " .. LG.u .. " = " .. num(d * u.D) .. " " .. u.uD)
     end
   end
   Pf(B, (S.ok and "Converge en " or "Se detiene en ") .. S.nc .. (S.nc == 1 and " ciclo." or " ciclos."))

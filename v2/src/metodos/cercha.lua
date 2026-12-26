@@ -20,6 +20,7 @@
 --   C.residuo(cer, n, N, R) -> sx, sy
 -- Texto y capitulos: C.sim, C.valor, C.tc, C.ecuacion, C.extremos, C.cap_datos(cer),
 -- C.cap_reacciones(cer), C.tabla_barras(B, cer, N).
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local LA = require("core.linalg")
@@ -367,13 +368,13 @@ function C.cap_datos(cer)
   H(B, "Nudos")
   local filas = {}
   for i, n in ipairs(cer.nodos) do filas[i] = { tostring(i), num(n.x), num(n.y) } end
-  Tab(B, { "Nudo", "x [m]", "y [m]" }, filas)
+  Tab(B, { "Nudo", "x [" .. LG.u .. "]", "y [" .. LG.u .. "]" }, filas)
   H(B, "Barras")
   filas = {}
   for e, b in ipairs(cer.barras) do
     filas[e] = { tostring(b.id), b.ni .. "-" .. b.nj, num(b.L), num(limpio(b.c, 1)), num(limpio(b.s, 1)) }
   end
-  Tab(B, { "Barra", "i-j", "L [m]", "cos", "sen" }, filas)
+  Tab(B, { "Barra", "i-j", "L [" .. LG.u .. "]", "cos", "sen" }, filas)
   Pf(B, "cos y sen van de i a j.")
   H(B, "Apoyos (reacciones)")
   filas = {}

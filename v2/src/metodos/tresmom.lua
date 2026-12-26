@@ -3,6 +3,7 @@
 -- Eje X de izquierda a derecha; M positivo tracciona abajo; V = dM/dX (+ m con momento repartido). Un momento antihorario m
 -- en el nodo de un apoyo hace M(derecha) = M(izquierda) - m.
 -- El modelo no se vuelve a resolver: res solo se usa en la comprobacion.
+local LG = require("core.largo")
 local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
 local P = require("core.poly")
@@ -408,7 +409,7 @@ end
 
 ---------------------------------------------------------------------- textos
 local function EIf(C, EI) return num(EI * C.u.F) end
-local function unEI(C) return C.u.uF .. "·m²" end
+local function unEI(C) return C.u.uF .. "·" .. LG.u .. "²" end
 local function nom_vano(v) return "Vano " .. v.n .. " (nodos " .. v.ni .. "-" .. v.nj .. ")" end
 
 -- M(x) por tramos, en unidades visibles.
@@ -431,14 +432,14 @@ local function cap_vanos(C)
     local tipo = a.fijo and "empotrado" or ((n == 1 or n == #G.apoyos) and "extremo" or "intermedio")
     filas[n] = { tostring(a.nodo), num(a.x), tipo, num(a.v), a.fijo and num(a.th) or "-" }
   end
-  Tab(B, { "Nodo", "x [m]", "Tipo", "v [m]", "Giro [rad]" }, filas)
+  Tab(B, { "Nodo", "x [" .. LG.u .. "]", "Tipo", "v [" .. LG.u .. "]", "Giro [rad]" }, filas)
   if #G.vanos > 0 then
     H(B, "Vanos")
     filas = {}
     for n, v in ipairs(G.vanos) do
       filas[n] = { tostring(n), v.ni .. "-" .. v.nj, num(v.L), EIf(C, v.EI) }
     end
-    Tab(B, { "Vano", "Nodos", "L [m]", "EI [" .. unEI(C) .. "]" }, filas)
+    Tab(B, { "Vano", "Nodos", "L [" .. LG.u .. "]", "EI [" .. unEI(C) .. "]" }, filas)
     for _, v in ipairs(G.vanos) do
       if #v.barras > 1 then
         Pf(B, "El vano " .. v.n .. " une las barras " .. concat(v.barras, ", ") .. " (mismo EI).")
@@ -450,7 +451,7 @@ local function cap_vanos(C)
     if t then
       local a = lado == "I" and G.apoyos[1] or G.apoyos[#G.apoyos]
       H(B, "Voladizo " .. (lado == "I" and "izquierdo" or "derecho"))
-      Pf(B, "Nodos " .. t.ni .. "-" .. t.nj .. ", L = " .. num(t.L) .. " m. Su momento sale de la estática.")
+      Pf(B, "Nodos " .. t.ni .. "-" .. t.nj .. ", L = " .. num(t.L) .. " " .. LG.u .. ". Su momento sale de la estática.")
       Ec(B, "M" .. a.nodo .. " = Σ momentos de las cargas del voladizo = " .. num(t.M * F) .. " " .. u.uM)
       Ec(B, "V junto al apoyo = " .. num(t.V * F) .. " " .. u.uF)
     end
@@ -489,42 +490,42 @@ end
 local function carga_M0(B, C, v, q, i)
   local u, F, L = C.u, C.u.F, v.L
   local s = simple(L, { q })
-  local unA = u.uF .. "·m²"
+  local unA = u.uF .. "·" .. LG.u .. "²"
   local completa = q.t == "w" and q.w1 == q.w2 and q.a <= 1e-9 * L and q.b >= L * (1 - 1e-9)
   if completa then
     local w = -q.w1
-    Pf(B, "Carga " .. i .. ": uniforme en todo el vano, w = " .. num(w * F) .. " " .. u.uF .. "/m (+ abajo).")
+    Pf(B, "Carga " .. i .. ": uniforme en todo el vano, w = " .. num(w * F) .. " " .. u.uF .. "/" .. LG.u .. " (+ abajo).")
     Ec(B, "A = w·L³/12 = " .. par(w * F) .. "·" .. num(L) .. "³/12 = " .. num(w * L * L * L / 12 * F) .. " " .. unA)
-    Ec(B, "a = b = L/2 = " .. num(L / 2) .. " m")
+    Ec(B, "a = b = L/2 = " .. num(L / 2) .. " " .. LG.u)
   elseif q.t == "P" then
     local p, d = -q.p, q.a
     local e = L - d
     Pf(B, "Carga " .. i .. ": puntual P = " .. num(p * F) .. " " .. u.uF .. " (+ abajo), a d = "
-      .. num(d) .. " m de la izquierda, e = L − d = " .. num(e) .. " m.")
+      .. num(d) .. " " .. LG.u .. " de la izquierda, e = L − d = " .. num(e) .. " " .. LG.u .. ".")
     Ec(B, "A = P·d·e/2 = " .. par(p * F) .. "·" .. num(d) .. "·" .. num(e) .. "/2 = "
       .. num(p * d * e / 2 * F) .. " " .. unA)
-    Ec(B, "a = (L + d)/3 = " .. num((L + d) / 3) .. " m")
-    Ec(B, "b = (L + e)/3 = " .. num((L + e) / 3) .. " m")
+    Ec(B, "a = (L + d)/3 = " .. num((L + d) / 3) .. " " .. LG.u)
+    Ec(B, "b = (L + e)/3 = " .. num((L + e) / 3) .. " " .. LG.u)
   else
     local que
     if q.t == "m" then
-      que = "momento repartido " .. num(q.m * F) .. " " .. u.uM .. "/m (+ antihorario), de " .. num(q.a)
-        .. " a " .. num(q.b) .. " m"
+      que = "momento repartido " .. num(q.m * F) .. " " .. u.uM .. "/" .. LG.u .. " (+ antihorario), de " .. num(q.a)
+        .. " a " .. num(q.b) .. " " .. LG.u
     elseif q.t == "M" then
-      que = "momento " .. num(q.m * F) .. " " .. u.uM .. " (+ antihorario) a " .. num(q.a) .. " m"
+      que = "momento " .. num(q.m * F) .. " " .. u.uM .. " (+ antihorario) a " .. num(q.a) .. " " .. LG.u
     else
       que = "distribuida de " .. num(-q.w1 * F) .. " a " .. num(-q.w2 * F) .. " " .. u.uF .. "/m (+ abajo), de "
-        .. num(q.a) .. " a " .. num(q.b) .. " m"
+        .. num(q.a) .. " a " .. num(q.b) .. " " .. LG.u
     end
     Pf(B, "Carga " .. i .. ": " .. que .. ". Por integración:")
     Ec(B, "A = ∫M0 dx = " .. num(s.A * F) .. " " .. unA)
     if s.A ~= 0 and abs(s.A) > 1e-6 * s.mag then
       local a = s.Q / s.A
-      Ec(B, "a = ∫M0·x dx / A = " .. num(a) .. " m")
-      Ec(B, "b = L − a = " .. num(L - a) .. " m")
+      Ec(B, "a = ∫M0·x dx / A = " .. num(a) .. " " .. LG.u)
+      Ec(B, "b = L − a = " .. num(L - a) .. " " .. LG.u)
     else
       Pf(B, "El área total es nula: se usa el momento del área.")
-      Ec(B, "∫M0·x dx = " .. num(s.Q * F) .. " " .. u.uF .. "·m³")
+      Ec(B, "∫M0·x dx = " .. num(s.Q * F) .. " " .. u.uF .. "·" .. LG.u .. "³")
     end
   end
 end
@@ -542,13 +543,13 @@ local function cap_M0(C)
       Pf(B, "Sin cargas en el vano: M0 = 0.")
     else
       polinomios(B, C, "M0", v.M0.tr, v.L)
-      Ec(B, "ΣA·a/L = " .. num(v.M0.Q / v.L * F) .. " " .. u.uF .. "·m²")
-      Ec(B, "ΣA·b/L = " .. num((v.M0.A * v.L - v.M0.Q) / v.L * F) .. " " .. u.uF .. "·m²")
+      Ec(B, "ΣA·a/L = " .. num(v.M0.Q / v.L * F) .. " " .. u.uF .. "·" .. LG.u .. "²")
+      Ec(B, "ΣA·b/L = " .. num((v.M0.A * v.L - v.M0.Q) / v.L * F) .. " " .. u.uF .. "·" .. LG.u .. "²")
     end
     if #v.kaps > 0 then
       Pf(B, "Gradiente: κ = −α·Δg/h (curvatura impuesta).")
       for _, k in ipairs(v.kaps) do
-        Ec(B, "κ = " .. num(k.k) .. " 1/m en [" .. num(k.x0) .. ", " .. num(k.x1) .. "]")
+        Ec(B, "κ = " .. num(k.k) .. " 1/" .. LG.u .. " en [" .. num(k.x0) .. ", " .. num(k.x1) .. "]")
       end
       Ec(B, "∫κ·x/L dx = " .. num(v.Td) .. " rad")
       Ec(B, "∫κ·(1 − x/L) dx = " .. num(v.Ti) .. " rad")
@@ -680,7 +681,7 @@ local function cap_sol(C)
     b[i] = { v == 0 and 0 or v }
   end
   Pf(B, "Sistema de " .. G.nx .. (G.nx == 1 and " ecuación:" or " ecuaciones:"))
-  Mat(B, "A", C.EI and "m" or "1/(" .. u.uF .. "·m)", C.etq, C.etq, A)
+  Mat(B, "A", C.EI and LG.u or "1/(" .. u.uF .. "·" .. LG.u .. ")", C.etq, C.etq, A)
   Mat(B, "b", C.EI and unEI(C) or "rad", C.etq, { "" }, b)
   H(B, "Solución (Gauss)")
   local filas = {}
@@ -733,7 +734,7 @@ local function cap_Mx(C)
   local G, u = C.G, C.u
   local B = {}
   Ec(B, "M(x) = M0(x) + M izq·(1 − x/L) + M der·x/L")
-  Pf(B, "x en m desde el extremo izquierdo; M en " .. u.uM .. ".")
+  Pf(B, "x en " .. LG.u .. " desde el extremo izquierdo; M en " .. u.uM .. ".")
   if G.volI then
     H(B, "Voladizo izquierdo")
     polinomios(B, C, "M", G.volI.tr, G.volI.L)

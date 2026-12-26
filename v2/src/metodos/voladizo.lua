@@ -5,6 +5,7 @@
 -- inflexiones, contando los cortantes de columna: si las inflexiones estan a la misma altura no
 -- aportan (formula clasica); con bases mixtas si, y como V = p·λ + q, λ sigue saliendo directo.
 -- Asi ΣV del piso cierra solo, con las mismas hipotesis.
+local LG = require("core.largo")
 local P = require("metodos.portico")
 local F = require("metodos.fuerzas")
 local Elem = require("core.elemento")
@@ -152,20 +153,20 @@ local function cap_piso(X, k)
   for i = 1, g.nv + 1 do
     filas[i] = { tostring(i), num(g.x[i] - g.x[1]), num(p.A[i] * fa), l(p.d[i]) }
   end
-  Tab(B, { "Eje", "x [m]", X.modo == 2 and "A" or "A [" .. u.uA .. "]", "d [m]" }, filas)
-  Ec(B, "xc = ΣA·x/ΣA = " .. num(p.SAx * fa) .. "/" .. num(p.SA * fa) .. " = " .. l(p.xc) .. " m")
-  Ec(B, "ΣA·d² = " .. num(p.I * fa) .. (X.modo == 2 and " m²" or uA .. "·m²"))
+  Tab(B, { "Eje", "x [" .. LG.u .. "]", X.modo == 2 and "A" or "A [" .. u.uA .. "]", "d [" .. LG.u .. "]" }, filas)
+  Ec(B, "xc = ΣA·x/ΣA = " .. num(p.SAx * fa) .. "/" .. num(p.SA * fa) .. " = " .. l(p.xc) .. " " .. LG.u)
+  Ec(B, "ΣA·d² = " .. num(p.I * fa) .. (X.modo == 2 and " " .. LG.u .. "²" or uA .. "·" .. LG.u .. "²"))
 
   H(B, "ΣM sobre las inflexiones")
   Pf(B, "Se corta el piso por los puntos M = 0 y se toma lo de arriba.")
   local h0 = num(p.h0)
-  Pf(B, "Momentos respecto a (xc, h0), h0 = " .. h0 .. " m sobre el pie del piso.")
+  Pf(B, "Momentos respecto a (xc, h0), h0 = " .. h0 .. " " .. LG.u .. " sobre el pie del piso.")
   local t = {}
   for n = g.np, k, -1 do
     t[#t + 1] = pv(sol.c.Fx[n]) .. "·" .. num(g.y[n] - g.y[k - 1] - p.h0)
   end
   Ec(B, "M0 = ΣFx·brazo = " .. table.concat(t, " + ") .. " = " .. m(p.M0) .. " " .. u.uM)
-  local ulam = X.modo == 2 and u.uF .. "/m" or u.uF .. "/(" .. u.uA .. "·m)"
+  local ulam = X.modo == 2 and u.uF .. "/" .. LG.u or u.uF .. "/(" .. u.uA .. "·" .. LG.u .. ")"
   local lam = num(p.lam * f / fa) .. " " .. ulam
   if p.mixtas then
     Pf(B, "Los V de columna no pasan por h0:")

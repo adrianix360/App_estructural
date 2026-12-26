@@ -43,6 +43,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Sección variable** (lineal, parabólica o con cartelas): divide la barra en tramos y estima el error
 - [x] **Deformación por cortante** (Timoshenko), opcional: Ajustes > Cortante
 - [x] **Buscar x**: lista los puntos donde N, V, M, θ o y toman un valor y lleva el cursor ahí
+- [x] **30 sistemas de unidades**: N, kN, kgf, tf, lbf o kip con mm, cm, m, in o ft, también en la Memoria
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -102,7 +103,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 ## Grupo G. Resultados e interfaz (en curso)
 
 - [x] "Buscar x": dónde N, V, M, θ o y toma un valor dado (tecla W en Diagramas)
-- [ ] Más sistemas de unidades (hay 3; la referencia ofrece 30)
+- [x] 30 sistemas de unidades (6 de fuerza por 5 de longitud)
 - [ ] Tema oscuro
 - [ ] Inglés
 

@@ -5,6 +5,7 @@
 -- Trabajo externo en su forma general (trabajos virtuales con el estado real como virtual):
 --   ΣP·δ + ΣR·Δapoyo = ∫(N·u' + M·v'') dx + ΣR²/k (resortes), con u' = N/EA + α·Δu y v'' = M/EI + κ,
 -- de donde  U = ½ΣP·δ + ½ΣR·Δapoyo − ½∫(N·α·Δu + M·κ) dx.
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local P = require("core.poly")
@@ -140,14 +141,14 @@ local function trabajo(C)
           if abs(c[1]) > 1e-12 and p ~= 0 then
             local d = limpio(P.eval(en(a)[c[2]], a), C.escD)
             mete("barra", nom .. " P " .. c[3], "½·P·" .. (c[2] == "u" and "u" or "v")
-              .. " en x = " .. num(a) .. " m", 0.5 * p * d, medio(p, d))
+              .. " en x = " .. num(a) .. " " .. LG.u, 0.5 * p * d, medio(p, d))
           end
         end
       elseif q.t == "M" then
         local m = q.m or 0
         if m ~= 0 then
           local th = limpio(P.eval(en(a).th, a), C.escD)
-          mete("barra", nom .. " M·θ", "½·M·θ en x = " .. num(a) .. " m", 0.5 * m * th, medio(m, th))
+          mete("barra", nom .. " M·θ", "½·M·θ en x = " .. num(a) .. " " .. LG.u, 0.5 * m * th, medio(m, th))
         end
       elseif q.t == "m" then
         local bb = math.min(max(q.b or g.L, 0), g.L)
@@ -158,7 +159,7 @@ local function trabajo(C)
         end
         s = limpio(s, C.escD * abs(m) * (bb - a))
         if m ~= 0 then
-          mete("barra", nom .. " m·θ", "½∫m·θ dx de " .. num(a) .. " a " .. num(bb) .. " m", 0.5 * s,
+          mete("barra", nom .. " m·θ", "½∫m·θ dx de " .. num(a) .. " a " .. num(bb) .. " " .. LG.u, 0.5 * s,
             "0.5·" .. par(s * f))
         end
       elseif q.t == "w" then
@@ -179,7 +180,7 @@ local function trabajo(C)
               end
               s = limpio(s, C.escD * max(abs(c1), abs(c2)) * l)
               mete("barra", nom .. " w " .. c[4], "½∫w·" .. c[3] .. " dx de " .. num(a) .. " a "
-                .. num(bb) .. " m", 0.5 * s, "0.5·" .. par(s * f))
+                .. num(bb) .. " " .. LG.u, 0.5 * s, "0.5·" .. par(s * f))
             end
           end
         end
@@ -266,7 +267,7 @@ local function en(C, v)
   if abs(v) <= max(C.piso, 1e-14 * C.mag) then return 0 end
   return v * C.u.F
 end
-local function unidad(C) return C.u.uF .. "·m" end
+local function unidad(C) return C.u.uF .. "·" .. LG.u end
 
 local function titulo_barra(C, e)
   local b = C.modelo.barras[e]
@@ -299,13 +300,13 @@ end
 local function detalle(B, C, e)
   local x, f = C.barras[e], C.u.F
   H(B, titulo_barra(C, e))
-  Ec(B, "L = " .. num(x.L) .. " m")
+  Ec(B, "L = " .. num(x.L) .. " " .. LG.u)
   if not x.hayM and not x.hayN and not x.hayV then
     Pf(B, "Sin M ni N: no almacena energía.")
     return
   end
   for _, t in ipairs(x.tramos) do
-    Pf(B, "Tramo de x = " .. num(t.x0) .. " a " .. num(t.x1) .. " m")
+    Pf(B, "Tramo de x = " .. num(t.x0) .. " a " .. num(t.x1) .. " " .. LG.u)
     if x.hayM then
       Ec(B, "M(x) = " .. Pt.poli(t.M, x.L, C.escF, f))
       Ec(B, "∫M² dx = " .. num(limpio(t.iM, x.iM) * f * f))
@@ -318,7 +319,7 @@ local function detalle(B, C, e)
   if x.hayM then
     Pf(B, "Flexión:")
     if #x.tramos > 1 then Ec(B, "Σ∫M² dx = " .. num(x.iM * f * f)) end
-    Ec(B, "EI = " .. num(x.EI * f) .. " " .. C.u.uF .. "·m²")
+    Ec(B, "EI = " .. num(x.EI * f) .. " " .. C.u.uF .. "·" .. LG.u .. "²")
     Ec(B, "U(M) = " .. num(x.iM * f * f) .. "/(2·" .. num(x.EI * f) .. ")")
     Ec(B, "U(M) = " .. num(en(C, x.UM)) .. " " .. unidad(C))
   else
@@ -361,14 +362,14 @@ local function tabla_cerchas(B, C, lista)
     local x = C.barras[e]
     filas[i] = { tostring(e), num(x.Nm * f), num(x.L), num(x.EA * f), num(en(C, x.U)) }
   end
-  Tab(B, { "Barra", "N [" .. C.u.uF .. "]", "L [m]", "EA [" .. C.u.uF .. "]",
+  Tab(B, { "Barra", "N [" .. C.u.uF .. "]", "L [" .. LG.u .. "]", "EA [" .. C.u.uF .. "]",
     "U [" .. unidad(C) .. "]" }, filas)
 end
 
 local function cap_barras(C)
   local B = {}
   local f = C.u.F
-  Pf(B, "x en m desde el nodo i; M en " .. C.u.uM .. " y N en " .. C.u.uF
+  Pf(B, "x en " .. LG.u .. " desde el nodo i; M en " .. C.u.uM .. " y N en " .. C.u.uF
     .. " (tracción +). Integrales exactas.")
   local cerchas, otras = {}, {}
   for e, x in ipairs(C.barras) do
@@ -428,7 +429,7 @@ local function cap_resumen(C)
       local giro = r.k == 3
       Pf(B, "Resorte " .. Pt.NOMGDL[r.k] .. " del nodo " .. r.nodo .. ": R²/(2·k)")
       Ec(B, "R = " .. num(r.R * f) .. " " .. (giro and C.u.uM or C.u.uF))
-      Ec(B, "k = " .. num(r.rig * f) .. " " .. (giro and (C.u.uM .. "/rad") or (C.u.uF .. "/m")))
+      Ec(B, "k = " .. num(r.rig * f) .. " " .. (giro and (C.u.uM .. "/rad") or (C.u.uF .. "/" .. LG.u)))
       Ec(B, "U = " .. par(r.R * f) .. "²/(2·" .. num(r.rig * f) .. ")")
       Ec(B, "U = " .. num(en(C, r.U)) .. " " .. unidad(C))
     end
@@ -455,7 +456,7 @@ local function cap_trabajo(C)
   else
     Pf(B, "W es el trabajo de las cargas; cada una crece de 0 a su valor, de ahí el ½.")
   end
-  Pf(B, "Fuerzas en " .. C.u.uF .. ", momentos en " .. C.u.uM .. ", desplazamientos en m y giros "
+  Pf(B, "Fuerzas en " .. C.u.uF .. ", momentos en " .. C.u.uM .. ", desplazamientos en " .. LG.u .. " y giros "
     .. "en rad. u y v son ejes locales de la barra. Signo + si van en el mismo sentido.")
   local grupos = { { "nodo", "Cargas en nodos" }, { "barra", "Cargas en barras" },
     { "asent", "Asentamientos" }, { "temp", "Temperatura" } }

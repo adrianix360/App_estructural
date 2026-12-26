@@ -3,6 +3,7 @@
 -- x' (de i a j), y' (90° antihorario). Momentos respecto al corte, antihorario +:
 --   izquierda:  N + ΣFx' = 0,  −V + ΣFy' = 0,   M + ΣM = 0
 --   derecha:   −N + ΣFx' = 0,   V + ΣFy' = 0,  −M + ΣM = 0
+local LG = require("core.largo")
 local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
 local P = require("core.poly")
@@ -138,7 +139,7 @@ function R.opciones(modelo, res, op)
   for e, b in ipairs(modelo.barras) do items[e] = "Barra " .. e .. " (" .. b.ni .. "-" .. b.nj .. ")" end
   return {
     { id = "barra", titulo = "Barra", items = items, n = 1, sel = { X.barra } },
-    { id = "x", titulo = "x desde el nodo i", tipo = "num", valor = X.x, unidad = "m", min = 0, max = X.L },
+    { id = "x", titulo = "x desde el nodo i", tipo = "num", valor = X.x, unidad = LG.u, min = 0, max = X.L },
   }
 end
 
@@ -251,8 +252,8 @@ local function mop(C, v) return par(limpio(v, C.esc * C.L) * C.u.F) end
 local function lon(C, v) return num(limpio(v, C.L)) end
 
 local function donde(C, lado)
-  if not C.salto then return "x = " .. lon(C, C.x) .. " m" end
-  return (lado == ANTES and "Justo antes de x = " or "Justo después de x = ") .. lon(C, C.x) .. " m"
+  if not C.salto then return "x = " .. lon(C, C.x) .. " " .. LG.u end
+  return (lado == ANTES and "Justo antes de x = " or "Justo después de x = ") .. lon(C, C.x) .. " " .. LG.u
 end
 
 local function cap_datos(C)
@@ -260,8 +261,8 @@ local function cap_datos(C)
   for _, s in ipairs(C.avisos) do add(B, "mal", s) end
   H(B, "La sección")
   Ec(B, "barra " .. C.barra .. ": nodo i = " .. C.b.ni .. ", nodo j = " .. C.b.nj)
-  Ec(B, "L = " .. num(C.L) .. " m")
-  Ec(B, "x = " .. lon(C, C.x) .. " m (desde el nodo i)")
+  Ec(B, "L = " .. num(C.L) .. " " .. LG.u)
+  Ec(B, "x = " .. lon(C, C.x) .. " " .. LG.u .. " (desde el nodo i)")
   if C.auto then
     Pf(B, C.cercha and "x automática: la mitad de la barra."
       or "x automática: donde |M| es máximo (si M = 0, la mitad).")
@@ -314,12 +315,12 @@ local function un_corte(C, B, trozo, lado)
     local p = f.w
     if p then
       if not rep then Pf(B, "Resultantes de las cargas repartidas:"); rep = true end
-      Pf(B, "w de s = " .. num(p.s0) .. " a " .. num(p.s1) .. " m, " .. DIR[p.dir]
+      Pf(B, "w de s = " .. num(p.s0) .. " a " .. num(p.s1) .. " " .. LG.u .. ", " .. DIR[p.dir]
         .. (p.cortada and " (solo la parte de este trozo):" or ":"))
-      Ec(B, "w: de " .. fz(C, p.w0) .. " a " .. fz(C, p.w1) .. " " .. u.uF .. "/m")
+      Ec(B, "w: de " .. fz(C, p.w0) .. " a " .. fz(C, p.w1) .. " " .. u.uF .. "/" .. LG.u)
       Ec(B, "R = (" .. fzp(C, p.w0) .. " + " .. fzp(C, p.w1) .. ")/2·" .. num(p.s1 - p.s0)
         .. " = " .. fz(C, p.R) .. " " .. u.uF)
-      Ec(B, "en s = " .. num(p.s) .. " m, a " .. lon(C, abs(f.d)) .. " m del corte")
+      Ec(B, "en s = " .. num(p.s) .. " " .. LG.u .. ", a " .. lon(C, abs(f.d)) .. " " .. LG.u .. " del corte")
     end
   end
   local t, tx, ty, tm = {}, {}, {}, {}
@@ -330,7 +331,7 @@ local function un_corte(C, B, trozo, lado)
     if limpio(f.fy, C.esc) ~= 0 then ty[#ty + 1] = fzp(C, f.fy) end
     if limpio(f.m, C.esc * C.L) ~= 0 then tm[#tm + 1] = mop(C, f.m) end
   end
-  Tab(B, { "Fuerza", "Fx' [" .. u.uF .. "]", "Fy' [" .. u.uF .. "]", "d [m]", "M [" .. u.uM .. "]" }, t)
+  Tab(B, { "Fuerza", "Fx' [" .. u.uF .. "]", "Fy' [" .. u.uF .. "]", "d [" .. LG.u .. "]", "M [" .. u.uM .. "]" }, t)
   Ec(B, "ΣFx' = 0: " .. (izq and "N + " or "−N + ") .. suma(tx) .. " = 0")
   Ec(B, "N = " .. fz(C, N) .. " " .. u.uF)
   Ec(B, "ΣFy' = 0: " .. (izq and "−V + " or "V + ") .. suma(ty) .. " = 0")
@@ -383,8 +384,9 @@ local function cap_resultado(C)
       Pf(B, "Sin momento: ninguna cara se tracciona por flexión.")
     end
     if A and A > 0 then
-      Ec(B, "σ = N/A = " .. fzp(C, N) .. "/" .. num(A) .. " m² = " .. num(N / A * u.F) .. " " .. u.uF .. "/m²")
-      Ec(B, "σ = " .. num(N / A / 1000) .. " MPa")
+      Ec(B, "σ = N/A = " .. fzp(C, N) .. "/" .. num(A) .. " " .. LG.u .. "² = " .. num(N / A * u.F) .. " " .. u.uF .. "/" .. LG.u .. "²")
+      if u.uE == "ksi" or u.uE == "psi" then Ec(B, "σ = " .. num(N / A * u.E) .. " " .. u.uE)
+      else Ec(B, "σ = " .. num(N / A * LG.f * LG.f / 1000) .. " MPa") end
     end
   end
   Pf(B, "σ es solo la parte axial: no incluye la flexión.")

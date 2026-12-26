@@ -2,6 +2,7 @@
 -- (contrato: docs/memoria.md §1, §2, §5 y §6). Sin interfaz: devuelve capitulos y bloques.
 -- Incognitas = columnas de S.equilibrio. M(x) y N(x) salen de core.esfuerzos; las integrales,
 -- de core.poly. El modelo no se vuelve a resolver: res solo se usa para comparar.
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
@@ -441,7 +442,7 @@ end
 
 ---------------------------------------------------------------------- utilidades de capitulo
 local function unX(C, k) return C.inc[C.red[k]].momento and C.u.uM or C.u.uF end
-local function undesp(C, k) return C.inc[C.red[k]].momento and "rad" or "m" end
+local function undesp(C, k) return C.inc[C.red[k]].momento and "rad" or LG.u end
 local function etqX(C)
   local t = {}
   for k = 1, C.g do t[k] = "X" .. k end
@@ -538,7 +539,7 @@ local function cap_estado0(C)
   H(B, "Reacciones")
   tabla_reac(B, C, s.q, F, esc)
   H(B, "Momento M0(x)")
-  Pf(B, "x en m desde el nodo i; M0 en " .. u.uM .. ".")
+  Pf(B, "x en " .. LG.u .. " desde el nodo i; M0 en " .. u.uM .. ".")
   local hay = false
   for e = 1, eq.nb do
     local L = eq.geo[e].L
@@ -560,7 +561,7 @@ local function cap_estado0(C)
   if not hay then Pf(B, "No hay ecuaciones de M0 que mostrar.") end
   if C.hayV then
     H(B, "Cortante V0(x)")
-    Pf(B, "x en m desde el nodo i; V0 en " .. u.uF .. ".")
+    Pf(B, "x en " .. LG.u .. " desde el nodo i; V0 en " .. u.uF .. ".")
     for e = 1, eq.nb do
       local L = eq.geo[e].L
       for _, tr in ipairs(s.tr[e]) do
@@ -670,8 +671,8 @@ local function cap_flex(C)
     detalle(B, C, 1, 0)
   end
   H(B, "Matriz δ y vector δ0")
-  Mat(B, "δ", "m, rad por unidad de X", etqX(C), etqX(C), matriz_D(C))
-  Mat(B, "δ0", "m, rad", etqX(C), { "" }, vector(C.d0, 1))
+  Mat(B, "δ", LG.u .. ", rad por unidad de X", etqX(C), etqX(C), matriz_D(C))
+  Mat(B, "δ0", LG.u .. ", rad", etqX(C), { "" }, vector(C.d0, 1))
   return B
 end
 
@@ -681,8 +682,8 @@ local function cap_compat(C)
   local B = {}
   Pf(B, "El desplazamiento en cada redundante de la primaria debe ser el real:")
   Ec(B, "δ·X = −δ0")
-  Mat(B, "δ", "m, rad por unidad de X", etqX(C), etqX(C), matriz_D(C))
-  Mat(B, "−δ0", "m, rad", etqX(C), { "" }, vector(C.d0, -1))
+  Mat(B, "δ", LG.u .. ", rad por unidad de X", etqX(C), etqX(C), matriz_D(C))
+  Mat(B, "−δ0", LG.u .. ", rad", etqX(C), { "" }, vector(C.d0, -1))
   if g <= DET_G then
     H(B, "Ecuaciones")
     for k = 1, g do

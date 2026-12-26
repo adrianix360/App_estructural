@@ -3,6 +3,7 @@
 -- Una sola expresion para toda la viga: <x-a>^n vale (x-a)^n si x > a y 0 si no (se escribe en
 -- ASCII porque la calculadora no asegura los corchetes angulares). Incognitas: C1, C2 y EI·α de
 -- cada rotula interna (salto de giro).
+local LG = require("core.largo")
 local P = require("core.poly")
 local Elem = require("core.elemento")
 local LA = require("core.linalg")
@@ -332,7 +333,7 @@ local function tabla_terminos(C, B, filas)
   for i, f in ipairs(filas) do
     out[i] = { num(f.a), f.origen, suma({ { f.c * C.u.F, cor(f.a, f.n) } }) }
   end
-  Tab(B, { "a [m]", "Origen", "Término" }, out)
+  Tab(B, { "a [" .. LG.u .. "]", "Origen", "Término" }, out)
 end
 
 local function cap_cargas(C)
@@ -395,10 +396,10 @@ local function cap_integ(C)
   local B = {}
   Pf(B, "Se integra dos veces sin abrir los corchetes: ∫<x-a>^n dx = <x-a>^(n+1)/(n+1).")
   Ec(B, "EI·v'' = M(x)" .. (#C.tt > 0 and " + EI·κ(x)" or ""))
-  Ec(B, "EI = " .. num(V.EI * u.F) .. " " .. u.uF .. "·m²")
+  Ec(B, "EI = " .. num(V.EI * u.F) .. " " .. u.uF .. "·" .. LG.u .. "²")
   for j, k in ipairs(C.rot) do
     local p = V.puntos[k]
-    Pf(B, "Rótula en x = " .. num(p.x) .. " m (nodo " .. p.nodo .. "): el giro salta α" .. j
+    Pf(B, "Rótula en x = " .. num(p.x) .. " " .. LG.u .. " (nodo " .. p.nodo .. "): el giro salta α" .. j
       .. ". Se agrega EIα" .. j .. " desde ahí.")
   end
   local et = saltos(C, 0)
@@ -408,7 +409,7 @@ local function cap_integ(C)
   table.insert(ev, 2, { 1, "C2" })
   Ec(B, "EI·θ = " .. terminos(C, C.ti, et))
   Ec(B, "EI·v = " .. terminos(C, C.tii, ev))
-  Pf(B, "EI·θ en " .. u.uF .. "·m², EI·v en " .. u.uF .. "·m³.")
+  Pf(B, "EI·θ en " .. u.uF .. "·" .. LG.u .. "², EI·v en " .. u.uF .. "·" .. LG.u .. "³.")
   return B
 end
 
@@ -433,7 +434,7 @@ local function frase(C, c)
   local x, nodo = "(" .. num(c.x) .. ")", " en el nodo " .. p.nodo
   if c.tipo == "v" then
     local que = p.resorte and "resorte: v = −R/k" or (c.val ~= 0 and "asentamiento" or "apoyo")
-    return "v" .. x .. " = " .. num(c.val) .. " m", que .. nodo
+    return "v" .. x .. " = " .. num(c.val) .. " " .. LG.u, que .. nodo
   end
   local que = p.resorte_giro and "resorte de giro: θ = −M/k" or (c.val ~= 0 and "giro impuesto" or "empotramiento")
   if not (p.izq and p.der) and c.punto > 1 and c.punto < #C.V.puntos then
@@ -485,9 +486,9 @@ local function cap_conds(C)
     end
   end
   H(B, "Constantes")
-  local filas = { { "C1", num7(C.C1 * F), u.uF .. "·m²" }, { "C2", num7(C.C2 * F), u.uF .. "·m³" } }
+  local filas = { { "C1", num7(C.C1 * F), u.uF .. "·" .. LG.u .. "²" }, { "C2", num7(C.C2 * F), u.uF .. "·" .. LG.u .. "³" } }
   for j = 1, #C.rot do
-    filas[#filas + 1] = { "EIα" .. j, num7(C.al[j] * F), u.uF .. "·m²" }
+    filas[#filas + 1] = { "EIα" .. j, num7(C.al[j] * F), u.uF .. "·" .. LG.u .. "²" }
     filas[#filas + 1] = { "α" .. j, num7(C.al[j] / V.EI), "rad" }
   end
   Tab(B, { "Constante", "Valor", "Unidad" }, filas)
@@ -539,14 +540,14 @@ local function cap_final(C)
   local ev = saltos(C, 1, true)
   table.insert(ev, 1, { C.C1 * F, "x" })
   table.insert(ev, 2, { C.C2 * F, "" })
-  Pf(B, "θ en rad: se divide EI·θ entre EI. v en m: se divide EI·v entre EI.")
-  Ec(B, "EI = " .. num(V.EI * F) .. " " .. u.uF .. "·m²")
+  Pf(B, "θ en rad: se divide EI·θ entre EI. v en " .. LG.u .. ": se divide EI·v entre EI.")
+  Ec(B, "EI = " .. num(V.EI * F) .. " " .. u.uF .. "·" .. LG.u .. "²")
   Ec(B, "EI·θ = " .. terminos(C, C.ti, et))
   Ec(B, "EI·v = " .. terminos(C, C.tii, ev))
   H(B, "En los nodos")
   local filas = {}
   for i, q in ipairs(C.val) do filas[i] = { q.nombre, num(q.x), num(q.th), num(q.v * u.D) } end
-  Tab(B, { "Nodo", "x [m]", "θ [rad]", "v [" .. u.uD .. "]" }, filas)
+  Tab(B, { "Nodo", "x [" .. LG.u .. "]", "θ [rad]", "v [" .. u.uD .. "]" }, filas)
   H(B, "Flecha máxima")
   local m = C.max
   if not m then
@@ -556,21 +557,21 @@ local function cap_final(C)
   local tr = V.tramos[m.t]
   local x = abs(m.x) <= 1e-9 * V.L and 0 or m.x
   if m.borde then
-    Pf(B, "La mayor |v| está en x = " .. num(x) .. " m, un borde de tramo donde θ no es cero.")
+    Pf(B, "La mayor |v| está en x = " .. num(x) .. " " .. LG.u .. ", un borde de tramo donde θ no es cero.")
   else
-    Pf(B, "La mayor |v| está donde θ = 0, entre x = " .. num(tr.x0) .. " y " .. num(tr.x1) .. " m.")
+    Pf(B, "La mayor |v| está donde θ = 0, entre x = " .. num(tr.x0) .. " y " .. num(tr.x1) .. " " .. LG.u .. ".")
   end
   Pf(B, "Corchetes activos en x = " .. num(x) .. ": " .. activos(C, x) .. ". Los demás valen 0.")
   if not m.borde then
     Pf(B, "Abriendo los activos queda:")
     Ec(B, poli(C, P.add(C.K.F[m.t], { C.K.C[m.t] }), C.escT) .. " = 0")
-    Ec(B, "x = " .. num(x) .. " m")
+    Ec(B, "x = " .. num(x) .. " " .. LG.u)
   end
   Pf(B, "Se sustituye en EI·v:")
   Ec(B, "EI·v = " .. sustituir(C, x))
-  Ec(B, "EI·v = " .. num(m.v * V.EI * F) .. " " .. u.uF .. "·m³")
-  Ec(B, "v máx = " .. num(m.v * V.EI * F) .. "/" .. par(V.EI * F) .. " = " .. num(m.v) .. " m")
-  Ec(B, "v máx = " .. num(m.v * u.D) .. " " .. u.uD .. " en x = " .. num(x) .. " m")
+  Ec(B, "EI·v = " .. num(m.v * V.EI * F) .. " " .. u.uF .. "·" .. LG.u .. "³")
+  Ec(B, "v máx = " .. num(m.v * V.EI * F) .. "/" .. par(V.EI * F) .. " = " .. num(m.v) .. " " .. LG.u)
+  Ec(B, "v máx = " .. num(m.v * u.D) .. " " .. u.uD .. " en x = " .. num(x) .. " " .. LG.u)
   Pf(B, m.v < 0 and "Negativa: hacia abajo." or "Positiva: hacia arriba.")
   return B
 end

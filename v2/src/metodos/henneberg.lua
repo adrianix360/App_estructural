@@ -2,6 +2,7 @@
 -- barras) en cerchas complejas (docs/memoria.md §1, §2, §5, §16 y §18).
 -- Cercha pura: B se arma con metodos/cercha.lua (2 filas por nudo). Lo demas: S.equilibrio, con las
 -- cargas de barra como viga simple (igual que en fuerzas.lua). res solo sirve para comparar.
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local LA = require("core.linalg")
@@ -442,7 +443,7 @@ local function cap_matriz(X)
       A[i] = {}
       for j = 1, M.n_inc do A[i][j] = limpio(M.A[i][j], 1) end
     end
-    Mat(B, "B", X.cer and "sin unidad" or "sin unidad; 1/m: Mi, Mj en ΣF", M.fil, M.col, A)
+    Mat(B, "B", X.cer and "sin unidad" or "sin unidad; 1/" .. LG.u .. ": Mi, Mj en ΣF", M.fil, M.col, A)
   else
     Pf(B, "B tiene " .. M.n_inc .. " columnas: no se muestra (máximo " .. MAX_COL .. ").")
   end

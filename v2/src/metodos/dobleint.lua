@@ -1,6 +1,7 @@
 -- metodos/dobleint.lua: memoria del metodo de la doble integracion (vigas horizontales).
 -- Contrato: docs/memoria.md §1, §2, §5, §13 y §13.1. La base comun esta en metodos/viga.lua.
 -- EI·v'' = M(x) + EI·κ por tramo; v hacia arriba, θ antihorario, x desde el extremo izquierdo.
+local LG = require("core.largo")
 local P = require("core.poly")
 local Vg = require("metodos.viga")
 local Rig = require("metodos.rigidez") -- se reutiliza su capitulo "Datos"
@@ -22,7 +23,7 @@ local function suf(C, t) return #C.V.tramos > 1 and tostring(t) or "" end
 
 local function titulo_tramo(C, t)
   local tr = C.V.tramos[t]
-  return "Tramo " .. t .. ": x de " .. num(tr.x0) .. " a " .. num(tr.x1) .. " m"
+  return "Tramo " .. t .. ": x de " .. num(tr.x0) .. " a " .. num(tr.x1) .. " " .. LG.u
 end
 
 -- polinomio en unidades visibles (p en unidades internas de fuerza)
@@ -94,15 +95,15 @@ local function cap_tramos(C)
   local B = {}
   Vg.bloques_reacciones(B, V, C.hiper, u)
   H(B, "Momento flector por tramo")
-  Pf(B, "x en m desde el extremo izquierdo. M en " .. u.uM .. ", positivo si tracciona abajo. "
+  Pf(B, "x en " .. LG.u .. " desde el extremo izquierdo. M en " .. u.uM .. ", positivo si tracciona abajo. "
     .. "M(x) sale de cortar la viga en x y sumar momentos de un lado.")
   local filas = {}
   for k = 1, #V.puntos do filas[k] = { Vg.nombre_punto(V, k), num(V.puntos[k].x) } end
-  Tab(B, { "Nodo", "x [m]" }, filas)
+  Tab(B, { "Nodo", "x [" .. LG.u .. "]" }, filas)
   for t, tr in ipairs(V.tramos) do
     H(B, titulo_tramo(C, t))
     Ec(B, "M" .. suf(C, t) .. "(x) = " .. poli(C, tr.M, C.escM))
-    Ec(B, nEI(C, t) .. " = " .. num(tr.EI * F) .. " " .. u.uF .. "·m²")
+    Ec(B, nEI(C, t) .. " = " .. num(tr.EI * F) .. " " .. u.uF .. "·" .. LG.u .. "²")
   end
   return B
 end
@@ -114,7 +115,7 @@ local function cap_integ(C)
   Pf(B, "En cada tramo se integra dos veces EI·v'' = M(x). Cada integral trae su constante.")
   Ec(B, "EI·θ = ∫M dx + C")
   Ec(B, "EI·v = ∫EI·θ dx + D")
-  Pf(B, "EI·θ en " .. u.uF .. "·m², EI·v en " .. u.uF .. "·m³.")
+  Pf(B, "EI·θ en " .. u.uF .. "·" .. LG.u .. "², EI·v en " .. u.uF .. "·" .. LG.u .. "³.")
   for t, tr in ipairs(V.tramos) do
     H(B, titulo_tramo(C, t))
     local E = nEI(C, t)
@@ -169,7 +170,7 @@ local function frase(C, c)
   local nodo = " en el nodo " .. p.nodo
   if c.tipo == "v" then
     local que = p.resorte and "resorte: v = −R/k" or (c.val ~= 0 and "asentamiento" or "apoyo")
-    return "v" .. suf(C, c.t) .. x .. " = " .. num(c.val) .. " m", que .. nodo
+    return "v" .. suf(C, c.t) .. x .. " = " .. num(c.val) .. " " .. LG.u, que .. nodo
   end
   local que = p.resorte_giro and "resorte de giro: θ = −M/k" or (c.val ~= 0 and "giro impuesto" or "empotramiento")
   return "θ" .. suf(C, c.t) .. x .. " = " .. num(c.val) .. " rad", que .. nodo
@@ -226,8 +227,8 @@ local function cap_const(C)
   Pf(B, "Se resuelven las " .. 2 * K.n .. " ecuaciones usadas.")
   local filas = {}
   for t = 1, K.n do
-    filas[#filas + 1] = { "C" .. t, num7(C.Cn[t] * u.F), u.uF .. "·m²" }
-    filas[#filas + 1] = { "D" .. t, num7(C.Dn[t] * u.F), u.uF .. "·m³" }
+    filas[#filas + 1] = { "C" .. t, num7(C.Cn[t] * u.F), u.uF .. "·" .. LG.u .. "²" }
+    filas[#filas + 1] = { "D" .. t, num7(C.Dn[t] * u.F), u.uF .. "·" .. LG.u .. "³" }
   end
   Tab(B, { "Constante", "Valor", "Unidad" }, filas)
   Pf(B, "Con x desde el extremo izquierdo: C = EI·θ y D = EI·v del polinomio del tramo en x = 0.")
@@ -238,18 +239,18 @@ end
 local function cap_final(C)
   local V, u, F = C.V, C.u, C.u.F
   local B = {}
-  Pf(B, "θ en rad: se divide EI·θ entre EI. v en m: se divide EI·v entre EI.")
+  Pf(B, "θ en rad: se divide EI·θ entre EI. v en " .. LG.u .. ": se divide EI·v entre EI.")
   for t, tr in ipairs(V.tramos) do
     H(B, titulo_tramo(C, t))
     local E = nEI(C, t)
-    Ec(B, E .. " = " .. num(tr.EI * F) .. " " .. u.uF .. "·m²")
+    Ec(B, E .. " = " .. num(tr.EI * F) .. " " .. u.uF .. "·" .. LG.u .. "²")
     Ec(B, E .. "·θ = " .. poli(C, C.th[t], C.escT))
     Ec(B, E .. "·v = " .. poli(C, C.v[t], C.escV))
   end
   H(B, "En los nodos")
   local filas = {}
   for i, q in ipairs(C.val) do filas[i] = { q.nombre, num(q.x), num(q.th), num(q.v * u.D) } end
-  Tab(B, { "Nodo", "x [m]", "θ [rad]", "v [" .. u.uD .. "]" }, filas)
+  Tab(B, { "Nodo", "x [" .. LG.u .. "]", "θ [rad]", "v [" .. u.uD .. "]" }, filas)
   H(B, "Flecha máxima")
   local m = C.max
   if not m then
@@ -260,17 +261,17 @@ local function cap_final(C)
   local x = abs(m.x) <= 1e-9 * V.L and 0 or m.x
   local xs = format("%.7g", x)
   if m.borde then
-    Pf(B, "La mayor |v| está en un borde del tramo " .. t .. " (ahí θ no es cero), x = " .. num(x) .. " m.")
+    Pf(B, "La mayor |v| está en un borde del tramo " .. t .. " (ahí θ no es cero), x = " .. num(x) .. " " .. LG.u .. ".")
   else
     Pf(B, "La mayor |v| está donde θ = 0, en el tramo " .. t .. ":")
     Ec(B, poli(C, C.th[t], C.escT) .. " = 0")
-    Ec(B, "x = " .. num(x) .. " m")
+    Ec(B, "x = " .. num(x) .. " " .. LG.u)
   end
   local s = poli(C, C.v[t], C.escV):gsub("x", xs)
   Ec(B, E .. "·v = " .. s)
-  Ec(B, E .. "·v = " .. num(m.v * V.tramos[t].EI * F) .. " " .. u.uF .. "·m³")
-  Ec(B, "v máx = " .. num(m.v * V.tramos[t].EI * F) .. "/" .. par(V.tramos[t].EI * F) .. " = " .. num(m.v) .. " m")
-  Ec(B, "v máx = " .. num(m.v * u.D) .. " " .. u.uD .. " en x = " .. num(x) .. " m")
+  Ec(B, E .. "·v = " .. num(m.v * V.tramos[t].EI * F) .. " " .. u.uF .. "·" .. LG.u .. "³")
+  Ec(B, "v máx = " .. num(m.v * V.tramos[t].EI * F) .. "/" .. par(V.tramos[t].EI * F) .. " = " .. num(m.v) .. " " .. LG.u)
+  Ec(B, "v máx = " .. num(m.v * u.D) .. " " .. u.uD .. " en x = " .. num(x) .. " " .. LG.u)
   Pf(B, m.v < 0 and "Negativa: hacia abajo." or "Positiva: hacia arriba.")
   return B
 end

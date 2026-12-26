@@ -1,79 +1,118 @@
--- ui/unidades.lua - Unidades de presentacion (docs/arquitectura.md §4.1).
+-- ui/unidades.lua - Unidades de presentacion (docs/interfaz.md §2).
 -- El modelo SIEMPRE esta en kN, m, rad (E en kN/m2, A en m2, I en m4). Este modulo solo convierte
--- lo que se ve y lo que se teclea.
---   U.actual                   "kN-m" | "N-m" | "tf-m"        U.ver  sube con cada cambio de sistema
---   U.set(nombre) -> bool      U.siguiente() -> nombre        U.indice() -> 1..3
+-- lo que se ve y lo que se teclea. Sistema = "fuerza-longitud" (30 combinaciones).
+--   U.actual  "kN-m", "kip-ft"...   U.fu, U.lu  partes    U.ver  sube con cada cambio de sistema
+--   U.set(nombre) -> bool      U.siguiente() -> nombre (favoritos: U.sistemas)
 --   U.factor(cant)             presentacion = interna * factor
 --   U.de_interna(cant, v)      U.a_interna(cant, v)           U.etiqueta(cant) -> "kN", "kN/m", ...
 --   U.num(v, sig)              numero con cifras significativas (sin notacion cientifica)
 --   U.txt(cant, v, sig)        "45 kN·m"                      U.defecto(cant) valor tipico para formularios
+--   U.len(v, sig)              longitud interna (m) -> numero en la longitud elegida (sin unidad)
+--   U.redondo(x) / U.canto_def(x)   medida interna "redonda" en el sistema, cerca de x m
+--   U.viejo()                  true en kN-m, N-m y tf-m (sus textos no cambian)
 -- cant: fuerza, long, dist, momento, mdist (momento repartido), E, A, I, desp, giro, temp, alfa, canto, rig (fuerza/long), rigrot.
+local LG = require("core.largo")
 local U = {}
 
 local floor, abs, log10 = math.floor, math.abs, math.log10
 local format = string.format
 
 local TF = 9.80665                       -- 1 tf = 9.80665 kN
+local LBF = 4.4482216152605              -- 1 lbf = 4.4482216152605 N
 U.TF = TF
-U.sistemas = { "kN-m", "N-m", "tf-m" }
-U.nombres = { "kN, m (E en GPa)", "N, m (SI: E en Pa)", "tf, m (E en kgf/cm2)" }
+U.fuerzas = { "kN", "N", "tf", "kgf", "lbf", "kip" }
+U.longitudes = { "mm", "cm", "m", "in", "ft" }
+U.sistemas = { "kN-m", "N-m", "tf-m", "kip-ft" }     -- favoritos (Q)
 
--- cant = { factor de interna a presentacion, etiqueta }
-local T = {
-  ["kN-m"] = {
-    fuerza = { 1, "kN" }, long = { 1, "m" }, dist = { 1, "kN/m" }, momento = { 1, "kN·m" }, mdist = { 1, "kN·m/m" },
-    E = { 1e-6, "GPa" }, A = { 1e4, "cm²" }, I = { 1e8, "cm4" },
-    desp = { 1000, "mm" }, giro = { 1000, "mrad" }, temp = { 1, "°C" }, alfa = { 1e6, "1e-6/°C" },
-    canto = { 100, "cm" }, rig = { 1, "kN/m" }, rigrot = { 1, "kN·m/rad" },
-  },
-  ["N-m"] = {
-    fuerza = { 1000, "N" }, long = { 1, "m" }, dist = { 1000, "N/m" }, momento = { 1000, "N·m" }, mdist = { 1000, "N·m/m" },
-    E = { 1000, "Pa" }, A = { 1, "m²" }, I = { 1, "m4" },
-    desp = { 1, "m" }, giro = { 1, "rad" }, temp = { 1, "°C" }, alfa = { 1e6, "1e-6/°C" },
-    canto = { 1, "m" }, rig = { 1000, "N/m" }, rigrot = { 1000, "N·m/rad" },
-  },
-  ["tf-m"] = {
-    fuerza = { 1 / TF, "tf" }, long = { 1, "m" }, dist = { 1 / TF, "tf/m" }, momento = { 1 / TF, "tf·m" }, mdist = { 1 / TF, "tf·m/m" },
-    E = { 1000 / TF / 1e4, "kgf/cm²" }, A = { 1e4, "cm²" }, I = { 1e8, "cm4" },
-    desp = { 1000, "mm" }, giro = { 1000, "mrad" }, temp = { 1, "°C" }, alfa = { 1e6, "1e-6/°C" },
-    canto = { 100, "cm" }, rig = { 1 / TF, "tf/m" }, rigrot = { 1 / TF, "tf·m/rad" },
-  },
-}
--- valor "redondo" por omision (equivale a ~10 kN) para los formularios
-local DEFECTO = { ["kN-m"] = 10, ["N-m"] = 10000, ["tf-m"] = 1 }
+-- unidades por kN y por m
+local F = { N = 1000, kN = 1, kgf = 1000 / TF, tf = 1 / TF, lbf = 1000 / LBF, kip = 1 / LBF }
+local L = { mm = 1000, cm = 100, m = 1, ["in"] = 1 / 0.0254, ft = 1 / 0.3048 }
+-- medida "redonda": unidades de longitud que se ofrecen por cada metro
+local R = { mm = 1000, cm = 100, m = 1, ["in"] = 40, ft = 3 }
 
-U.actual = "kN-m"
+-- cant = { factor de interna a presentacion, etiqueta }. E depende de la fuerza; seccion,
+-- desplazamientos y temperatura, de si la longitud es inglesa (in, ft).
+local function tabla(f, l)
+  local ff, ll = F[f], L[l]
+  local T = {
+    fuerza = { ff, f }, long = { ll, l }, dist = { ff / ll, f .. "/" .. l }, momento = { ff * ll, f .. "·" .. l },
+    mdist = { ff, f .. "·" .. l .. "/" .. l }, rig = { ff / ll, f .. "/" .. l }, rigrot = { ff * ll, f .. "·" .. l .. "/rad" },
+  }
+  if f == "kgf" or f == "tf" then T.E = { 1000 / TF / 1e4, "kgf/cm²" }
+  elseif f == "lbf" then T.E = { ff * 0.0254 * 0.0254, "psi" }
+  elseif f == "kip" then T.E = { ff * 0.0254 * 0.0254, "ksi" }
+  else T.E = { 1e-6, "GPa" } end
+  if l == "in" or l == "ft" then
+    local i = L["in"]
+    T.A, T.I = { i * i, "in²" }, { i * i * i * i, "in4" }
+    T.desp, T.canto = { i, "in" }, { i, "in" }
+    T.temp, T.alfa = { 1.8, "°F" }, { 1e6 / 1.8, "1e-6/°F" }
+  else
+    T.A, T.I = { 1e4, "cm²" }, { 1e8, "cm4" }
+    T.desp, T.canto = { 1000, "mm" }, { 100, "cm" }
+    T.temp, T.alfa = { 1, "°C" }, { 1e6, "1e-6/°C" }
+  end
+  T.giro = { 1000, "mrad" }
+  if f == "N" and l == "m" then          -- SI puro
+    T.E, T.A, T.I = { 1000, "Pa" }, { 1, "m²" }, { 1, "m4" }
+    T.desp, T.canto, T.giro = { 1, "m" }, { 1, "m" }, { 1, "rad" }
+  end
+  return T
+end
+
 U.ver = 0
-local cur = T["kN-m"]
+local cur
 
 function U.set(nombre)
-  if not T[nombre] then return false end
+  if type(nombre) ~= "string" then return false end
+  local f, l = nombre:match("^(%a+)%-(%a+)$")
+  if not (F[f] and L[l]) then return false end
   if nombre ~= U.actual then
-    U.actual = nombre
-    cur = T[nombre]
+    U.actual, U.fu, U.lu = nombre, f, l
+    cur = tabla(f, l)
+    LG.u, LG.f, LG.T = l, L[l], cur.temp[2]
     U.ver = U.ver + 1
   end
   return true
 end
 
+U.set("kN-m")
+U.ver = 0
+
 function U.indice()
   for i = 1, #U.sistemas do if U.sistemas[i] == U.actual then return i end end
-  return 1
+  return 0
 end
 
 function U.siguiente()
-  local i = U.indice() % #U.sistemas + 1
-  U.set(U.sistemas[i])
+  U.set(U.sistemas[U.indice() % #U.sistemas + 1])
   return U.actual
 end
+
+-- EI relativo: el valor calculado en kN y m pasa a la longitud elegida (y·EI ~ L³, θ·EI ~ L²)
+function U.rel(cant) return cur.long[1] ^ (cant == "desp" and 3 or 2) end
+
+function U.viejo() return U.actual == "kN-m" or U.actual == "N-m" or U.actual == "tf-m" end
 
 function U.factor(cant) return cur[cant][1] end
 function U.etiqueta(cant) return cur[cant][2] end
 function U.de_interna(cant, v) return v * cur[cant][1] end
 function U.a_interna(cant, v) return v / cur[cant][1] end
+
+-- 10 kN (o kN/m, kN·m) en la unidad elegida, redondeado a 1, 2 o 5
 function U.defecto(cant)
-  if cant == "fuerza" or cant == "dist" or cant == "momento" or cant == "mdist" then return DEFECTO[U.actual] end
-  return 1
+  if not (cant == "fuerza" or cant == "dist" or cant == "momento" or cant == "mdist") then return 1 end
+  local v = 10 * cur[cant][1]
+  local p = 10 ^ floor(log10(v))
+  local m = v / p
+  if m < 1.5 then return p elseif m < 3.2 then return 2 * p elseif m < 7.1 then return 5 * p end
+  return 10 * p
+end
+
+function U.redondo(x) return x * R[U.lu] / cur.long[1] end
+function U.canto_def(x)
+  if cur.canto[2] == "in" then return x * 40 / cur.canto[1] end
+  return x
 end
 
 -- Cifras significativas sin notacion cientifica; |v| < 1e-6 se muestra 0.
@@ -97,5 +136,7 @@ end
 function U.txt(cant, v, sig)
   return U.num(v * cur[cant][1], sig) .. " " .. cur[cant][2]
 end
+
+function U.len(v, sig) return U.num(v * cur.long[1], sig) end
 
 return U

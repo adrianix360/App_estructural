@@ -2,6 +2,7 @@
 -- (contrato: docs/memoria.md §1, §2, §5 y §14). Sin interfaz: devuelve capitulos y bloques.
 -- Punto, parte de Q (estado unitario en la primaria) y aportes salen de metodos/punto.lua;
 -- M(x) y N(x) reales, de res.
+local LG = require("core.largo")
 local Pt = require("metodos.punto")
 local F = require("metodos.fuerzas")
 local Elem = require("core.elemento")
@@ -208,14 +209,14 @@ local function cap_esfuerzos(C)
       Ec(B, NOMR[a.d] .. a.nodo .. " = " .. con_Q(num(limpio(a.R, C.escF) * u.F), num(a.r)))
     end
   end
-  Pf(B, "x en m desde el nodo i; M en " .. u.uM .. " (+ tracciona la cara −y local) y N en "
+  Pf(B, "x en " .. LG.u .. " desde el nodo i; M en " .. u.uM .. " (+ tracciona la cara −y local) y N en "
     .. u.uF .. " (tracción +). Q en " .. C.uQ .. ".")
   for _, e in ipairs(detalladas(B, C)) do
     local L = eq.geo[e].L
     H(B, titulo_barra(C, e))
     if C.solo_m and not cuenta_N(C, e) then Pf(B, "N se desprecia (Solo M).") end
     for _, tr in ipairs(C.tr[e]) do
-      Pf(B, "Tramo de x = " .. num(tr.x0) .. " a " .. num(tr.x1) .. " m")
+      Pf(B, "Tramo de x = " .. num(tr.x0) .. " a " .. num(tr.x1) .. " " .. LG.u)
       if not Pt.es_cercha(C.V, e) then
         Ec(B, "M(x) = " .. con_Q(Pt.poli(tr.M, L, C.escF, u.F), txt_m(C, e)))
       end
@@ -236,7 +237,7 @@ local function cap_derivadas(C)
   Pf(B, "Al derivar respecto a Q queda lo que multiplica a Q.")
   Ec(B, "∂M/∂Q = m(x)")
   Ec(B, "∂N/∂Q = n(x)")
-  Pf(B, "x en m desde el nodo i.")
+  Pf(B, "x en " .. LG.u .. " desde el nodo i.")
   for _, e in ipairs(detalladas(B, C)) do
     H(B, titulo_barra(C, e))
     if not Pt.es_cercha(C.V, e) then Ec(B, "∂M/∂Q = " .. txt_m(C, e)) end
@@ -260,7 +261,7 @@ local function detalle_barra(B, C, a)
   local int = M and "∫M·(∂M/∂Q) dx" or V and "∫V·(∂V/∂Q) dx" or "∫N·(∂N/∂Q) dx"
   local rig = M and "EI" or V and "G·As" or "EA"
   Pf(B, M and "Flexión:" or V and "Cortante:" or "Deformación axial:")
-  Ec(B, rig .. " = " .. num(a.den * f) .. " " .. u.uF .. (M and "·m²" or ""))
+  Ec(B, rig .. " = " .. num(a.den * f) .. " " .. u.uF .. (M and "·" .. LG.u .. "²" or ""))
   for _, t in ipairs(a.tramos) do
     Ec(B, int .. " de " .. num(t[1]) .. " a " .. num(t[2]) .. ": " .. num(t[3] * f))
   end
@@ -323,7 +324,7 @@ local function cap_integracion(C)
       filas[#filas + 1] = { tostring(e), num(limpio(area / L, C.escF) * f),
         num(limpio(V.n[e], C.escV)), num(L), num(b.E * b.A * f), num(a and a.v * C.fd or 0) }
     end
-    Tab(B, { "Barra", "N [" .. u.uF .. "]", "∂N/∂Q", "L [m]", "EA [" .. u.uF .. "]",
+    Tab(B, { "Barra", "N [" .. u.uF .. "]", "∂N/∂Q", "L [" .. LG.u .. "]", "EA [" .. u.uF .. "]",
       "Aporte [" .. C.ud .. "]" }, filas)
     if variable then
       Pf(B, "Con carga axial repartida o intermedia, N es el valor medio en la barra (∫N dx/L).")
@@ -341,7 +342,7 @@ local function cap_integracion(C)
         Ec(B, s .. " = " .. par(V.n[a.e]) .. "·" .. par(a.eps) .. "·" .. num(L))
       else
         Pf(B, "Barra " .. a.e .. ", gradiente: κ·∫(∂M/∂Q) dx")
-        Ec(B, "κ = " .. num(a.kap) .. " 1/m")
+        Ec(B, "κ = " .. num(a.kap) .. " 1/" .. LG.u)
         Ec(B, "∫(∂M/∂Q) dx = " .. num(a.num))
         Ec(B, s .. " = " .. par(a.kap) .. "·" .. par(a.num))
       end
@@ -353,7 +354,7 @@ local function cap_integracion(C)
     if a.tipo == "resorte" then
       if not tit then H(B, "Resortes"); tit = true end
       local giro = a.k == 3
-      local uk = giro and (u.uM .. "/rad") or (u.uF .. "/m")
+      local uk = giro and (u.uM .. "/rad") or (u.uF .. "/" .. LG.u)
       Pf(B, "Resorte " .. Pt.NOMGDL[a.k] .. " del nodo " .. a.nodo .. ": R·(∂R/∂Q)/k")
       Ec(B, "R = " .. num(a.R * f) .. " " .. (giro and u.uM or u.uF))
       Ec(B, "∂R/∂Q = " .. num(a.r))
@@ -366,7 +367,7 @@ local function cap_integracion(C)
   for _, a in ipairs(C.ap) do
     if a.tipo == "asent" then
       if not tit then H(B, "Asentamientos"); tit = true end
-      local un = a.k == 3 and "rad" or "m"
+      local un = a.k == 3 and "rad" or LG.u
       Pf(B, "Apoyo " .. Pt.NOMGDL[a.k] .. " del nodo " .. a.nodo .. ": −(∂R/∂Q)·Δapoyo")
       Ec(B, "∂R/∂Q = " .. num(a.r))
       Ec(B, "Δapoyo = " .. num(a.D) .. " " .. un)
@@ -481,7 +482,7 @@ local function cap_comprob(C)
   local der = (a - b) / (2 * h)
   local ruido = 1e-11 * (abs(a) + abs(b)) / h
   if abs(der) <= max(ruido, 1e-10 * C.ref) then der = 0 end
-  local uU = " " .. u.uF .. "·m"
+  local uU = " " .. u.uF .. "·" .. LG.u
   Ec(B, "h = " .. num(hv) .. " " .. C.uQ)
   Ec(B, U .. "(h) = " .. num(a * u.F) .. uU)
   Ec(B, U .. "(−h) = " .. num(b * u.F) .. uU)

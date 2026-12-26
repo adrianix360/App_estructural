@@ -2,6 +2,7 @@
 -- (contrato: docs/memoria.md §1, §2, §5 y §7). Sin interfaz: devuelve capitulos y bloques.
 -- Hipotesis: las barras no cambian de longitud. Incognitas: giros de nudo θ y desplazamientos
 -- independientes Δ. Momentos de extremo antihorarios positivos (los fl[3], fl[6] del nucleo).
+local LG = require("core.largo")
 local S = require("core.solver")
 local Elem = require("core.elemento")
 local LA = require("core.linalg")
@@ -593,23 +594,23 @@ local function texto_carga(q, L, u)
   local ejes = { GY = "Y", GX = "X", L = "y local", LX = "x local" }
   local dir = ejes[q.dir or "GY"]
   if q.t == "P" then
-    return "Puntual " .. num((q.p or 0) * u.F) .. " " .. u.uF .. " según " .. dir .. ", a = " .. num(q.a) .. " m."
+    return "Puntual " .. num((q.p or 0) * u.F) .. " " .. u.uF .. " según " .. dir .. ", a = " .. num(q.a) .. " " .. LG.u .. "."
   elseif q.t == "M" then
-    return "Momento " .. num((q.m or 0) * u.F) .. " " .. u.uM .. ", a = " .. num(q.a) .. " m."
+    return "Momento " .. num((q.m or 0) * u.F) .. " " .. u.uM .. ", a = " .. num(q.a) .. " " .. LG.u .. "."
   elseif q.t == "m" then
-    return "Momento repartido " .. num((q.m or 0) * u.F) .. " " .. u.uM .. "/m, de " .. num(q.a or 0) .. " a "
-      .. num(q.b or L) .. " m."
+    return "Momento repartido " .. num((q.m or 0) * u.F) .. " " .. u.uM .. "/" .. LG.u .. ", de " .. num(q.a or 0) .. " a "
+      .. num(q.b or L) .. " " .. LG.u .. "."
   elseif q.t == "w" then
     local w1, w2 = q.w1 or 0, q.w2 or q.w1 or 0
     local s = "Distribuida " .. num(w1 * u.F)
     if w2 ~= w1 then s = s .. " a " .. num(w2 * u.F) end
-    return s .. " " .. u.uF .. "/m según " .. dir .. ", de " .. num(q.a or 0) .. " a " .. num(q.b or L) .. " m."
+    return s .. " " .. u.uF .. "/" .. LG.u .. " según " .. dir .. ", de " .. num(q.a or 0) .. " a " .. num(q.b or L) .. " " .. LG.u .. "."
   end
   if q.err then
     return "Error de fabricación: ε = δ/L = " .. num(q.du) .. "."
   end
-  local s = "Térmica: Δu = " .. num(q.du or 0) .. " °C"
-  if (q.dg or 0) ~= 0 then s = s .. ", Δg = " .. num(q.dg) .. " °C, h = " .. num(q.h) .. " m" end
+  local s = "Térmica: Δu = " .. num(q.du or 0) .. " " .. LG.T
+  if (q.dg or 0) ~= 0 then s = s .. ", Δg = " .. num(q.dg) .. " " .. LG.T .. ", h = " .. num(q.h) .. " " .. LG.u end
   return s .. ", α = " .. num(q.alfa or 1.2e-5) .. "."
 end
 
@@ -621,7 +622,7 @@ local function cap_datos(C)
   H(B, "Nodos")
   local filas = {}
   for i, n in ipairs(modelo.nodos) do filas[i] = { tostring(i), num(n.x), num(n.y) } end
-  Tab(B, { "Nodo", "x [m]", "y [m]" }, filas)
+  Tab(B, { "Nodo", "x [" .. LG.u .. "]", "y [" .. LG.u .. "]" }, filas)
   H(B, "Barras")
   filas = {}
   for e, b in ipairs(modelo.barras) do
@@ -631,8 +632,8 @@ local function cap_datos(C)
       (g.ri and g.rj) and "-" or num(el.EI * u.F),
       (g.ri and g.rj) and "i, j" or (g.ri and "i") or (g.rj and "j") or "no" }
   end
-  Tab(B, { "Barra", "i-j", "L [m]", "EI", "Rótulas" }, filas)
-  Pf(B, "EI en " .. u.uF .. "·m².")
+  Tab(B, { "Barra", "i-j", "L [" .. LG.u .. "]", "EI", "Rótulas" }, filas)
+  Pf(B, "EI en " .. u.uF .. "·" .. LG.u .. "².")
   H(B, "Apoyos")
   for i, n in ipairs(modelo.nodos) do
     if n.apoyo then
@@ -643,7 +644,7 @@ local function cap_datos(C)
           t[#t + 1] = nom .. " = " .. num(sis.presc[g])
         elseif sis.kres[g] > 0 then
           t[#t + 1] = "resorte en " .. nom .. " = " .. num(sis.kres[g] * u.F)
-            .. " " .. (k == 3 and (u.uM .. "/rad") or (u.uF .. "/m"))
+            .. " " .. (k == 3 and (u.uM .. "/rad") or (u.uF .. "/" .. LG.u))
         end
       end
       if #t > 0 then Pf(B, "Nodo " .. i .. ": " .. concat(t, ", ")) end
@@ -694,7 +695,7 @@ local function cap_incognitas(C)
   end
   for k = 1, K.m do Ec(B, "Δ" .. k .. " = " .. nombre_tras(K.dg[k])) end
 
-  H(B, "Traslaciones de los nodos [m]")
+  H(B, "Traslaciones de los nodos [" .. LG.u .. "]")
   local hay = false
   for i = 1, sis.nn do
     for c = 1, 2 do
@@ -738,7 +739,7 @@ local function formula_fem(C, B, e)
     local a = abs(wy * F)
     local den, frm = 12, "wL²/12"
     if hinge then den, frm = 8, "wL²/8" end
-    Ec(B, "w perpendicular = " .. num(wy * F) .. " " .. u.uF .. "/m")
+    Ec(B, "w perpendicular = " .. num(wy * F) .. " " .. u.uF .. "/" .. LG.u)
     local function linea(pref, sub, v)
       Ec(B, pref .. sub .. " = " .. sg(v) .. frm .. " = " .. sg(v) .. num(a) .. "·" .. num(L) .. "²/" .. den
         .. " = " .. num(v * F))
@@ -753,7 +754,7 @@ local function formula_fem(C, B, e)
     local bb = L - a
     if py == 0 or a <= 1e-9 * L or bb <= 1e-9 * L then return false end
     local P = abs(py * F)
-    Ec(B, "P perpendicular = " .. num(py * F) .. " " .. u.uF .. ", a = " .. num(a) .. ", b = " .. num(bb) .. " m")
+    Ec(B, "P perpendicular = " .. num(py * F) .. " " .. u.uF .. ", a = " .. num(a) .. ", b = " .. num(bb) .. " " .. LG.u)
     local v1, v2 = el.f0[3], el.f0[6]
     Ec(B, "FEM" .. sij .. " = " .. sg(v1) .. "Pab²/L² = " .. sg(v1) .. num(P) .. "·" .. num(a) .. "·" .. num(bb)
       .. "²/" .. num(L) .. "² = " .. num(v1 * F))
@@ -804,7 +805,7 @@ local function cap_barras(C)
   local modelo, u = C.modelo, C.u
   local F = u.F
   local B = {}
-  Pf(B, "Mij es el momento en el extremo i de la barra i-j. En " .. u.uM .. ", con θ en rad y Δ en m.")
+  Pf(B, "Mij es el momento en el extremo i de la barra i-j. En " .. u.uM .. ", con θ en rad y Δ en " .. LG.u .. ".")
   Ec(B, "Mij = FEM + (2EI/L)(2θi + θj − 3ψ)")
   Ec(B, "Con rótula en j: Mij = FEM' + (3EI/L)(θi − ψ)")
   Pf(B, "Lo conocido (apoyos, asentamientos) se suma a la constante.")
@@ -897,18 +898,18 @@ local function cap_solucion(C)
     for j = 1, K.n do A[i][j] = limpio(C.A[i][j], esc) * F end
     b[i] = { limpio(C.b[i], C.esc) * F }
   end
-  Mat(B, "A", u.uF .. ", m", C.et, C.et, A)
+  Mat(B, "A", u.uF .. ", " .. LG.u, C.et, C.et, A)
   Mat(B, "b", u.uF .. ", " .. u.uM, C.et, { "" }, b)
   Pf(B, "Se resuelve por eliminación de Gauss.")
   local eq = esc_q(C)
   local x = {}
   for k = 1, K.n do x[k] = { limpio(C.q[k], eq) } end
-  Mat(B, "x", "rad, m", C.et, { "" }, x)
+  Mat(B, "x", "rad, " .. LG.u, C.et, { "" }, x)
   H(B, "Resultado")
   for k = 1, K.n do
     local v = limpio(C.q[k], eq)
     if k <= K.nth then Ec(B, C.et[k] .. " = " .. num(v) .. " rad")
-    else Ec(B, C.et[k] .. " = " .. num(v) .. " m = " .. num(v * u.D) .. " " .. u.uD) end
+    else Ec(B, C.et[k] .. " = " .. num(v) .. " " .. LG.u .. " = " .. num(v * u.D) .. " " .. u.uD) end
   end
   return B
 end

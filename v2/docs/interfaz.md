@@ -23,10 +23,15 @@ Sistema = fuerza × longitud: N, kN, kgf, tf, lbf, kip × mm, cm, m, in, ft (30 
 
 - Coherencia obligatoria: momento = fuerza·longitud, carga = fuerza/longitud, rigideces igual. La Memoria opera con esos números, así que
   cada cuenta escrita debe cerrar en los 30.
-- E, A, I, canto y desplazamientos: métrico como hoy (GPa, cm², cm4, cm, mm; con kgf y tf, kgf/cm²); inglés: ksi (psi con lbf), in², in4, in, in.
-  Los tres sistemas actuales quedan idénticos. Temperatura: °C en métrico, °F en inglés (diferencias: ×9/5).
-- Se elige fuerza y luego longitud; Q recorre los favoritos (los tres actuales y kip-ft). Entradas y formularios, valores por omisión, ejes, grilla,
-  catálogo, sección variable, plantillas, Tabla, Ecs, Memoria y CAS usan el sistema elegido. Ningún "m", "cm" o "kN" escrito fijo.
+- E depende de la **fuerza**: GPa con N y kN, kgf/cm² con kgf y tf, psi con lbf, ksi con kip.
+- A, I, canto, desplazamientos y temperatura dependen de la **longitud**: con mm, cm o m van cm², cm4, cm, mm y °C; con in o ft, in², in4, in, in y °F
+  (diferencias ×9/5). Giros en mrad. Excepción: N-m es SI puro (Pa, m², m4, m, rad). Los sistemas kN-m, N-m y tf-m quedan idénticos a la v2.7.
+- Menú en dos pasos: fuerza y después longitud, con el actual marcado (ESC en cualquiera no cambia nada). Q recorre los favoritos:
+  kN-m, N-m, tf-m, kip-ft.
+- Entradas y formularios, valores por omisión (redondos en cada sistema), ejes, rejilla, snap, grilla, zoom, catálogo, sección variable, plantillas,
+  Tabla, Ecs, Memoria y CAS usan el sistema elegido. Un campo sin tocar devuelve el valor exacto, sin redondeo de ida y vuelta.
+- Límite: con EI relativo **y** resortes (rigidez real), la Memoria va en m y lo dice. Las propiedades por omisión de una barra nueva
+  (E, A, I) son las mismas en todos los sistemas, sin redondear a cada unidad.
 
 ## 3. Tema oscuro
 

@@ -14,19 +14,19 @@ local TITULO = "Buscar x"
 
 -- factor (interna -> pantalla) y unidad de un campo; con EI relativo θ e y son ×1/EI
 local function unidad(campo)
-  if Res.res.rel and (campo == "th" or campo == "y") then return 1, "×1/EI" end
+  if Res.res.rel and (campo == "th" or campo == "y") then return U.rel(CANT[campo]), "×1/EI" end
   return U.factor(CANT[campo]), U.etiqueta(CANT[campo])
 end
 
 local function linea(it, campo, v)
   local k = unidad(campo)
   local L = it.L
-  local s = "B" .. it.e .. "  x="
+  local s, uL = "B" .. it.e .. "  x=", U.etiqueta("long")
   if it.tipo == "intervalo" then
-    return "B" .. it.e .. "  x de " .. U.num(it.x0) .. " a " .. U.num(it.x1) .. " m  "
+    return "B" .. it.e .. "  x de " .. U.len(it.x0) .. " a " .. U.len(it.x1) .. " " .. U.etiqueta("long") .. "  "
       .. NOMBRE[campo] .. "=" .. v .. " (constante)"
   end
-  s = s .. U.num(it.x) .. " m  x/L=" .. U.num(it.x / L, 3) .. "  "
+  s = s .. U.len(it.x) .. " " .. uL .. "  x/L=" .. U.num(it.x / L, 3) .. "  "
   if it.tipo == "salto" then
     return s .. "salto: de " .. U.num(it.de * k) .. " a " .. U.num(it.a * k)
   end

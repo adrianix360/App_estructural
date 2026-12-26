@@ -5,6 +5,7 @@
 --   V = (Ma + Mb)/L + V0      V0 = cortante en el corte de las cargas de la barra como viga simple
 --   N = F'b + cargas axiales sobre el corte
 --   Q = V·uy + N·ux           (parte horizontal)     ΣQ = ΣH (fuerzas horizontales sobre el corte)
+local LG = require("core.largo")
 local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
 local F = require("metodos.fuerzas")
@@ -358,7 +359,7 @@ local function cap_pisos(C)
     filas[i] = { tostring(p.n), lon(C, p.yi), lon(C, p.ys), lon(C, p.H), lon(C, p.ym) }
     cols[i] = { tostring(p.n), lista_barras(p), p.movil and "sí" or "no" }
   end
-  Tab(B, { "Piso", "y abajo", "y arriba", "H [m]", "corte y" }, filas)
+  Tab(B, { "Piso", "y abajo", "y arriba", "H [" .. LG.u .. "]", "corte y" }, filas)
   Tab(B, { "Piso", "Barras cortadas", "Se desplaza" }, cols)
   Pf(B, "Se desplaza: sus nudos pueden moverse de lado con barras que no se alargan.")
   local alguno = false
@@ -384,18 +385,18 @@ local function cortante_columna(C, B, p, K)
   local largo = abs(K.L - p.H) > C.tol
   Ec(B, "Mi = " .. mo(C, K.Ma) .. " (nodo " .. K.na .. "), Mj = " .. mo(C, K.Mb)
     .. " (nodo " .. K.nb .. ") " .. u.uM)
-  Ec(B, "L = " .. lon(C, K.L) .. " m")
+  Ec(B, "L = " .. lon(C, K.L) .. " " .. LG.u)
   if largo and K.vertical then Pf(B, "La columna pasa de un piso: se divide por su L, no por H.") end
   if #K.cargas > 0 then
     Pf(B, "Carga de la barra: V0, su cortante en el corte como viga simple (perpendicular a la barra).")
-    Ec(B, "el corte está a " .. lon(C, K.sc) .. " m del nodo " .. K.na)
+    Ec(B, "el corte está a " .. lon(C, K.sc) .. " " .. LG.u .. " del nodo " .. K.na)
     local t = {}
     for _, q in ipairs(K.cargas) do
       if q.t == "M" then
         Ec(B, "par: " .. mo(C, q.m) .. " " .. u.uM)
         t[#t + 1] = mop(C, q.m)
       elseif q.t == "P" then
-        Ec(B, "puntual: " .. fz(C, q.R) .. " " .. u.uF .. " a " .. lon(C, q.s) .. " m")
+        Ec(B, "puntual: " .. fz(C, q.R) .. " " .. u.uF .. " a " .. lon(C, q.s) .. " " .. LG.u)
         t[#t + 1] = fzp(C, q.R) .. "·" .. lon(C, q.s)
       else
         Ec(B, "repartida: total " .. fz(C, q.R) .. " " .. u.uF .. ", momento al pie " .. mo(C, q.S) .. " " .. u.uM)
@@ -429,8 +430,8 @@ end
 
 local function cap_piso(C, p)
   local B, u = {}, C.u
-  H(B, "Piso " .. p.n .. ": corte en y = " .. lon(C, p.ym) .. " m")
-  Ec(B, "H = " .. lon(C, p.H) .. " m, barras " .. lista_barras(p))
+  H(B, "Piso " .. p.n .. ": corte en y = " .. lon(C, p.ym) .. " " .. LG.u)
+  Ec(B, "H = " .. lon(C, p.H) .. " " .. LG.u .. ", barras " .. lista_barras(p))
   H(B, "Fuerzas horizontales sobre el corte")
   if #p.fuerzas == 0 then
     Pf(B, "No hay.")
@@ -472,7 +473,7 @@ local function cap_deriva(C)
   Pf(B, "Δ: desplazamiento horizontal arriba menos abajo de cada piso, en cada barra cortada (+ hacia +X).")
   for i = #C.pisos, 1, -1 do
     local p = C.pisos[i]
-    H(B, "Piso " .. p.n .. ", H = " .. lon(C, p.H) .. " m")
+    H(B, "Piso " .. p.n .. ", H = " .. lon(C, p.H) .. " " .. LG.u)
     local filas, D = {}, 0
     for j, K in ipairs(p.K) do
       filas[j] = { tostring(K.e), dz(C, K.ua), dz(C, K.ub), dz(C, K.D),
