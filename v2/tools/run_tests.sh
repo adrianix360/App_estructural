@@ -8,10 +8,15 @@ export LUA_PATH="./?.lua;./tests/?.lua;./src/?.lua"
 if [ -f src/main.lua ]; then
   python -I tools/build.py --no-tns || { echo "FALLO: build"; exit 1; }
 fi
+# Las pruebas no dependen entre si: corren varias a la vez (JOBS) y la salida se junta en orden.
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+export LUA tmp
+ls tests/test_*.lua | xargs -P "${JOBS:-3}" -I{} bash -c \
+  'n=$(basename {}); if "$LUA" {} > "$tmp/$n.out" 2>&1; then echo ok > "$tmp/$n.res"; fi'
 pass=0; fail=0; failed=""
 for t in tests/test_*.lua; do
-  [ -e "$t" ] || continue
-  if "$LUA" "$t"; then pass=$((pass+1)); echo "PASS $t"
+  n=$(basename "$t"); cat "$tmp/$n.out"
+  if [ -e "$tmp/$n.res" ]; then pass=$((pass+1)); echo "PASS $t"
   else fail=$((fail+1)); failed="$failed $t"; echo "FAIL $t"; fi
 done
 echo "== Resumen: $pass ok, $fail fallo(s)${failed:+ ->$failed}"

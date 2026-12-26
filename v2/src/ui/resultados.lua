@@ -337,9 +337,26 @@ function R.unidades_cambiaron()
   R.ver = R.ver + 1
   local c = R.cur
   if c and R.res then
-    if c.e then punto_barra(c.e, c.x, c.src)
+    if c.e then punto_barra(c.e, c.x, c.src, c.bus)
     elseif c.nodo then punto_nodo(c.nodo, c.src) end
   end
+end
+
+-- barra activa: la del cursor o las ecuaciones; si no, la seleccionada al modelar
+function R.barra_activa()
+  local c = R.cur
+  local e = (c and c.e) or (R.modo ~= "ecs" and R.barra_sel and R.barra_sel()) or R.eb
+  if not (R.res and R.res.barras[e]) then e = 1 end
+  return e
+end
+
+-- "Buscar x": abre la vista de la magnitud y deja el cursor en el resultado elegido
+function R.ir_a(campo, it, valor, tol)
+  if not (R.res and R.res.barras[it.e]) then return end
+  R.set_vista((campo == "th" or campo == "y") and "def" or campo)
+  local x = it.x or (it.x0 + it.x1) / 2
+  punto_barra(it.e, x, "tecla", { campo = campo, valor = valor, tol = tol, tipo = it.tipo,
+    lado = it.lado, x0 = it.x0, x1 = it.x1, de = it.de, a = it.a })
 end
 
 function R.siguiente(dir)
@@ -383,30 +400,65 @@ local function nodo_cerca(px, py, tol)
 end
 
 -- ------------------------------------------------------------ valor puntual
-function punto_barra(e, x, src)
+-- bus: punto elegido en "Buscar x" { campo, valor (interno), tol, tipo, lado, x0, x1, de, a }
+function punto_barra(e, x, src, bus)
   local res = R.res
   local rb = res and res.barras[e]
   if not rb then return nil end
   if x < 0 then x = 0 elseif x > rb.L then x = rb.L end
   local N, Vv, M, th, v, u = E.eval(res, e, x)
+  if bus and bus.lado == "izq" then
+    for _, t in ipairs(rb.tramos) do
+      if abs(t.x1 - x) <= 1e-7 * rb.L then
+        N, Vv, M = PL.eval(t.N, x), PL.eval(t.V, x), PL.eval(t.M, x)
+        th, v, u = PL.eval(t.th, x), PL.eval(t.y, x), PL.eval(t.u, x)
+        break
+      end
+    end
+  end
+  if bus then
+    -- el campo buscado muestra exactamente el valor (en un salto, el punto del tramo vertical)
+    local val = { N = N, V = Vv, M = M, th = th, y = v }
+    if bus.tipo == "salto" or abs(val[bus.campo] - bus.valor) <= bus.tol then val[bus.campo] = bus.valor end
+    N, Vv, M, th, v = val.N, val.V, val.M, val.th, val.y
+  end
   local ux = rb.c * u - rb.s * v
   local uy = rb.s * u + rb.c * v
   local d = sqrt(ux * ux + uy * uy)
   local c = R.cur
   if not c then c = {}; R.cur = c end
-  c.e, c.nodo, c.x, c.src = e, nil, x, src
+  c.e, c.nodo, c.x, c.src, c.bus = e, nil, x, src, bus
   c.N, c.V, c.M, c.th, c.v, c.u, c.ux, c.uy = N, Vv, M, th, v, u, ux, uy
   local kF, kM = U.factor("fuerza"), U.factor("momento")
   local uF, uM = U.etiqueta("fuerza"), U.etiqueta("momento")
   local kD, uD = R.unid_desp()
   local sN, sV, sM = num(N * kF), num(Vv * kF), num(M * kM)
   local sd = num(d * kD)
+  local extra
+  if bus then
+    local nom, k, un = bus.campo, kF, uF
+    if nom == "M" then k, un = kM, uM
+    elseif nom == "th" then nom, k, un = "θ", res.rel and 1 or U.factor("giro"), res.rel and "×1/EI" or U.etiqueta("giro")
+    elseif nom == "y" then k, un = res.rel and 1 or U.factor("desp"), res.rel and "×1/EI" or U.etiqueta("desp") end
+    local sb = num(bus.valor * k, 6)
+    if bus.tipo == "salto" then
+      local s = num(bus.de * k) .. " a " .. num(bus.a * k)
+      extra = "Salto de " .. nom .. ": de " .. s .. " " .. un
+      local par = num(bus.de * k) .. "/" .. num(bus.a * k)
+      if nom == "N" then sN = par elseif nom == "V" then sV = par else sM = par end
+    elseif bus.tipo == "intervalo" then
+      extra = nom .. "=" .. sb .. " " .. un .. " de x=" .. num(bus.x0) .. " a " .. num(bus.x1)
+    else
+      extra = nom .. (bus.campo == "y" and " local" or "") .. "=" .. sb .. " " .. un
+        .. (bus.lado and (" (lado " .. bus.lado .. ".)") or ("  x/L=" .. num(x / rb.L, 3)))
+    end
+  end
   c.l1 = "Barra " .. e .. "  x=" .. num(x, 3) .. " m"
   c.l2 = "N=" .. sN .. "  V=" .. sV .. " " .. uF
   c.l3 = "M=" .. sM .. " " .. uM
   c.l4 = "δ=" .. sd .. " " .. uD .. " (" .. num(ux * kD) .. "; " .. num(uy * kD) .. ")"
-  c.l5 = nil
-  c.txt = "B" .. e .. " x=" .. num(x, 3) .. " m | N=" .. sN .. " V=" .. sV .. " " .. uF .. " M=" .. sM
+  c.l5 = extra
+  c.txt = "B" .. e .. " x=" .. num(x, 3) .. " m | " .. (extra and (extra .. " | ") or "") .. "N=" .. sN .. " V=" .. sV .. " " .. uF .. " M=" .. sM
     .. " " .. uM .. " | δ=" .. sd .. " " .. uD
   R.eb = e
   return c.txt
@@ -1670,6 +1722,7 @@ function R.leyenda()
     "MEMORIA: arriba/abajo desplazan, izq/der cambian de capitulo, i o ENTER abre el indice, TAB elige el metodo, o abre sus opciones (redundantes, etc.), x comprueba con el CAS el sistema del metodo, ESC vuelve a Estructura.",
     "CAMPOS numericos: aceptan operaciones, p. ej. 2*3, 5/2, sqrt(2), 2^3, (1+2)*4, pi.",
     "TECLAS: r Reac, n N, v V, m M, d Deformada, t Tabla, e Ecuaciones, TAB siguiente vista.",
+    "w (o menú Vista): Buscar x, dónde N, V, M, θ o y vale un valor dado.",
     "+/- escala del diagrama o factor de la deformada; 0 = deformada real.",
     "Flechas: izq/der mueven el cursor por la barra, arriba/abajo cambian de barra. f encuadrar, z/x zoom. ESC quita el cursor y luego vuelve a modelar.",
   }

@@ -42,6 +42,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Grilla X Y** con separaciones propias, ejes rotulados y cursor que se pega a los cruces
 - [x] **Sección variable** (lineal, parabólica o con cartelas): divide la barra en tramos y estima el error
 - [x] **Deformación por cortante** (Timoshenko), opcional: Ajustes > Cortante
+- [x] **Buscar x**: lista los puntos donde N, V, M, θ o y toman un valor y lleva el cursor ahí
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -63,7 +64,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 10. Macaulay
 - [x] 11. Área-momento
 - [x] 12. Viga conjugada
-- [x] 13. Trabajo virtual, eligiendo nudo, dirección y términos (M, M+N; falta M+N+V, ver grupo F)
+- [x] 13. Trabajo virtual, eligiendo nudo, dirección y términos (M, M+N, M+N+V)
 - [x] 14. Energía de deformación
 - [x] 15. Castigliano, primer teorema
 
@@ -98,9 +99,9 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] Propiedades: EI relativo, y catálogo de material y sección
 - [x] Deformación por cortante (M+N+V en los métodos de energía)
 
-## Grupo G. Resultados e interfaz
+## Grupo G. Resultados e interfaz (en curso)
 
-- [ ] "Buscar x": dónde N, V o M toma un valor dado (evaluar en x ya se puede con el cursor)
+- [x] "Buscar x": dónde N, V, M, θ o y toma un valor dado (tecla W en Diagramas)
 - [ ] Más sistemas de unidades (hay 3; la referencia ofrece 30)
 - [ ] Tema oscuro
 - [ ] Inglés

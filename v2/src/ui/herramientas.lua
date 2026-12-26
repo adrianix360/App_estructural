@@ -16,6 +16,7 @@ local CAT = require("ui.catalogo")
 local VD = require("ui.variable")
 local CAT_N = require("core.catalogo")
 local GR = require("ui.grilla")
+local UB = require("ui.buscar")
 
 local H = {}
 
@@ -661,6 +662,22 @@ function H.resolver(destino)
   else
     aviso(msg or "No se pudo resolver", true)
   end
+end
+
+-- "Buscar x": resuelve si hace falta y abre el diálogo en Diagramas
+function H.buscar_x()
+  if not Res.modo then
+    H.resolver()
+    if D.activo() then return end      -- aviso o sugerencia abierta
+  end
+  if not Res.res then
+    local msg = Res.err or (H.msg and H.msg.t) or "Primero crea una estructura y resuélvela"
+    D.aviso("No se puede buscar: " .. msg, "Buscar x")
+    return
+  end
+  if Res.modo == "mem" then Res.set_vista(Res.ultimo) end
+  UB.abrir()
+  redraw()
 end
 
 -- Vuelve al modo modelado (y a la herramienta que habia)
@@ -1826,7 +1843,7 @@ local AYUDA = {
   "CAMPOS numéricos: aceptan 2*3, 5/2,",
   "  sqrt(2), 2^3, (1+2)*4, pi.",
   "RESULTADOS: R N V M D T E; 0 o el",
-  "  selector Real / Ampliada (Def).",
+  "  selector Real/Ampliada. W: buscar x.",
   "Menu (tecla menu): Archivo, Ajustes...",
   "Signos: x derecha, y arriba, giro +",
   "antihorario. Fy < 0 = hacia abajo.",
@@ -1874,7 +1891,9 @@ function H.charIn(c)
   end
   if Res.modo then
     -- teclas del modo resultados; s/a/c/b vuelven a modelar con esa herramienta
-    if k == "s" or k == "a" or k == "c" or k == "b" then
+    if k == "w" and Res.modo ~= "mem" then
+      H.buscar_x(); redraw(); return
+    elseif k == "s" or k == "a" or k == "c" or k == "b" then
       H.salir_resultados()
     elseif Res.tecla(c) then
       redraw()
