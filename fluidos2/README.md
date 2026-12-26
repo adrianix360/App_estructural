@@ -7,9 +7,6 @@ procedimiento, las matrices, la línea de energía y las tablas. Es independient
 ![](docs/img/01_red.png) ![](docs/img/02_incognita.png) ![](docs/img/03_perfil.png)
 ![](docs/img/04_gradiente.png) ![](docs/img/05_cascada.png) ![](docs/img/06_canal.png)
 
-**Estado:** probada con una calculadora simulada en la computadora. Falta probarla en la calculadora real
-(lista en [PENDIENTES.md](PENDIENTES.md)).
-
 ## Dibujo y análisis
 
 - **Elementos:** tanque abierto o presurizado, nivel libre o chimenea, cámara rompe presión, descarga libre (con boquilla o
@@ -50,6 +47,18 @@ procedimiento, las matrices, la línea de energía y las tablas. Es independient
 | + - 5 | Acercar, alejar, encuadrar | flechas | Mover el dibujo |
 
 Al abrir sale la misma pantalla de inicio de las otras apps (`src/ui/inicio.lua`); se cierra sola a los 5 s o con ESC.
+
+## Límites
+
+- Los canales se resuelven en sus módulos (CA1 a CA4), no se dibujan en el mismo lienzo que los tubos.
+- Las distancias del dibujo no cuentan: valen la longitud y las cotas escritas.
+- Hardy Cross y Cornish no admiten reductoras, control de caudal ni máquinas dadas por potencia; el gradiente y el
+  procedimiento general sí.
+- Una turbina dada por potencia puede tener dos soluciones: se da la de mayor caudal.
+- El diseño con diámetros comerciales reduce un tamaño por vez: da una solución económica, no siempre la mínima.
+- La presión de los nudos es γ·(H - z), sin descontar V²/2g; la de los perfiles sí lo descuenta.
+- El golpe de ariete es de un tubo con tanque y válvula, sin cavitación de la columna.
+- Los costos de los diámetros comerciales son solo de ejemplo: escriba los suyos.
 
 ## Compilar y probar
 
