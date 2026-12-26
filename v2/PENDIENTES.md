@@ -40,6 +40,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Apoyos**: rodillo inclinado con ángulo, guías horizontal y vertical
 - [x] **Cargas**: puntual inclinada, por proyección, momento repartido y error de fabricación
 - [x] **Grilla X Y** con separaciones propias, ejes rotulados y cursor que se pega a los cruces
+- [x] **Sección variable** (lineal, parabólica o con cartelas): divide la barra en tramos y estima el error
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -90,7 +91,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] Plantillas con vista previa: viga de varios tramos, pórtico de vanos por pisos, cercha Pratt, Howe y Warren, arco
 - [x] Grilla X Y con separaciones propias (hoy hay rejilla uniforme con snap)
 - [x] Barras: arco (poligonal, desde Plantillas), resorte y rígida
-- [ ] Barras de sección variable
+- [x] Barras de sección variable
 - [x] Apoyos: rodillo inclinado y guías
 - [x] Cargas: momento repartido, por proyección horizontal o vertical, puntual inclinada y error de fabricación
 - [x] Propiedades: EI relativo, y catálogo de material y sección

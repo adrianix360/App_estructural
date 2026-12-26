@@ -521,6 +521,42 @@ local function carga_nodal(gc, i, c)
   end
 end
 
+-- Tramos de seccion variable ("k/n ..."): la distribuida que sigue en el tramo vecino se rotula una
+-- sola vez. paso = 1 (hacia j) o -1 (hacia i); devuelve la barra y la carga que la continuan.
+local function sigue(m, b, c, paso)
+  local k, n = string.match(b.sec or "", "^(%d+)/(%d+) ")
+  if not k then return nil end
+  local function largo(q)
+    local p, s = m.nodos[q.ni], m.nodos[q.nj]
+    return sqrt((s.x - p.x) ^ 2 + (s.y - p.y) ^ 2)
+  end
+  if paso == 1 and abs(c.b - largo(b)) > 1e-6 or paso == -1 and c.a > 1e-6 then return nil end
+  local nombre = (tonumber(k) + paso) .. "/" .. n .. " "
+  local nodo = (paso == 1) and b.nj or b.ni
+  for e = 1, #m.barras do
+    local q = m.barras[e]
+    if (paso == 1 and q.ni or q.nj) == nodo and string.sub(q.sec or "", 1, #nombre) == nombre then
+      for i = 1, #q.cargas do
+        local d = q.cargas[i]
+        if d.t == c.t and d.dir == c.dir and d.proy == c.proy then
+          if paso == 1 and d.a <= 1e-6 and abs(d.w1 - c.w2) < 1e-6 then return q, d end
+          if paso == -1 and abs(d.b - largo(q)) <= 1e-6 and abs(d.w2 - c.w1) < 1e-6 then return q, d end
+        end
+      end
+    end
+  end
+end
+
+-- extremo de la cadena de tramos con la misma carga (valor y carga del ultimo)
+local function fin_cadena(m, b, c, paso)
+  for _ = 1, #m.barras do
+    local q, d = sigue(m, b, c, paso)
+    if not q then break end
+    b, c = q, d
+  end
+  return b, c
+end
+
 local function cargas_barra(gc, m, e)
   local b = m.barras[e]
   if #b.cargas == 0 then return end
@@ -627,12 +663,25 @@ local function cargas_barra(gc, m, e)
           if q == 0 then tx1, ty1, sdx1, sdy1 = tx, ty, sdx, sdy end
           ptx, pty, psx, psy = tx, ty, sdx, sdy
         end
-        if c.w1 == c.w2 then
+        local antes, despues = sigue(m, b, c, -1), sigue(m, b, c, 1)
+        local uniforme = c.w1 == c.w2
+        if uniforme and (antes or despues) then
+          -- toda la cadena uniforme: un rotulo en su centro, puesto por el primer tramo
+          local bi, ci = fin_cadena(m, b, c, -1)
+          local bj, cj = fin_cadena(m, b, c, 1)
+          if bi == b and abs(ci.w1 - cj.w2) < 1e-6 then
+            local ex, ey = (NX[bj.nj] - x2) / 2, (NY[bj.nj] - y2) / 2
+            etiqueta_carga(gc, lbl("dist", sv * c.w1) .. suf, (tx1 + ptx) / 2 + ex, (ty1 + pty) / 2 + ey, sdx1, sdy1)
+          elseif abs(ci.w1 - cj.w2) >= 1e-6 and not antes then
+            etiqueta_carga(gc, lbl("dist", sv * c.w1) .. suf, tx1, ty1, sdx1, sdy1)
+          end
+        elseif uniforme then
           local mx, my = (tx1 + ptx) / 2, (ty1 + pty) / 2
           etiqueta_carga(gc, lbl("dist", sv * c.w1) .. suf, mx, my, sdx1, sdy1)
         else
-          if c.w1 ~= 0 then etiqueta_carga(gc, lbl("dist", sv * c.w1) .. suf, tx1, ty1, sdx1, sdy1) end
-          if c.w2 ~= 0 then etiqueta_carga(gc, lbl("dist", sv * c.w2) .. suf, ptx, pty, psx, psy) end
+          -- trapecio: solo los extremos de la cadena
+          if c.w1 ~= 0 and not antes then etiqueta_carga(gc, lbl("dist", sv * c.w1) .. suf, tx1, ty1, sdx1, sdy1) end
+          if c.w2 ~= 0 and not despues then etiqueta_carga(gc, lbl("dist", sv * c.w2) .. suf, ptx, pty, psx, psy) end
         end
       end
     end
@@ -1030,7 +1079,10 @@ function P.pintar(gc, H)
   SIN_TXT = (modo == "N" or modo == "V" or modo == "M" or modo == "def")
   ZN.on = false
   if modo then
-    if Res.zona_cabecera(gc, PRIM, ZN) then ZN.on = true end
+    if Res.zona_cabecera(gc, PRIM, ZN) then
+      ZN.on = true
+      lb_poner(ZN[1], ZN[2], ZN[3], ZN[4])     -- la cabecera se pinta encima: los rotulos la evitan
+    end
   elseif H.selector then
     local sl = H.selector
     ZN[1], ZN[2], ZN[3], ZN[4], ZN.on = sl.x, sl.y, sl.x + sl.w, sl.y + sl.h, true

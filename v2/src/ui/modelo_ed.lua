@@ -4,6 +4,7 @@
 -- Unidades internas: kN, m (E en kN/m2, A en m2, I en m4). Ver ED.GPA, ED.CM2, ED.CM4.
 -- Las funciones que pueden fallar devuelven nil, "mensaje en espanol".
 local CALC = require("core.calculo")
+local VAR = require("core.variable")
 
 local ED = {}
 
@@ -416,6 +417,59 @@ function ED.dividir_barra(m, e, a)
   end
   m.barras[#m.barras + 1] = nuevo
   return nn, #m.barras
+end
+
+-- ------------------------------------------------------- seccion variable
+-- Motivo por el que la barra no admite seccion variable, o nil. directa = solo inercias.
+function ED.motivo_variable(b, directa)
+  if not b then return "La barra no existe" end
+  if b.tipo == "resorte" then return "La barra resorte no tiene sección" end
+  if b.tipo == "rigida" then return "La barra rígida no se deforma: no aplica" end
+  if b.tipo == "cercha" then return "Cercha: solo axial. Pásela a marco con rótulas" end
+  if b.rel and not directa then return "EI relativo: use «Solo inercias»" end
+  return nil
+end
+
+-- Divide la barra e en d.n barras prismaticas (core/variable.lua). d.sec = "directa": hi, hj, hc son
+-- inercias (multiplos de EI si la barra es de EI relativo) y A no cambia. La barra e queda en el
+-- tramo del nodo i; los demas tramos y los nodos nuevos van al final, en orden de i a j. Cada tramo
+-- se llama "k/n nombre". Devuelve { barras, nodos } | nil, msg (sin tocar el modelo).
+function ED.seccion_variable(m, e, d)
+  local b = m.barras[e]
+  local directa = d.sec == "directa"
+  local msg = ED.motivo_variable(b, directa)
+  if msg then return nil, msg end
+  local L = ED.longitud(m, e)
+  local ok, err = VAR.validar(d, L)
+  if not ok then return nil, err end
+  local tramos = VAR.tramos(d, L)
+  local na, nb = m.nodos[b.ni], m.nodos[b.nj]
+  for k = 1, #tramos do
+    if tramos[k].b - tramos[k].a < VAR.MINSEG then return nil, "Tramos demasiado cortos: menos tramos" end
+    if k > 1 then
+      local f = tramos[k].a / L
+      local i = ED.nodo_cerca(m, na.x + (nb.x - na.x) * f, na.y + (nb.y - na.y) * f, TOL)
+      if i then return nil, "El nodo " .. i .. " está sobre la barra" end
+    end
+  end
+  local barras, nodos, cur = { e }, {}, e
+  for k = 2, #tramos do
+    local nn, nueva = ED.dividir_barra(m, cur, tramos[k].a - tramos[k - 1].a)
+    if not nn then return nil, nueva end
+    nodos[#nodos + 1], barras[k], cur = nn, nueva, nueva
+  end
+  for k = 1, #tramos do
+    local q, t = m.barras[barras[k]], tramos[k]
+    if q.rel then q.EI = t.I else q.I = t.I end
+    if directa then q.h = nil else q.A, q.h = t.A, t.h end
+    q.sec = k .. "/" .. #tramos .. " " .. (d.nombre or "Var")
+    if not directa then      -- el gradiente termico usa el canto de cada tramo
+      for _, c in ipairs(q.cargas) do
+        if c.t == "T" and c.dg ~= 0 then c.h = t.h end
+      end
+    end
+  end
+  return { barras = barras, nodos = nodos }
 end
 
 -- ------------------------------------------------- marco / cercha (v1.1)

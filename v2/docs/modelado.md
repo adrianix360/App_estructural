@@ -48,5 +48,15 @@ asentamientos, temperatura ni el método de holgura. Una rígida con rótula en 
   no entra en el cálculo, se guarda con el modelo y se deshace (un modelo nuevo, ejemplo o plantilla que reemplaza no la trae). Ejes A, B, C… en X y 1, 2, 3… en Y (máximo 21 por dirección).
   Con "Pegar a la grilla" (menú de snap, activo por omisión) el cursor va a la intersección a menos de 10 px (`V.snap_m`) y, si no hay, al snap normal. Con Nodo o Barra, una barra que pasa
   por la intersección se divide justo ahí.
-- **Sección variable**: canto inicial y final (lineal o parabólico); divide la barra en n tramos prismáticos (8 por omisión) con la inercia media; se dice que es aproximado.
+- **Sección variable** (`src/core/variable.lua`, `ED.seccion_variable`, diálogo `src/ui/variable.lua`: editar barra > Sección > Variable...):
+  divide la barra en n barras prismáticas (8 por omisión, 2 a 16). Rectangular, I, T, tubo rectangular y circular (varía el canto) o "Solo inercias" (I en i y en j; A no cambia;
+  la variación es la de un canto equivalente ∝ I^(1/3); en barras de EI relativo son múltiplos de EI y es la única opción). Variación lineal o parabólica; en toda la barra,
+  cartela en i, en j o en los dos extremos (largo Lc; con dos, máximo L/2 y h centro). Los tramos se llaman "k/n tipo hi-hj"; la barra original queda en el tramo del nodo i.
+  Cargas y rótulas se reparten como al dividir; el gradiente térmico usa el canto de cada tramo. Una sola acción de deshacer. No se admite en barras de cercha, resorte ni rígidas.
+  - **Cortes**: los extremos de cartela son cortes y el trozo prismático usa 1 o 2 tramos; donde varía, tramos más cortos en el canto menor (integral de h^(-1/2) repartida por igual).
+  - **Propiedades por tramo**: A y h con la media armónica; I = media(I)^p · armónica(I)^(1−p), con un p común (−2 a 2) que mejor reproduce los factores de rigidez y
+    empotramiento de la barra continua. Se probaron el canto medio, la media de I, la armónica y la geométrica: ninguna gana en todos los casos (la armónica en variación
+    lineal, la media de I en parábolas).
+  - **Precisión** (rectangular, peor de rigidez y empotramiento, 8 tramos): cartelas 0.1 a 0.3 %; canto lineal 2:1 en toda la barra 2 %, 3:1 3.4 %. Baja como 1/n²; el diálogo
+    muestra 4/3 de la diferencia entre n y 2n tramos. Los desplazamientos y diagramas dentro de cada tramo son los de la barra prismática.
 - **Cortante**: opción global con As = κA y G = E/2(1+ν); rigidez de Timoshenko (φ = 12EI/GAsL²). Vale en rigidez, fuerzas, trabajo virtual, Castigliano y energía; los demás dicen que no lo incluyen.

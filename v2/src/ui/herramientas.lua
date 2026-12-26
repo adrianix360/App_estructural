@@ -13,6 +13,7 @@ local Mem = require("ui.memoria")
 local CAS = require("ui.cas")
 local PL = require("ui.plantillas")
 local CAT = require("ui.catalogo")
+local VD = require("ui.variable")
 local GR = require("ui.grilla")
 
 local H = {}
@@ -760,7 +761,8 @@ local function dialogo_barra(e)
         opciones = { "Conservar", "Borrar todas", "Editar una a una" }, valor = 1 },
       { id = "EI", etq = "EI relativo (0=no)", valor = rel0, min = 0 },
       { id = "k", etq = ef("k resorte", "rig"), valor = vi("rig", b.k or 0), min = 0 },
-      { id = "sec", etq = "Sección", tipo = "opcion", opciones = opciones_seccion(b.sec), valor = 1 },
+      { id = "sec", etq = "Sección", tipo = "opcion",
+        opciones = { b.sec or "(a mano)", "Catálogo...", "Variable..." }, valor = 1 },
     },
     aceptar = function(v)
       local tipo = TIPOS[v.tipo]
@@ -796,6 +798,7 @@ local function dialogo_barra(e)
       if not ok then return msg end
       aviso("Barra " .. e .. " actualizada")
       if v.sec == 2 then catalogo_barra(e)
+      elseif v.sec == 3 then VD.abrir(e)
       elseif v.cg == 3 then H.menu_carga_barra(e, nil) end
       return nil
     end,
@@ -1742,12 +1745,12 @@ local AYUDA = {
   "  momento, m repartido, T (du, dg), δ.",
   "  Clic en un nodo: editar/borrar su carga.",
   "U deshacer   Y rehacer   E encuadrar",
-  "+ / -  zoom    flechas: mover vista",
+  "+ / - zoom. Flechas o arrastrar: vista",
   "G rejilla   J snap   P propiedades",
   "GRILLA X Y (Ajustes); pegar: Snap...",
+  "CARTELAS: editar barra > Sección > Var.",
   "Q o Ajustes: unidades kN-m, N-m, tf-m.",
   "M mueve el nodo elegido (clic suelta)",
-  "Arrastrar el fondo mueve la vista.",
   "PESTAÑAS: 1 Estructura  2 Diagramas",
   "  3 Memoria (o clic en la pestaña).",
   "  Clic en la unidad (arriba der.): cambia.",
@@ -1967,6 +1970,12 @@ function H.nuevo(tipo)
   V.encuadrar(ED.m)
   H.set_tool("barra")
   aviso("Modelo nuevo: " .. nombre_modo() .. " (U deshace)")
+end
+
+-- Seccion variable: el dialogo divide la barra (deshacible)
+function VD.al_crear(e, info)
+  H.sel, H.barra_a, H.cadena_sucia, H.pend = nil, nil, false, nil
+  aviso("Barra " .. e .. ": " .. #info.barras .. " tramos (U deshace)")
 end
 
 -- Plantillas: el dialogo crea el modelo (deshacible); aqui se ajusta la interfaz
