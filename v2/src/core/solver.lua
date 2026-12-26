@@ -288,7 +288,7 @@ end
 -- Numeracion de GDL y ensamblaje del sistema K d = F de los GDL libres.
 --   sis = { nf, ng, K, F, libre[g] = f|0, inv[f] = g, tg[g] = 1 libre | 2 restringido | 3 eliminado,
 --           presc[g], kres[g] (resorte), carga[g] (nodal) }   g = 3*(nodo-1)+k
-local function ensamblar(modelo, pr)
+local function ensamblar(modelo, pr, sin_biela)
   local nn, nb, geo, elim = pr.nn, pr.nb, pr.geo, pr.elim
   local nodos, barras = modelo.nodos, modelo.barras
   -- numeracion: g = 3*(i-1)+k;  tg: 1 libre, 2 restringido, 3 eliminado
@@ -337,6 +337,7 @@ local function ensamblar(modelo, pr)
   for e = 1, nb do
     local b, g = barras[e], geo[e]
     local Em, Am, Im = Elem.props(b, g.L)
+    if sin_biela and b.biela then Am = 0 end
     local k0 = Elem.rigidez(Em, Am, Im, g.L)
     local f0 = Elem.empotramiento(b, g.L, g.c, g.s)
     local kc, fc = Elem.condensar(k0, f0, g.ri, g.rj)
@@ -386,14 +387,46 @@ function S.resolver(modelo)
   local nn, nb, geo, elim = pr.nn, pr.nb, pr.geo, pr.elim
   local nodos, barras = modelo.nodos, modelo.barras
 
-  local sis = ensamblar(modelo, pr)
+  local sis = ensamblar(modelo, pr, true)
   local nf, ng, K, F = sis.nf, sis.ng, sis.K, sis.F
   local tg, libre, inv, presc, kres, carga = sis.tg, sis.libre, sis.inv, sis.presc, sis.kres, sis.carga
+  -- rodillos inclinados (barras "biela", de la base ni al nodo nj). Su rigidez k es tan grande que
+  -- sumada a K se pierden cifras: se deja fuera y entra como multiplicador (forma mixta del mismo
+  -- modelo, u·n - R'/k = ub), asi la fuerza sale sin restar desplazamientos casi iguales
+  local bielas, esc = {}, 0
+  for e = 1, nb do
+    if barras[e].biela then bielas[#bielas + 1] = e end
+  end
+  if #bielas > 0 then
+    for i = 1, nf do esc = math.max(esc, abs(K[i][i])) end
+    if esc == 0 then esc = 1 end
+    for i = 1, nf do
+      for q = 1, #bielas do K[i][nf + q] = 0 end
+    end
+    for q, e in ipairs(bielas) do
+      local b, g = barras[e], geo[e]
+      local r = {}
+      for j = 1, nf + #bielas do r[j] = 0 end
+      K[nf + q] = r
+      local bi, bj = 3 * (b.ni - 1), 3 * (b.nj - 1)
+      F[nf + q] = esc * (presc[bi + 1] * g.c + presc[bi + 2] * g.s)
+      for k, n in ipairs({ g.c, g.s }) do
+        local f = libre[bj + k]
+        if f > 0 then
+          r[f], K[f][nf + q] = esc * n, esc * n
+        else                                    -- otro apoyo ya fija ese movimiento del nodo
+          F[nf + q] = F[nf + q] - esc * n * presc[bj + k]
+        end
+      end
+      local Em, Am = Elem.props(b, g.L)
+      r[nf + q] = -esc * esc * g.L / (Em * Am)
+    end
+  end
   local gi = { 0, 0, 0, 0, 0, 0 }
 
-  local x, fallo = LA.solve(K, F, nf, true)
+  local x, fallo = LA.solve(K, F, nf + #bielas, true)
   if not x then
-    local g = inv[fallo]
+    local g = inv[fallo] or (3 * (barras[bielas[fallo - nf]].nj - 1) + 2)
     local nodo = math.floor((g - 1) / 3) + 1
     local k = g - 3 * (nodo - 1)
     if cl.tipo == "inestable" then
@@ -443,6 +476,14 @@ function S.resolver(modelo)
       local ka = kc[a]
       for c2 = 1, 6 do sm = sm + ka[c2] * dl[c2] end
       fl[a] = sm
+    end
+    if b.biela then
+      for q = 1, #bielas do
+        if bielas[q] == e then
+          local N = esc * x[nf + q]
+          fl[1], fl[4] = -N, N
+        end
+      end
     end
     Elem.recuperar(k0, f0, g.ri, g.rj, dl)
     local flg = Elem.a_global(fl, g.c, g.s)

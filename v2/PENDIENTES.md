@@ -37,6 +37,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Método 25: condición de cortante** de cada piso, con la deriva. Con este quedan los 26
 - [x] **Plantillas con vista previa**: viga, pórtico, cercha (Pratt, Howe, Warren) y arco (Menú, Archivo)
 - [x] **Propiedades**: EI relativo, barra rígida, barra resorte, y catálogo de material y sección por medidas
+- [x] **Apoyos**: rodillo inclinado con ángulo, guías horizontal y vertical
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -88,7 +89,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [ ] Grilla X Y con separaciones propias (hoy hay rejilla uniforme con snap)
 - [x] Barras: arco (poligonal, desde Plantillas), resorte y rígida
 - [ ] Barras de sección variable
-- [ ] Apoyos: rodillo inclinado y guías
+- [x] Apoyos: rodillo inclinado y guías
 - [ ] Cargas: momento repartido, por proyección horizontal o vertical, puntual inclinada y error de fabricación
 - [x] Propiedades: EI relativo, y catálogo de material y sección
 - [ ] Deformación por cortante (necesaria para M+N+V)

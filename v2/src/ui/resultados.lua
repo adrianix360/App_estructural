@@ -17,6 +17,7 @@
 -- Cache: las muestras de cada campo se guardan por resultado en COORDENADAS DE BARRA (x local,
 -- valor); la camara solo interviene al pintar (sin crear tablas), asi paneo/zoom no recalculan.
 local ED = require("ui.modelo_ed")
+local CALC = require("core.calculo")
 local V0 = require("ui.vista")
 local D = require("ui.dialogo")
 local E = require("core.esfuerzos")
@@ -222,7 +223,7 @@ local function resolver_interno(S, modelo)
     return false, R.err
   end
   if not res then
-    R.res, R.err = nil, traducir(err)
+    R.res, R.err = nil, CALC.nombrar(traducir(err), mc)
     if type(err) == "table" and err.cod == "MECANISMO" then
       local okc, cl = pcall(s.clasificar, mc)
       R.mec = { clasif = okc and cl or nil, inestable = true }
@@ -230,6 +231,7 @@ local function resolver_interno(S, modelo)
     return false, R.err
   end
   res.rel = mc.rel
+  res = CALC.vista(res, mc)      -- sin bielas; res.full = completo (lo usa la Memoria)
   R.res, R.err = res, nil
   if R.eb > #modelo.barras then R.eb = max(1, #modelo.barras) end
   -- conserva el punto apuntado si sigue existiendo
@@ -426,11 +428,13 @@ function punto_nodo(i, src)
   if rc then
     c.l4 = "Rx=" .. num(rc.rx * kF) .. " Ry=" .. num(rc.ry * kF) .. " " .. uF
     c.l5 = (rc.mz and abs(rc.mz) > 1e-6) and ("Mz=" .. num(rc.mz * kM) .. " " .. uM) or nil
+    if rc.R then c.l5 = "R=" .. num(rc.R * kF) .. " " .. uF .. " (plano " .. num(rc.ang) .. "°)" end
   else
     c.l4, c.l5 = nil, nil
   end
   c.txt = "Nodo " .. i .. " | ux=" .. num(d.ux * kD) .. " uy=" .. num(d.uy * kD) .. " " .. uD
     .. (d.rz and (" rz=" .. num(d.rz * kG) .. " " .. uG) or "")
+    .. (rc and rc.R and (" | R=" .. num(rc.R * kF)) or "")
     .. (rc and (" | Rx=" .. num(rc.rx * kF) .. " Ry=" .. num(rc.ry * kF) .. " " .. uF) or "")
   return c.txt
 end
@@ -711,7 +715,16 @@ local function cache_reac()
           if l > 0 then it.vx = it.vx + dx / l; it.vy = it.vy + dy / l end
         end
       end
-      if it.rx or it.ry or it.mz then c.items[#c.items + 1] = it end
+      if rc.R and (it.rx or it.ry) then
+        -- rodillo inclinado: una sola flecha R con sus componentes escritas
+        it.rx, it.ry = nil, nil
+        local s = (rc.R < 0) and -1 or 1
+        it.ux, it.uy = s * rc.nx, -s * rc.ny                    -- en pantalla
+        local kF, uF = U.factor("fuerza"), U.etiqueta("fuerza")
+        it.tr = "R=" .. num(rc.R * kF) .. " " .. uF
+        it.trc = "Rx=" .. num(rc.rx * kF) .. " Ry=" .. num(rc.ry * kF)
+      end
+      if it.rx or it.ry or it.mz or it.tr then c.items[#c.items + 1] = it end
     end
   end
   cache.reac = c
@@ -819,6 +832,39 @@ local function etiqueta2(gc, s, cx, cy, ux, uy, col)
   return false, false
 end
 
+-- Dos lineas en un solo bloque (R y sus componentes): abajo, arriba, a los lados, y mas lejos.
+-- (ux,uy) es el sentido de la flecha: se prueba primero del lado contrario en vertical.
+local function etiqueta_bloque(gc, s1, s2, px, py, uy, col)
+  local PR = PRm
+  PR.fuente(gc, "r", 7)
+  local w = max(gc:getStringWidth(s1), gc:getStringWidth(s2))
+  local R0 = V0.rect
+  local v = (uy > 0) and -1 or 1
+  for _, d in ipairs({ 1, 1.6 }) do
+    for _, q in ipairs({ { 0, v }, { -1, v }, { 1, v }, { 0, -v }, { -1, 0 }, { 1, 0 }, { -1, -v }, { 1, -v } }) do
+      local bx = floor(px + q[1] * d * (w / 2 + 10) - w / 2 + 0.5)
+      local by = floor(py + q[2] * d * 27 - 10 + 0.5)
+      if bx < R0.x + 2 then bx = R0.x + 2 elseif bx + w > R0.x + R0.w - 2 then bx = R0.x + R0.w - 2 - w end
+      if by < R0.y + 1 then by = R0.y + 1 elseif by + 20 > R0.y + R0.h - 1 then by = R0.y + R0.h - 21 end
+      if libre(bx - 1, by, bx + w + 1, by + 20) then
+        for k, s in ipairs({ s1, s2 }) do
+          local y = by + 10 * (k - 1)
+          LB[nlb + 1], LB[nlb + 2], LB[nlb + 3], LB[nlb + 4] = bx - 1, y, bx + w + 1, y + 10
+          nlb = nlb + 4
+          neq = neq + 1
+          EQ[4 * neq - 3], EQ[4 * neq - 2], EQ[4 * neq - 1], EQ[4 * neq], EQT[neq] = bx - 1, y, bx + w + 1, y + 10, s
+          PR.setc(gc, PR.C.fondo)
+          gc:fillRect(bx - 1, y, w + 2, 10)
+          PR.setc(gc, col)
+          gc:drawString(s, bx, y, "top")
+        end
+        return true
+      end
+    end
+  end
+  return false
+end
+
 local function momento_arco(gc, cx, cy, rad, antihorario)
   local PR = PRm
   local r = PR.r
@@ -865,6 +911,12 @@ local function pintar_reac(gc)
       PR.ln(gc, tx, ty, tx, ey)
       PR.punta(gc, tx, ey, 0, dy, 7)
     end
+    if it.tr then
+      local tx, ty = px + it.ux * 8, py + it.uy * 8
+      local ex, ey = px + it.ux * 36, py + it.uy * 36
+      PR.ln(gc, tx, ty, ex, ey)
+      PR.punta(gc, ex, ey, it.ux, it.uy, 7)
+    end
     if it.mz then
       PR.pen(gc, "thin")
       momento_arco(gc, px, py, 15, it.mz > 0)
@@ -891,6 +943,7 @@ local function pintar_reac(gc)
         etiqueta(gc, it.try, px + lx, py + dy * 32, 0, dy, col)
       end
     end
+    if it.tr then etiqueta_bloque(gc, it.tr, it.trc, px, py, it.uy, col) end
     if it.mz then
       local sx = (svx > 0.3) and -1 or 1
       etiqueta(gc, it.tmz, px + sx * 22, py + 4, sx, 0, col)
@@ -1321,6 +1374,12 @@ local function construir_tabla()
     end
   end
   if not hay then t("(sin apoyos)") end
+  for i = 1, #m.nodos do
+    local rc = res.reac[i]
+    if rc and rc.R then
+      t("Nodo " .. i .. ": R = " .. num(rc.R * kF) .. " " .. uF .. ", perpendicular al plano de " .. num(rc.ang) .. "°")
+    end
+  end
   local XB = { 6, 62, 160, 226, 300 }
   t("Esfuerzos en extremos de barra (convencion de la leyenda)", true)
   fila(XB, { "Barra", "Extremo", "N [" .. uF .. "]", "V [" .. uF .. "]", "M [" .. uM .. "]" }, true, 2)

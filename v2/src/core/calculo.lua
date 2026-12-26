@@ -5,14 +5,32 @@
 -- Barra "rigida": A e I de calculo = 1e4 x las mayores (en EA y EI) de las demas barras.
 -- Barra "resorte" (k en kN/m): biarticulada con E·A = k·L, sin cargas de barra.
 -- EI relativo (barra de marco con rel = true, EI = n): E = 1, I = n, EA = 1e4·EI/L².
+-- Rodillo inclinado (apoyo.ang en grados: 0 = suelo, 90 = pared; apoyo.dn = asentamiento
+-- perpendicular al plano, + segun la normal (-sen, cos)): biela biarticulada muy rigida segun la
+-- normal, con su nodo base articulado, agregados AL FINAL. En 0 y 90 grados no hace falta biela.
+--   mc.bielas = { {nodo, barra, base, nx, ny, ang} }, mc.nn0, mc.nb0 (nodos y barras del usuario)
+--   C.vista(res, mc) -> resultados solo con lo del usuario (vista.full = res)
+--   C.nombrar(msg, mc) -> msg sin nombrar la biela ni su nodo
 -- El modelo traducido lleva mc.rel (todo en EI relativo: desplazamientos y giros ×1/EI) y
 -- mc.error (mensaje) si no se puede calcular.
 local C = {}
 
-local sqrt, max = math.sqrt, math.max
+local sqrt, max, abs = math.sqrt, math.max, math.abs
+local sin, cos, rad = math.sin, math.cos, math.rad
 
 C.FACTOR_RIGIDA = 1e4
 C.FACTOR_AXIAL = 1e4
+-- rigidez de la biela / rigidez maxima que puede oponer la estructura en el nodo segun la normal.
+-- S.resolver no la suma a K (no pierde cifras); el tope lo ponen los metodos que si la arman.
+C.FACTOR_BIELA = 4e7
+C.LARGO_BIELA = 1
+
+-- angulo en (-90, 90]
+function C.angulo(a)
+  a = a % 180
+  if a > 90 then a = a - 180 end
+  return a
+end
 
 local function es_rel(b) return b.rel and b.tipo == "portico" and (b.EI or 0) > 0 end
 
@@ -21,6 +39,10 @@ function C.hace_falta(m)
   for e = 1, #barras do
     local b = barras[e]
     if b.tipo == "rigida" or b.tipo == "resorte" or es_rel(b) then return true end
+  end
+  for i = 1, #m.nodos do
+    local a = m.nodos[i].apoyo
+    if a and a.ang then return true end
   end
   return false
 end
@@ -35,6 +57,103 @@ local function copia(t)
   local c = {}
   for k, v in pairs(t) do c[k] = v end
   return c
+end
+
+-- Cota superior de la rigidez de la estructura en el nodo i segun (nx,ny): bloque de traslacion
+-- de la diagonal de K (la rigidez condensada nunca la supera). Las barras rigidas cuentan 2000x las demas
+-- (no 1e4x): con mas, los metodos que arman K con la biela la ven singular.
+local function rigidez_nodo(mc, i, nx, ny)
+  local knn, traza = 0, 0
+  for e = 1, #mc.barras do
+    local b = mc.barras[e]
+    local L = (b.ni == i or b.nj == i) and largo(mc, b) or 0
+    if L > 0 then
+      local p, q = mc.nodos[b.ni], mc.nodos[b.nj]
+      local c, s = (q.x - p.x) / L, (q.y - p.y) / L
+      local ka = (b.E or 0) * (b.A or 0) / L
+      local kt = (b.tipo == "portico") and 12 * (b.E or 0) * (b.I or 0) / L ^ 3 or 0
+      if b.rigida then ka, kt = ka * 2000 / C.FACTOR_RIGIDA, kt * 2000 / C.FACTOR_RIGIDA end
+      local a = (c * nx + s * ny) ^ 2
+      knn = knn + ka * a + kt * (1 - a)
+      traza = traza + ka + kt
+    end
+  end
+  local k = max(knn, 1e-3 * traza)
+  return (k > 0) and k or 1
+end
+
+local function inclinados(m, mc)
+  local nodos, hay = {}, false
+  for i = 1, #m.nodos do
+    nodos[i] = m.nodos[i]
+    local a = nodos[i].apoyo
+    if a and a.ang then hay = true end
+  end
+  if not hay then return end
+  mc.nodos = nodos
+  local nn0, nb0 = #m.nodos, #mc.barras
+  local conectado = {}
+  for e = 1, nb0 do
+    local b = mc.barras[e]
+    conectado[b.ni], conectado[b.nj] = true, true
+  end
+  local bielas = {}
+  for i = 1, nn0 do
+    local a = m.nodos[i].apoyo
+    if a and a.ang then
+      local ang, dn = C.angulo(a.ang), a.dn or 0
+      local n = copia(m.nodos[i])
+      nodos[i] = n
+      if abs(ang) < 1e-9 then
+        n.apoyo = { ux = false, uy = true, rz = false, dy = dn }
+      elseif abs(ang - 90) < 1e-9 then
+        n.apoyo = { ux = true, uy = false, rz = false, dx = -dn }
+      else
+        n.apoyo = nil
+        -- sin barras no se agrega la biela: el nodo sigue suelto y el solver lo dice
+        if conectado[i] then
+          local nx, ny = -sin(rad(ang)), cos(rad(ang))
+          local Lb = C.LARGO_BIELA
+          local E = mc.rel and 1 or (mc.barras[1].E or 2e8)
+          local k = C.FACTOR_BIELA * rigidez_nodo(mc, i, nx, ny)
+          local base, e = #nodos + 1, #mc.barras + 1
+          nodos[base] = { x = n.x - Lb * nx, y = n.y - Lb * ny,
+            apoyo = { ux = true, uy = true, rz = false, dx = dn * nx, dy = dn * ny } }
+          mc.barras[e] = { ni = base, nj = i, tipo = "cercha", E = E, A = k * Lb / E, I = 1e-4,
+            rot_i = true, rot_j = true, cargas = {}, biela = true }
+          bielas[#bielas + 1] = { nodo = i, barra = e, base = base, nx = nx, ny = ny, ang = ang }
+        end
+      end
+    end
+  end
+  if #bielas > 0 then mc.bielas, mc.nn0, mc.nb0 = bielas, nn0, nb0 end
+end
+
+-- Resultados sin las bielas: la reaccion del nodo base pasa al nodo del rodillo (rx, ry, R, ang)
+function C.vista(res, mc)
+  if not mc.bielas then return res end
+  local v = copia(res)
+  v.full = res
+  v.d, v.barras, v.reac = {}, {}, {}
+  for i = 1, mc.nn0 do v.d[i], v.reac[i] = res.d[i], res.reac[i] end
+  for e = 1, mc.nb0 do v.barras[e] = res.barras[e] end
+  for _, q in ipairs(mc.bielas) do
+    local r = res.reac[q.base]
+    if r then
+      local R = r.rx * q.nx + r.ry * q.ny
+      v.reac[q.nodo] = { rx = R * q.nx, ry = R * q.ny, mz = 0, R = R, ang = q.ang, nx = q.nx, ny = q.ny }
+    end
+  end
+  return v
+end
+
+function C.nombrar(msg, mc)
+  if not (mc.bielas and msg) then return msg end
+  for _, q in ipairs(mc.bielas) do
+    msg = msg:gsub("([Nn]odo) " .. q.base .. "%f[%D]", "%1 " .. q.nodo)
+    msg = msg:gsub("([Bb]arra) " .. q.barra .. "%f[%D]", "rodillo del nodo " .. q.nodo)
+  end
+  return msg
 end
 
 local MEZCLA = "No mezcle barras con EI relativo y barras con E, A, I reales: ponga EI relativo en todas las "
@@ -91,11 +210,13 @@ function C.traducir(m)
     end
     mc.barras[e] = q
   end
+  mc.rel = rel or nil
+  inclinados(m, mc)
   if rel then
     mc.rel = true
     for i = 1, #m.nodos do
       local a = m.nodos[i].apoyo
-      if a and ((a.ux and (a.dx or 0) ~= 0) or (a.uy and (a.dy or 0) ~= 0) or (a.rz and (a.drz or 0) ~= 0)) then
+      if a and ((a.ang and (a.dn or 0) ~= 0) or (a.ux and (a.dx or 0) ~= 0) or (a.uy and (a.dy or 0) ~= 0) or (a.rz and (a.drz or 0) ~= 0)) then
         mc.error = mc.error or REAL
       end
     end

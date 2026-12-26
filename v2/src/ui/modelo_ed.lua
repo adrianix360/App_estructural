@@ -378,7 +378,7 @@ function ED.parece_cercha(m)
   if not ok or type(S) ~= "table" then return false end
   local c = ED.copiar(m)
   ED.convertir_todo(c, "cercha")
-  local ok2, cl = pcall(S.clasificar, c)
+  local ok2, cl = pcall(S.clasificar, CALC.traducir(c))
   return ok2 and type(cl) == "table" and cl.tipo ~= "inestable"
 end
 
@@ -396,13 +396,44 @@ function ED.apoyo_nuevo(tipo)
   elseif tipo == "rodilloX" then a.uy = true            -- libre en X, restringe Y
   elseif tipo == "rodilloY" then a.ux = true            -- libre en Y, restringe X
   elseif tipo == "empotrado" then a.ux, a.uy, a.rz = true, true, true
+  elseif tipo == "guiaX" then a.uy, a.rz = true, true   -- guia horizontal: permite ux
+  elseif tipo == "guiaY" then a.ux, a.rz = true, true   -- guia vertical (en pared): permite uy
   end
   return a
 end
 
--- "libre" | "articulado" | "rodilloX" | "rodilloY" | "empotrado" | "resorte" | "otro"
+ED.angulo_plano = CALC.angulo
+
+-- Rodillo cuyo plano forma `ang` grados con la horizontal. 0 = rodillo normal, 90 = en pared.
+function ED.set_rodillo_inclinado(m, i, ang)
+  local n = m.nodos[i]
+  if not n then return nil, "El nodo no existe" end
+  if not num(ang) or ang < -360 or ang > 360 then return nil, "Ángulo no válido" end
+  ang = CALC.angulo(ang)
+  if abs(ang) < 1e-9 then n.apoyo = ED.apoyo_nuevo("rodilloX")
+  elseif abs(ang - 90) < 1e-9 then n.apoyo = ED.apoyo_nuevo("rodilloY")
+  else
+    local a = ED.apoyo_nuevo("libre")
+    a.ang, a.dn = ang, 0
+    n.apoyo = a
+  end
+  return true
+end
+
+-- Asentamiento del rodillo inclinado, perpendicular a su plano (m)
+function ED.set_asentamiento_inclinado(m, i, dn)
+  local n = m.nodos[i]
+  if not (n and n.apoyo and n.apoyo.ang) then return nil, "El nodo no tiene rodillo inclinado" end
+  if not num(dn) then return nil, "Valores no validos" end
+  n.apoyo.dn = dn
+  return true
+end
+
+-- "libre" | "articulado" | "rodilloX" | "rodilloY" | "empotrado" | "guiaX" | "guiaY" | "inclinado"
+-- | "resorte" | "otro"
 function ED.apoyo_tipo(a)
   if not a then return "libre" end
+  if a.ang then return "inclinado" end
   local resorte = (a.kx or 0) > 0 or (a.ky or 0) > 0 or (a.kr or 0) > 0
   local ux, uy, rz = a.ux and true or false, a.uy and true or false, a.rz and true or false
   if resorte then
@@ -413,6 +444,8 @@ function ED.apoyo_tipo(a)
   if ux and uy and not rz then return "articulado" end
   if uy and not ux and not rz then return "rodilloX" end
   if ux and not uy and not rz then return "rodilloY" end
+  if uy and rz and not ux then return "guiaX" end
+  if ux and rz and not uy then return "guiaY" end
   if ux or uy or rz then return "otro" end
   return "libre"
 end
@@ -472,6 +505,11 @@ function ED.normalizar(t)
       a.ux, a.uy, a.rz = n.apoyo.ux and true or false, n.apoyo.uy and true or false, n.apoyo.rz and true or false
       for _, k in ipairs({ "kx", "ky", "kr", "dx", "dy", "drz" }) do
         if num(n.apoyo[k]) then a[k] = n.apoyo[k] end
+      end
+      if num(n.apoyo.ang) then
+        a.ux, a.uy, a.rz = false, false, false
+        a.kx, a.ky, a.kr = 0, 0, 0
+        a.ang, a.dn = n.apoyo.ang, num(n.apoyo.dn) and n.apoyo.dn or 0
       end
       nn.apoyo = a
     end

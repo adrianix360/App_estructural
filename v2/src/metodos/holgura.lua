@@ -363,7 +363,11 @@ local function cap_comprob(C)
   local w = assert(S.resolver(modelo_apoyado(C.modelo, C.nodo, C.k, C.s * C.h)))
   local rs = reacciones(C)
   local M, N = extremos(C)
-  local ef, em = escala(rs, N), escala(M)
+  -- un momento nulo se mide contra las fuerzas por el largo de las barras, no contra cero
+  local largo = 0
+  for _, b in ipairs(C.res.barras) do largo = max(largo, b.L) end
+  local ef = escala(rs, N)
+  local em = max(escala(M), ef * largo)
   local bien = true
   local function comparar(a, b, esc)
     if abs(a - b) > 1e-6 * esc then bien = false end

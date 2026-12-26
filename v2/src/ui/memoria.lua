@@ -107,7 +107,7 @@ end
 
 -- Resultados para un metodo: Res.res, o Res.mec solo a los que admiten inestables
 local function datos(met)
-  if Res.res then return Res.res end
+  if Res.res then return Res.res.full or Res.res end      -- con las bielas, como ED.calculo
   return met and met.inestables and Res.mec or nil
 end
 
@@ -121,7 +121,14 @@ local function aplica(met)
   end
   local ok, si, por = pcall(met.aplica, mc, res)
   if not ok then return false, "Error del método: " .. tostring(si), true end
-  if not si then return false, por or "El método no aplica a este modelo" end
+  if not si then
+    por = por or "El método no aplica a este modelo"
+    if mc.bielas then
+      local q = mc.bielas[1]
+      por = "Con rodillo inclinado (biela: barra " .. q.barra .. ", nodo " .. q.base .. "). " .. por
+    end
+    return false, por
+  end
   return true
 end
 
@@ -129,6 +136,25 @@ local function op_de(id)
   local o = id and ops[id]
   if o and next(o) ~= nil then return o end
   return nil
+end
+
+-- No ofrece la biela ni su nodo: van al final, asi que quitarlos no mueve los demas indices.
+-- Los redundantes se dejan (son la reaccion del rodillo).
+local function sin_biela(o, mc)
+  if o.id == "red" or not o.items then return end
+  local usado = {}
+  for _, i in ipairs(o.sel or {}) do usado[i] = true end
+  local items = {}
+  for i, s in ipairs(o.items) do items[i] = s end
+  while #items > 1 and not usado[#items] do
+    local s, es = tostring(items[#items]), false
+    for _, q in ipairs(mc.bielas) do
+      if s:find("^Barra " .. q.barra .. "%f[%D]") or s:find("[Nn]u?do " .. q.base .. "%f[%D]") then es = true end
+    end
+    if not es then break end
+    items[#items] = nil
+  end
+  o.items = items
 end
 
 -- Opciones del metodo vigente: lista (vacia si no tiene, no aplica o falla)
@@ -147,6 +173,10 @@ local function lista_opciones()
         out[#out + 1] = o
       end
     end
+  end
+  local mc = ED.calculo(ED.m)
+  if mc.bielas then
+    for _, o in ipairs(out) do sin_biela(o, mc) end
   end
   return out
 end
@@ -171,6 +201,10 @@ end
 
 local function cap_aviso(tipo, texto)
   return { caps = { { titulo = "Memoria", bloques = function() return { { t = tipo, s = texto } } end } } }
+end
+
+local function linea_biela(q)
+  return "Barra " .. q.barra .. " y nodo " .. q.base .. ": biela del rodillo inclinado del nodo " .. q.nodo .. "."
 end
 
 -- ---------------------------------------------------------- EI relativo
@@ -230,13 +264,31 @@ local function generar(ent)
   local met, motivo = cargar(ent)
   if not met then return cap_aviso("mal", motivo) end
   local si, por, fallo = aplica(met)
-  if not si then return cap_aviso(fallo and "mal" or "p", por) end
   local mc = ED.calculo(ED.m)
+  if not si then
+    local d = cap_aviso(fallo and "mal" or "p", por)
+    if mc.bielas and not por:find("^Con rodillo inclinado") then
+      d.caps[1].bloques = function()
+        return { { t = "p", s = linea_biela(mc.bielas[1]) }, { t = fallo and "mal" or "p", s = por } }
+      end
+    end
+    return d
+  end
   local ok2, d = pcall(met.generar, mc, datos(met), unidades(), op_de(id_de(ent)))
   if not ok2 or type(d) ~= "table" or type(d.caps) ~= "table" or #d.caps == 0 then
     return cap_aviso("mal", "No se pudo generar la memoria: " .. tostring(d))
   end
   if mc.rel then relativo(d.caps) end
+  if mc.bielas then
+    local f = d.caps[1].bloques
+    d.caps[1] = { titulo = d.caps[1].titulo, bloques = function()
+      local B = f()
+      for k = #mc.bielas, 1, -1 do
+        table.insert(B, 1, { t = "p", s = linea_biela(mc.bielas[k]) })
+      end
+      return B
+    end }
+  end
   return d
 end
 

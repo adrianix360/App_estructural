@@ -794,7 +794,8 @@ end
 
 -- ---------------------------------------------------------------- apoyos
 local NOMBRE_APOYO = { articulado = "articulado", rodilloX = "rodillo X (libre en X)",
-                       rodilloY = "rodillo Y (libre en Y)", empotrado = "empotrado" }
+                       rodilloY = "rodillo en pared", empotrado = "empotrado",
+                       guiaX = "guía horizontal", guiaY = "guía vertical" }
 
 local function dialogo_resorte(i)
   local n = ED.m.nodos[i]
@@ -817,10 +818,41 @@ local function dialogo_resorte(i)
   })
 end
 
+local function dialogo_inclinado(i)
+  local ap = ED.m.nodos[i].apoyo
+  form({
+    titulo = "Nodo " .. i .. ": 0 = suelo, 90 = pared",
+    campos = {
+      { id = "ang", etq = "Ángulo [°]", valor = (ap and ap.ang) or 30 },
+    },
+    aceptar = function(v)
+      local ok, msg = ED.hacer(function(m) return ED.set_rodillo_inclinado(m, i, v.ang) end)
+      if not ok then return msg end
+      local a = ED.m.nodos[i].apoyo
+      aviso("Nodo " .. i .. ": " .. (a.ang and ("rodillo inclinado " .. ED.fmt(a.ang, 2) .. "°")
+        or ("apoyo " .. NOMBRE_APOYO[ED.apoyo_tipo(a)])))
+      return nil
+    end,
+  })
+end
+
 local function dialogo_asentamiento(i)
   local n = ED.m.nodos[i]
   if not n.apoyo then aviso("Primero asigna un apoyo a este nodo", true); return end
   local ap = n.apoyo
+  if ap.ang then
+    form({
+      titulo = "Nodo " .. i .. ": asentamiento perpendicular",
+      campos = { { id = "dn", etq = ef("δ", "desp"), valor = vi("desp", ap.dn or 0) } },
+      aceptar = function(v)
+        local ok, msg = ED.hacer(function(m) return ED.set_asentamiento_inclinado(m, i, ai("desp", v.dn)) end)
+        if not ok then return msg end
+        aviso("Nodo " .. i .. ": asentamiento aplicado")
+        return nil
+      end,
+    })
+    return
+  end
   form({
     titulo = "Asentamiento nodo " .. i .. " (GDL restringidos)",
     campos = {
@@ -839,8 +871,9 @@ local function dialogo_asentamiento(i)
   })
 end
 
-local TIPOS_APOYO = { "articulado", "rodilloX", "rodilloY", "empotrado" }
-local SEL_APOYO = { articulado = 1, rodilloX = 2, rodilloY = 3, empotrado = 4, resorte = 5 }
+local TIPOS_APOYO = { "articulado", "rodilloX", "rodilloY", "empotrado", [9] = "guiaX", [10] = "guiaY" }
+local SEL_APOYO = { articulado = 1, rodilloX = 2, rodilloY = 3, empotrado = 4, resorte = 5,
+                    inclinado = 8, guiaX = 9, guiaY = 10 }
 
 function H.menu_apoyo(i)
   local n = ED.m.nodos[i]
@@ -848,16 +881,18 @@ function H.menu_apoyo(i)
   H.sel = { t = "nodo", i = i }
   D.menu({
     titulo = "Apoyo en nodo " .. i,
-    items = { "Articulado", "Rodillo X (libre en X)", "Rodillo Y (libre en Y)", "Empotrado",
-              "Resorte elastico (k)...", "Asentamiento...", "Quitar apoyo" },
+    items = { "Articulado", "Rodillo X (libre en X)", "Rodillo en pared (libre en Y)", "Empotrado",
+              "Resorte elastico (k)...", "Asentamiento...", "Quitar apoyo", "Rodillo inclinado...",
+              "Guía horizontal (libre en X)", "Guía vertical (libre en Y)" },
     sel = SEL_APOYO[ED.apoyo_tipo(n.apoyo)] or 1,
     elegir = function(k)
-      if k <= 4 then
-        local tipo = TIPOS_APOYO[k]
+      local tipo = TIPOS_APOYO[k]
+      if tipo then
         ED.hacer(function(m) return ED.set_apoyo_tipo(m, i, tipo) end)
         aviso("Nodo " .. i .. ": apoyo " .. NOMBRE_APOYO[tipo])
       elseif k == 5 then dialogo_resorte(i)
       elseif k == 6 then dialogo_asentamiento(i)
+      elseif k == 8 then dialogo_inclinado(i)
       else
         if not ED.m.nodos[i].apoyo then aviso("El nodo " .. i .. " no tiene apoyo", true)
         else
@@ -1528,6 +1563,7 @@ local AYUDA = {
   "HERRAMIENTAS (letra o clic en el icono)",
   "S Seleccionar   N Nodo   B Barra",
   "A Apoyo   C Carga   R Resolver",
+  "  Rodillo inclinado: 0 suelo, 90 pared.",
   "Barra: clic nodo A, clic nodo B...",
   "  (en vacio crea nodos). ESC termina.",
   "DIVIDIR: con Nodo o Barra, un clic en",
@@ -1538,8 +1574,7 @@ local AYUDA = {
   "  3@5 = 5, 5, 5. w hacia abajo.",
   "  H extremos: dos aguas (0 = triángulo).",
   "  Arco poligonal: 2x tramos, error 1/4.",
-  "ENTER: coordenadas exactas o editar.",
-  "DEL borra lo seleccionado.",
+  "ENTER: coordenadas o editar. DEL borra.",
   "CARGAS (tecla C, o ENTER con C activa):",
   "  clic en la barra = lista de cargas:",
   "  Agregar, Editar o Borrar una a una.",

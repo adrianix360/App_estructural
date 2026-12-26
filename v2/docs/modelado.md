@@ -32,6 +32,7 @@ asentamientos, temperatura ni el método de holgura. Una rígida con rótula en 
 
 - **Guías**: combinaciones de ux, uy y rz ya soportadas (rz + ux, rz + uy) con su símbolo. **Rodillo inclinado** con ángulo: en cálculo es una biela biarticulada rígida perpendicular al plano, agregada al final;
   la reacción se muestra como R y sus componentes. La memoria lo dice en Datos.
+  Implementado en `ED.calculo` (`apoyo.ang`, `apoyo.dn`; 0 y 90° usan el apoyo normal). `S.resolver` no suma la biela a K: la trata con un multiplicador, sin perder cifras. Error frente al giro de ejes < 1e-6.
 
 ## 4. Cargas
 

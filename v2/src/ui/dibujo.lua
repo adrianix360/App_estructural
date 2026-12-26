@@ -306,9 +306,28 @@ local function apoyo(gc, m, i, ap)
     setc(gc, C.apoyo_f); triangulo(gc, px, py, x1, y1, x2, y2)
     setc(gc, C.apoyo); triangulo_borde(gc, px, py, x1, y1, x2, y2)
     suelo(gc, px, py, nx, ny, 11, 10)
-  elseif tipo == "rodilloX" or tipo == "rodilloY" then
+  elseif tipo == "guiaX" or tipo == "guiaY" then
+    -- placa solidaria al nodo sobre dos rodillos: permite deslizar, impide girar
+    local nx, ny = sentido(sx, sy, (tipo == "guiaX") and "v" or "h")
+    local ax, ay = sp(px, py, nx, ny, 5, -9)
+    local bx, by = sp(px, py, nx, ny, 5, 9)
+    ln(gc, px, py, sp(px, py, nx, ny, 5, 0))
+    pen(gc, "medium"); ln(gc, ax, ay, bx, by); pen(gc, "thin")
+    local cx, cy = sp(px, py, nx, ny, 8.5, -5)
+    anillo(gc, cx, cy, 2.5)
+    cx, cy = sp(px, py, nx, ny, 8.5, 5)
+    anillo(gc, cx, cy, 2.5)
+    suelo(gc, px, py, nx, ny, 12, 10)
+  elseif tipo == "rodilloX" or tipo == "rodilloY" or tipo == "inclinado" then
     local nx, ny
-    if tipo == "rodilloX" then nx, ny = sentido(sx, sy, "v") else nx, ny = sentido(sx, sy, "h") end
+    if tipo == "rodilloX" then nx, ny = sentido(sx, sy, "v")
+    elseif tipo == "rodilloY" then nx, ny = sentido(sx, sy, "h")
+    else
+      -- perpendicular al plano, del lado contrario a la normal (salvo que ahi haya barras)
+      local a = math.rad(ED.angulo_plano(ap.ang))
+      nx, ny = math.sin(a), math.cos(a)
+      if nx * sx + ny * sy > 0.5 then nx, ny = -nx, -ny end
+    end
     local x1, y1 = sp(px, py, nx, ny, 8, -6)
     local x2, y2 = sp(px, py, nx, ny, 8, 6)
     setc(gc, C.apoyo_f); triangulo(gc, px, py, x1, y1, x2, y2)
