@@ -6,8 +6,8 @@ procedimiento completo. Es independiente de la App Estructural (`v2/`) y de la A
 ![](docs/img/01_portico.png) ![](docs/img/02_momento.png) ![](docs/img/03_ejercicio.png)
 ![](docs/img/04_barra.png) ![](docs/img/05_rigidez.png) ![](docs/img/06_carga_movil.png)
 
-**Estado:** probada con una calculadora simulada en la computadora. Falta probarla en la calculadora real
-(lista en [PENDIENTES.md](PENDIENTES.md)).
+**Estado:** probada en la calculadora real y con una calculadora simulada en la computadora. Los casos por revisar están en
+[PENDIENTES.md](PENDIENTES.md).
 
 ## Qué hace
 
