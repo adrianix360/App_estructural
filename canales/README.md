@@ -6,9 +6,6 @@ resultados, gráficos y la memoria con las fórmulas. Es independiente de las ot
 ![](docs/img/01_inicio.png) ![](docs/img/02_galeria.png) ![](docs/img/03_datos.png)
 ![](docs/img/04_energia.png) ![](docs/img/05_resalto.png) ![](docs/img/06_memoria.png)
 
-**Estado:** probada con una calculadora simulada en la computadora. Falta probarla en la calculadora real
-(lista en [PENDIENTES.md](PENDIENTES.md)).
-
 **15 secciones:** rectangular, trapezoidal, triangular, parabólica, semicircular, canal en U, circular, circular con
 sedimento, elipse, herradura, ovoide 3x2, tres bóvedas y natural por puntos (con tramos en arco, n por tramo y bancos).
 
@@ -46,6 +43,17 @@ sedimento, elipse, herradura, ovoide 3x2, tres bóvedas y natural por puntos (co
 | U / T | Unidades (SI, laboratorio en cm y L/s, inglesas) / tema claro u oscuro |
 | S / O | Guardar caso / abrir caso |
 | H | Guía; ESC vuelve y cancela un cálculo largo |
+
+## Límites
+
+- Parshall sumergida: avisa, pero no corrige el caudal.
+- Bakhmeteff usa los exponentes en el tirante medio, como en los libros; en tramos largos se aparta cerca de 1 a 2 % del
+  valor exacto. Paso directo e integración gráfica con pocos tramos también se apartan cerca del tirante normal: el
+  resultado incluye la longitud con 200 tramos para comparar.
+- OB2 supone fondo de pendiente única entre los dos controles.
+- Los perfiles en secciones con varios tirantes críticos usan el más alto si el control está sobre el más bajo.
+- La rápida no calcula aireación ni ondas rodantes.
+- El tipo III usa LB = 2.7·y2 en todo el rango de Froude (HEC-14 lo lee de una figura).
 
 ## Compilar y probar
 

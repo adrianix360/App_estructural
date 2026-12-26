@@ -6,9 +6,6 @@ respuesta sísmica. Es independiente de la App Estructural (carpeta `v2/`): se i
 ![](docs/img/11_edificio.png) ![](docs/img/11_edificio_modo.png) ![](docs/img/12_portico_M.png)
 ![](docs/img/20_muro_M22.png) ![](docs/img/32_derivas.png) ![](docs/img/39_th.png)
 
-**Estado:** probada en la calculadora real y con una calculadora simulada en la computadora. Los casos por revisar están en
-[PENDIENTES.md](PENDIENTES.md).
-
 ## Qué hace
 
 - **Modelo**: barras, barras de armadura, losas y muros sobre una rejilla de ejes y pisos; apoyos, resortes, rótulas,
@@ -46,6 +43,15 @@ ESC vuelve a dibujar y también cancela un cálculo largo. La guía completa est
 La deriva inelástica es `α · μ · SR · Δe`, con α = 1 en edificios de un piso. FED corresponde a 5 % de amortiguamiento.
 
 La app no revisa irregularidades, no clasifica el sistema estructural ni diseña secciones: esos datos los elige el usuario.
+
+## Límites
+
+- La torsión por el método de pórticos planos difiere cerca de 3 % del modelo 3D en el edificio de ejemplo.
+- En muros de láminas, los desplazamientos difieren 1 a 2 % de OpenSees y un periodo hasta 5 %: los elementos son distintos.
+- El Código Sísmico nuevo, oficializado en diciembre de 2026, no está incluido.
+- El sismo espectral se ve por separado: la app no lo combina con las cargas de gravedad, no aplica la regla del 30 % ni da sus reacciones.
+- La excentricidad accidental solo está en el sismo estático equivalente.
+- Los factores fR y los casos de techo del código se escriben a mano en las combinaciones.
 
 ## Compilar y probar
 

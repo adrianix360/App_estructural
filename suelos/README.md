@@ -6,9 +6,6 @@ esfuerzos, con el procedimiento completo. Es independiente de las demás apps de
 ![](docs/img/01_inicio.png) ![](docs/img/02_fases.png) ![](docs/img/03_curva.png)
 ![](docs/img/04_proctor.png) ![](docs/img/05_memoria.png) ![](docs/img/06_esfuerzos.png)
 
-**Estado:** probada con una calculadora simulada en la computadora. Falta probarla en la calculadora real
-(lista en [PENDIENTES.md](PENDIENTES.md)).
-
 ## Los 25 módulos
 
 | Familia | Módulos |
@@ -43,6 +40,12 @@ Al abrir sale una pantalla de inicio con el nombre, el autor y el logo de Claude
 | En Gráfico | izquierda y derecha leen la curva, + y − acercan, arriba y abajo cambian de gráfico |
 
 En los datos se pueden escribir operaciones, por ejemplo `18.5/9.81`.
+
+## Límites
+
+- La red de flujo no se dibuja: se escriben Nf, Nd y las caídas en cada punto.
+- La subpresión se integra por trapecios entre los puntos escritos.
+- No incluye el ensayo de hidrómetro (sedimentación).
 
 ## Compilar y probar
 

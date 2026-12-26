@@ -7,9 +7,6 @@ independiente de las demás apps del repositorio.
 ![](docs/img/01_inicio.png) ![](docs/img/02_compuerta.png) ![](docs/img/03_curva.png)
 ![](docs/img/04_memoria.png) ![](docs/img/05_presa.png) ![](docs/img/06_energia.png)
 
-**Estado:** probada con una calculadora simulada en la computadora. Falta probarla en la calculadora real
-(lista en [PENDIENTES.md](PENDIENTES.md)).
-
 ## Los 40 módulos
 
 | Tema | Módulos |
@@ -47,6 +44,13 @@ Al abrir sale una pantalla de inicio con el nombre, el autor y el logo de Claude
 | En Figura | + y − acercan, las flechas la mueven; arriba y abajo cambian de gráfico |
 
 En los datos se pueden escribir operaciones, por ejemplo `18.5/9.81`.
+
+## Límites
+
+- La incógnita se busca por tanteo numérico, no despejando la fórmula. La memoria muestra la comprobación con el valor hallado.
+- En las tablas (cadena manométrica, capas, ramales) la unidad es la del sistema; no se cambia celda por celda.
+- Propiedades del fluido y Compresibilidad y gases no tienen figura.
+- Las pérdidas en tuberías se escriben como dato: Darcy, Hazen-Williams y redes corresponden a Fluidos II.
 
 ## Compilar y probar
 

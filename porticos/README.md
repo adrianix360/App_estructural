@@ -6,9 +6,6 @@ procedimiento completo. Es independiente de la App Estructural (`v2/`) y de la A
 ![](docs/img/01_portico.png) ![](docs/img/02_momento.png) ![](docs/img/03_ejercicio.png)
 ![](docs/img/04_barra.png) ![](docs/img/05_rigidez.png) ![](docs/img/06_carga_movil.png)
 
-**Estado:** probada en la calculadora real y con una calculadora simulada en la computadora. Los casos por revisar están en
-[PENDIENTES.md](PENDIENTES.md).
-
 ## Qué hace
 
 - **Modelo**: barras y bielas sobre una rejilla de ejes; apoyos de todo tipo (también inclinados), resortes a tierra y
@@ -47,6 +44,17 @@ largo. La guía está en la app (tecla H).
 
 N + tracción, V = dM/dx, M + tracciona la cara inferior de las vigas. En columnas, M + tracciona la cara izquierda, como el
 M3 de SAP2000; en Analizar, Opciones se puede cambiar al signo de libro. M se dibuja siempre del lado traccionado.
+
+## Límites
+
+- Las cargas funcionales se aproximan por tramos de quinto grado; al dividir una barra que las tiene, pasan a trapecios
+  cortos que conservan la resultante.
+- P-Delta usa la rigidez geométrica: con axiales cercanos al pandeo conviene dividir las barras (Dibujar, Dividir).
+- Máximo 10 casos de carga.
+- No hay barras curvas ni de sección variable.
+- La carga móvil no se combina con las demás cargas en una sola envolvente. El único camión de norma es HL-93; los demás se
+  escriben como tren propio.
+- Solo analiza: no diseña los elementos.
 
 ## Compilar y probar
 

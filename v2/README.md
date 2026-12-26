@@ -1,6 +1,6 @@
 # App Estructural v2.8.1
 
-App nueva para la TI-Nspire CX II CAS, en desarrollo. Parte de Estructural v1.1, que sigue intacta en la raíz del repositorio.
+App para la TI-Nspire CX II CAS. Parte de Estructural v1.1, que sigue intacta en la raíz del repositorio.
 
 ![](docs/img/01_estructura.png) ![](docs/img/02_momento.png) ![](docs/img/03_cross.png)
 ![](docs/img/04_influencia.png) ![](docs/img/05_letras.png) ![](docs/img/06_oscuro.png)
@@ -10,7 +10,6 @@ App nueva para la TI-Nspire CX II CAS, en desarrollo. Parte de Estructural v1.1,
 | `src/core/` | cálculo numérico (rigidez, esfuerzos, polinomios) |
 | `src/metodos/` | métodos paso a paso; un archivo por método |
 | `src/ui/` | interfaz |
-| `PENDIENTES.md` | lo hecho y las pruebas que quedan en la calculadora |
 | `docs/memoria.md` | cómo se agrega un método |
 | `docs/arquitectura.md` | núcleo, signos y formato del modelo (heredado de la v1.1) |
 

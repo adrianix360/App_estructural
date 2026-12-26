@@ -7,9 +7,6 @@ del repositorio.
 ![](docs/img/01_inicio.png) ![](docs/img/02_datos.png) ![](docs/img/03_dovelas.png)
 ![](docs/img/04_isocronas.png) ![](docs/img/05_triaxial.png) ![](docs/img/06_memoria.png)
 
-**Estado:** probada con una calculadora simulada en la computadora. Falta probarla en la calculadora real
-(lista en [PENDIENTES.md](PENDIENTES.md)).
-
 ## Módulos
 
 | Tema | Módulo | Qué resuelve |
@@ -44,6 +41,14 @@ del repositorio.
 | H | Guía; ESC vuelve y cancela un cálculo largo |
 
 Al abrir sale la misma pantalla de inicio de las otras apps (`src/ui/inicio.lua`); se cierra sola a los 5 s o con ESC.
+
+## Límites
+
+- EM2 no incluye agua detrás del muro (EM1 sí calcula el empuje del agua).
+- TA3 no considera el peso ni el empuje del agua libre sobre el talud.
+- CO1 no corrige la curva de campo con el método de Schmertmann.
+- CO5: el factor de profundidad de Fox se escribe a mano.
+- CP1 usa las fórmulas publicadas, que tienen saltos (por ejemplo en Df/B = 1); el gráfico contra B los muestra.
 
 ## Compilar y probar
 

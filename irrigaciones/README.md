@@ -7,9 +7,6 @@ números sustituidos. Es independiente de las otras apps del repositorio.
 ![](docs/img/01_inicio.png) ![](docs/img/02_datos.png) ![](docs/img/03_bocatoma.png)
 ![](docs/img/04_aspersion.png) ![](docs/img/05_sifon.png) ![](docs/img/06_memoria.png)
 
-**Estado:** probada con una calculadora simulada en la computadora. Falta probarla en la calculadora real
-(lista en [PENDIENTES.md](PENDIENTES.md)).
-
 ## Módulos
 
 | Tema | Módulo | Qué resuelve |
@@ -46,6 +43,16 @@ ejemplo, la demanda toma ETo y Kc, y la estabilidad toma el barraje de la bocato
 
 Los datos aceptan operaciones, como `18.5/3.6`. Los que tienen * son obligatorios; los demás pueden quedar vacíos.
 Al abrir sale la misma pantalla de inicio de las otras apps (`src/ui/inicio.lua`); se cierra sola a los 5 s o con ESC.
+
+## Límites
+
+- Es para diseño preliminar: no diseña el acero ni revisa el concreto de las obras.
+- El desarenador es de lavado intermitente; no hay de lavado continuo.
+- El aliviadero lateral supone energía constante a lo largo de la cresta y solo resuelve flujo subcrítico.
+- Los Kc de la tabla son los generales de FAO 56, sin ajuste por viento y humedad del sitio.
+- Compare con su libro o profesor estas fórmulas, que no se cotejaron con una fuente: coeficiente de Rehbock para la cresta redondeada,
+  sumergencia mínima del sifón (Polikov y Krochin), límite entre flujo escalonado y rasante en las gradas, detalles del USBR para la
+  toma con tubo y velocidades de sedimentación de Arkhangelski en el desarenador.
 
 ## Compilar y probar
 
