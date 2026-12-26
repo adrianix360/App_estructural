@@ -1,0 +1,20 @@
+-- GENERADO por tools/ref_python.py: no editar.
+return {
+  rect_b = 15.38451361,
+  rect_w = 11.53095693,
+  anillo_b = 33.22812543,
+  anillo_w = 22.68666139,
+  poli_b = 7.573906284,
+  poli_w = 52.44256758,
+  terr_b = 47.33500234,
+  terr_w = 39.03670324,
+  cs_U = 0.658445271,
+  cs_u = 30.38581015,
+  cd_U = 0.4369582048,
+  cd_u = 42.66707938,
+  dov_bis = 1.12200511,
+  dov_fel = 1.00120506,
+  dov_jan = 1.00609483,
+  ka_cou = 0.4233782628,
+  kae = 0.4356367114,
+}
