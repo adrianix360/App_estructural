@@ -186,7 +186,7 @@ function G:xy(o)
   if o.x0 then x0 = fx(o.x0) end; if o.x1 then x1 = fx(o.x1) end
   if o.y0 then y0 = o.y0 end; if o.y1 then y1 = o.y1 end
   if not (x1 - x0 > 1e-12) then x0, x1 = (x0 == x0 and x0 < 1 / 0 and x0 or 0) - 0.5, (x1 > -1 / 0 and x1 or 0) + 0.5 end
-  if not (y1 - y0 > 1e-12) then y0, y1 = (y0 < 1 / 0 and y0 or 0) - 0.5, (y1 > -1 / 0 and y1 or 0) + 0.5 end
+  if not (y1 - y0 > max(1e-12, 1e-6 * max(abs(y0), abs(y1)))) then y0, y1 = (y0 < 1 / 0 and y0 or 0) - 0.5, (y1 > -1 / 0 and y1 or 0) + 0.5 end
   local ty = 0.04 * (y1 - y0)
   if not o.y0 and (y0 ~= 0) then y0 = y0 - ty end; if not o.y1 and y1 ~= 0 then y1 = y1 + ty end
   local ml, mb, mt = 40, 25, 15
@@ -195,7 +195,7 @@ function G:xy(o)
   if o.igual then
     local k = min(self.kx, self.ky)
     self.kx, self.ky = k, k
-    y1 = y0 + h / k; x1 = x0 + w / k
+    local yc = (y0 + y1) / 2; y0 = yc - h / k / 2; y1 = yc + h / k / 2; x1 = x0 + w / k
   end
   self.ax = ml - self.kx * x0
   if o.inv then self.ky = -self.ky; self.ay = mt + self.ky * y0 else self.ay = mt + self.ky * y1 end

@@ -20,7 +20,7 @@ function Z.encuadrar()
   if a > b then a, b, c, d = 0, 14, 0, 8 end
   if b - a < 4 then a, b = a - 2, b + 2 end
   if d - c < 3 then c, d = c - 1.5, d + 1.5 end
-  local iz, de, ar, ab = 34, 44, 40, 34
+  local iz, de, ar, ab = 34, 44, 46, 34
   cam.s = min((Z.w - iz - de) / (b - a), (Z.h - ar - ab) / (d - c), 60)
   cam.ox = Z.x0 + iz + ((Z.w - iz - de) - cam.s * (b - a)) / 2 - cam.s * a
   cam.oy = Z.y0 + ar + ((Z.h - ar - ab) + cam.s * (d - c)) / 2 + cam.s * c
@@ -168,7 +168,7 @@ function Z.pintar(gc)
       if ny > 0 then nx, ny = -nx, -ny end                         -- hacia arriba del trazo
       local g = t.t == "tubo" and 5 or 10
       local pos = {}
-      for _, f in ipairs({ 0, 0.18, -0.18, 0.3, -0.3 }) do
+      for _, f in ipairs({ 0, 0.08, -0.08, 0.18, -0.18, 0.3, -0.3 }) do
         local cx, cy = mx + dx * f, my + dy * f
         pos[#pos + 1] = { cx + g * nx, cy + g * ny, nx > 0.3 and 0 or nx < -0.3 and 1 or 0.5, 1 }
         pos[#pos + 1] = { cx - g * nx, cy - g * ny, nx > 0.3 and 1 or nx < -0.3 and 0 or 0.5, 0 }
