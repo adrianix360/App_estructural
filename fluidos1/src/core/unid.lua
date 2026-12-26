@@ -66,7 +66,7 @@ function U.N(v, s)
   if v ~= v or v == 1 / 0 or v == -1 / 0 then return "—" end
   s = s or 5
   local a = math.abs(v)
-  if a < 1e-14 then return "0" end
+  if a < 1e-10 then return "0" end
   if a >= 1e8 or a < 1e-3 then
     local m, e = string.format("%." .. (math.min(s, 4) - 1) .. "e", v):match("^(.-)e(.+)$")
     if m:find("%.") then m = m:gsub("0+$", ""):gsub("%.$", "") end

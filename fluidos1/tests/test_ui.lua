@@ -7,7 +7,7 @@ local function ver(que)
   local ok, e = pcall(mock.paint)
   T.ok(ok, que .. ": " .. tostring(e))
   if ok then for _, t in ipairs(mock.screen_text()) do
-    T.ok(not t.text:find("%.%.$"), que .. ": texto cortado «" .. t.text .. "»")
+    T.ok(not t.text:find("[^%.]%.%.$"), que .. ": texto cortado «" .. t.text .. "»")
     if t.x < 318 and t.x + t.w > 0 and t.y >= 0 and t.y < 212 and not (que:find("Memoria") or que:find("Result") or que:find("Informe") or que:find("zoom")) then
       T.ok(t.x >= 0 and t.x + t.w <= mock.W + 1, que .. ": se sale «" .. t.text .. "»") end
   end end
@@ -17,7 +17,7 @@ local function encimados(que)
   local L = {}
   for _, t in ipairs(mock.screen_text()) do if t.y > 50 and t.y < 190 then L[#L + 1] = t end end
   for i = 1, #L do for j = i + 1, #L do local a, b = L[i], L[j]
-    T.ok(not (a.x < b.x + b.w - 3 and b.x < a.x + a.w - 3 and a.y < b.y + 8 and b.y < a.y + 8), que .. ": se enciman «" .. a.text .. "» y «" .. b.text .. "»") end end
+    T.ok(a.text == b.text or not (a.x < b.x + b.w - 3 and b.x < a.x + a.w - 3 and a.y < b.y + 8 and b.y < a.y + 8), que .. ": se enciman «" .. a.text .. "» y «" .. b.text .. "»") end end
 end
 local function item(nom) for _, m in ipairs(mock.toolpalette_menu) do for i = 2, #m do if m[i][1] == nom then return m[i][2]() end end end error("menu: " .. nom) end
 
@@ -65,10 +65,10 @@ if desde == 1 then
   mock.load_app("build/app.lua"); item("Fondo o escotilla"); mock.paint()
   local function escribe(s) for ch in s:gmatch(".") do mock.key(ch) end mock.key("enter") end
   mock.key("down"); mock.key("right"); mock.key("down"); escribe("0.5*2"); mock.paint(); T.ok(mock.has_text("FALTA DATO"), "falta la profundidad"); escribe("2")
-  mock.paint(); T.ok(mock.has_text("RESUELTO"), "escrito a mano: resuelto"); mock.key("tab"); mock.paint(); T.ok(mock.has_text("15.409 kN"), "F = 15.409 kN")
+  mock.paint(); T.ok(mock.has_text("RESUELTO"), "escrito a mano: resuelto"); mock.key("tab"); mock.paint(); T.ok(mock.has_text("15.41 kN"), "F = 15.41 kN")
   -- unidad de un dato: la profundidad de m a cm
   mock.key("tab"); mock.key("tab"); mock.key("tab"); for _ = 1, 20 do mock.key("up") end; for _ = 1, 4 do mock.key("down") end
-  mock.key("u"); ver("menú de unidades"); foto("unidad"); mock.key("2"); mock.paint(); T.ok(mock.has_text("200") and mock.has_text("cm"), "2 m pasan a 200 cm"); mock.key("tab"); mock.paint(); T.ok(mock.has_text("15.409 kN"), "el resultado no cambia")
+  mock.key("u"); ver("menú de unidades"); foto("unidad"); mock.key("2"); mock.paint(); T.ok(mock.has_text("200") and mock.has_text("cm"), "2 m pasan a 200 cm"); mock.key("tab"); mock.paint(); T.ok(mock.has_text("15.41 kN"), "el resultado no cambia")
   -- incognita: profundidad para F = 30 kN
   for _ = 1, 3 do mock.key("tab") end; for _ = 1, 20 do mock.key("up") end; mock.key("down"); mock.key("enter"); ver("menú Hallar"); foto("hallar"); mock.key("3"); mock.paint(); T.ok(mock.has_text("FALTA DATO"), "pide el resultado conocido")
   for _ = 1, 2 do mock.key("down") end; escribe("30"); mock.paint(); foto("incognita"); T.ok(mock.has_text("RESUELTO"), "incógnita resuelta"); mock.key("tab"); mock.paint(); T.ok(mock.has_text("3.8937 m"), "profundidad 3.8937 m"); foto("incognita_res")

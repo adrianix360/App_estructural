@@ -345,7 +345,7 @@ local function dibujar(gc, L, y0, h)
       elseif l.k == "centro" then font(gc, "b", 12); T.col(gc, 0, 80, 160); gc:drawString(l.s, floor((W - gc:getStringWidth(l.s)) / 2), y, "top")
       elseif l.k == "centro2" then
         T.col(gc, 0, 70, 140); gc:fillRect(4, y, W - 12, 2); font(gc, "b", 10); T.col(gc, 20, 20, 20); gc:drawString(l.s, 6, y + 3, "top")
-        font(gc, "r", 9); T.col(gc, 90, 90, 110); gc:drawString(corta(gc, l.d, W - 16), 6, y + 17, "top")
+        font(gc, "r", 9); T.col(gc, 90, 90, 110); local s = l.d; while gc:getStringWidth(s) > W - 16 and s:find(";") do s = s:gsub(";[^;]*$", "") end; gc:drawString(corta(gc, s, W - 16), 6, y + 17, "top")
       elseif l.k == "tit" then font(gc, "b", 9); T.col(gc, 0, 80, 160); gc:drawString(l.s, 4, y, "top"); if l.linea then gc:drawLine(4, y + 13, W - 9, y + 13) end
       elseif l.k == "par" then
         local c = ESTI[l.est]
@@ -437,7 +437,7 @@ local function p_inicio(gc)
     tarjeta(gc, x, y, w, h - 3, i == A.foco)
     icono(gc, i, x + 6, y + floor((h - 23) / 2))
     local f = M.fam[i]
-    font(gc, "b", 9); T.col(gc, 20, 20, 20); gc:drawString(corta(gc, f.nom, w - 34), x + 32, y + 3, "top")
+    font(gc, "b", 9); T.col(gc, 20, 20, 20); gc:drawString(corta(gc, f.corto or f.nom, w - 34), x + 32, y + 3, "top")
     font(gc, "r", 7); T.col(gc, 90, 90, 110); gc:drawString(corta(gc, f.sub, w - 34), x + 32, y + 17, "top")
   end
   pie(gc, "Flechas y ENTER, o un clic   O: opciones   H: ayuda")
@@ -468,7 +468,7 @@ local function p_datos(gc)
   local L, d = filas(), dat()
   local y0, rh = 37, 16
   local vis = floor((H - 53) / rh)
-  A.vf = vis
+  A.vf = vis; A.bx = {}
   for k = 0, vis - 1 do
     local n = A.top + k
     local l = L[n]
@@ -487,14 +487,22 @@ local function p_datos(gc)
       T.col(gc, 20, 20, 20)
       local etq = l.k == "uni" and "Unidades" or f.etq .. ((opc or f.opc or f.def) and "" or " *")
       local bx = opc and (l.k == "campo" and l.f.id == "_inc" and 60 or 122) or 184
-      if l.k == "uni" then bx = 74 end
+      if l.k == "uni" then bx = 74
+      elseif opc and bx == 122 then
+        local an, le = 0, gc:getStringWidth(etq) + 12
+        for _, s in ipairs(f.ops) do an = max(an, gc:getStringWidth(s)) end
+        bx = max(le, min(122, W - 32 - an))
+      end
+      A.bx[n] = bx
       gc:drawString(corta(gc, etq, bx - 9), 5, y + 1, "top")
-      local bw = opc and W - 10 - bx or 80
+      local bw = opc and W - 10 - bx or min(80, W - 14 - bx - (uni and gc:getStringWidth(uni) or 0))
       T.col(gc, 255, 255, 255); gc:fillRect(bx, y + 1, bw, rh - 3); if act then T.col(gc, 0, 90, 190) else T.col(gc, 190, 190, 202) end; gc:drawRect(bx, y + 1, bw, rh - 3)
       if act and A.buf then v = A.buf .. "|"; while gc:getStringWidth(v) > bw - 5 do v = v:gsub("^[%z\1-\127\194-\244][\128-\191]*", "") end end
       T.col(gc, 0, 0, 0)
       if opc then gc:drawString(corta(gc, v, bw - 22), bx + 11, y + 1, "top"); T.col(gc, 0, 90, 190); gc:fillPolygon({ bx + 7, y + 4, bx + 7, y + 11, bx + 3, y + 7 }); gc:fillPolygon({ bx + bw - 7, y + 4, bx + bw - 7, y + 11, bx + bw - 3, y + 7 })
-      else gc:drawString(corta(gc, v, bw - 4), bx + 4, y + 1, "top") end
+      else
+        local c = 7; while not (act and A.buf) and c > 4 and gc:getStringWidth(v) > bw - 6 do c = c - 1; v = N(valor(l), c) end
+        gc:drawString(corta(gc, v, bw - 4), bx + 4, y + 1, "top") end
       if uni then T.col(gc, 90, 90, 110); gc:drawString(uni, bx + bw + 4, y + 1, "top") end
     elseif l.k == "cab" then
       T.col(gc, 190, 218, 255); gc:fillRect(2, y, W - 8, rh - 1)
@@ -549,10 +557,10 @@ local function p_modulo(gc)
       if not A.guia then A.guia = { M.guia(A.id) } end
       local q = A.guia[1]
       if q and q.fig then V.pintar(gc, q, 0, y0, W, h, R.mal and "Figura de guía (datos incompatibles)" or "Figura de guía: faltan datos"); pie(gc, "Con los datos del ejemplo 1   TAB: memoria")
-      else font(gc, "r", 9); T.col(gc, 90, 90, 110); local s = "La figura sale cuando esté resuelto."; gc:drawString(s, floor((W - gc:getStringWidth(s)) / 2), 100, "top"); pie(gc, "TAB: memoria") end
+      else font(gc, "r", 9); T.col(gc, 90, 90, 110); local s = not R.mal and #R.faltan == 0 and "Este módulo no tiene figura." or "La figura sale cuando esté resuelto."; gc:drawString(s, floor((W - gc:getStringWidth(s)) / 2), 100, "top"); pie(gc, "TAB: memoria") end
     else
       if g.fig then V.pintar(gc, g, 0, y0, W, h) else G.pintar(gc, g, 0, y0, W, h) end
-      pie(gc, g.nom .. (#R.graf > 1 and " (" .. (R.graf[A.gi] and A.gi or 1) .. " de " .. #R.graf .. ")   arriba/abajo: cambiar" or "") .. (g.fig and "   + −: acercar" or "   izq/der: leer   + −"))
+      pie(gc, g.nom .. (#R.graf > 1 and " (" .. (R.graf[A.gi] and A.gi or 1) .. " de " .. #R.graf .. ")   arr/ab: otro" or "") .. (g.fig and "   + −: acercar" or "   izq/der: leer"))
     end
   else
     if not A.lin then
@@ -708,9 +716,9 @@ function A.clic(x, y)
     A.fi, A.msg = n, nil
     if l.k == "fila" then A.co = max(1, min(#l.cols, floor((x - 80) / floor((W - 88) / #l.cols)) + 1))
     elseif l.k == "uni" then if x > 74 then return A.sistema() end
-    elseif l.f.tipo == "opcion" and x > 122 then
+    elseif l.f.tipo == "opcion" and x > (A.bx and A.bx[A.fi] or 122) then
       if #l.f.ops > 4 or l.f.id == "_inc" then return A.enter() end
-      return opcion(l, x < 140 and -1 or 1)
+      return opcion(l, x < (A.bx and A.bx[A.fi] or 122) + 18 and -1 or 1)
     end
     if l.k == "campo" and l.f.dim and l.f.tipo ~= "opcion" and x > 266 then visible(); return A.unidades() end
     visible(); pintar()

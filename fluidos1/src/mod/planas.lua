@@ -69,7 +69,7 @@ L[1] = { id = "PL1", nom = "Pared vertical con capas", sub = "líquidos a uno o 
   end }
 
 local FORMA = { { id = "f", etq = "Forma", tipo = "opcion", ops = H.formas },
-  { id = "b", etq = "Ancho b (arriba en el trapecio)", dim = "L", pos = true, si = function(c) return c.f ~= 2 and c.f ~= 5 and c.f ~= 6 end }, { id = "b2", etq = "Ancho inferior b2", dim = "L", pos = true, si = op(7, "f") }, { id = "h", etq = "Alto h (diámetro o radio)", dim = "L", pos = true } }
+  { id = "b", etq = "Ancho b (o el de arriba)", dim = "L", pos = true, si = function(c) return c.f ~= 2 and c.f ~= 5 and c.f ~= 6 end }, { id = "b2", etq = "Ancho inferior b2", dim = "L", pos = true, si = op(7, "f") }, { id = "h", etq = "Alto h (diámetro o radio)", dim = "L", pos = true } }
 -- una forma apoyada en el plano de angulo th con el borde superior a la profundidad ys
 local function compuerta(c, R, u, th)
   local gw = u.gw
@@ -106,10 +106,10 @@ local function vista(F, f, x, z, k, u) -- vista de frente de la forma, en (x, z)
   local p, q = {}, {}
   for i = 0, 18 do local s = f.h * (1 - math.cos(math.pi * i / 18)) / 2; local w = f.w(s) / 2; p[#p + 1] = x + w * k; p[#p + 1] = z - s * k end
   for i = 18, 0, -1 do local s = f.h * (1 - math.cos(math.pi * i / 18)) / 2; local w = f.w(s) / 2; p[#p + 1] = x - w * k; p[#p + 1] = z - s * k end
-  F:pol(p, "solido", true); F:cota(x, z, x, z - f.h * k, "h " .. F.S(f.h), 0); F:txt(x, z, f.b and "b " .. F.S(f.b) or "", "gris", "c", 0, -9); F:txt(x, z - f.h * k, "de frente", "gris", "c", 0, 9)
+  F:pol(p, "solido", true); F:cota(x, z, x, z - f.h * k, "h " .. F.S(f.h), 0); F:txt(x, z, f.b and "b " .. F.S(f.b) or "", "gris", "c", 0, -9); F:txt(x, z - f.h * k, "frente", "gris", "c", 0, 9)
 end
 
-local FL = { { id = "ys", etq = "Profundidad al borde superior", dim = "L", neg = true }, { id = "S", etq = "S del líquido", dim = "S", def = 1, pos = true }, { id = "pg", etq = "Presión del gas pg", dim = "p", def = 0, neg = true }, { id = "e1", etq = "Capa superior: espesor e1", dim = "L", opc = true, min = 0, noinc = true }, { id = "S1", etq = "Capa superior: S1", dim = "S", opc = true, pos = true, noinc = true, si = function(c) return c.e1 and c.e1 > 0 end } }
+local FL = { { id = "ys", etq = "Prof. al borde superior", dim = "L", neg = true }, { id = "S", etq = "S del líquido", dim = "S", def = 1, pos = true }, { id = "pg", etq = "Presión del gas pg", dim = "p", def = 0, neg = true }, { id = "e1", etq = "Capa superior: espesor e1", dim = "L", opc = true, min = 0, noinc = true }, { id = "S1", etq = "Capa superior: S1", dim = "S", opc = true, pos = true, noinc = true, si = function(c) return c.e1 and c.e1 > 0 end } }
 local SAL = { { id = "F", etq = "Fuerza F", dim = "F" }, { id = "hcp", etq = "Profundidad de F, hcp", dim = "L" } }
 local function junta(...) local r = {}; for _, t in ipairs({ ... }) do for _, x in ipairs(t) do r[#r + 1] = x end end; return r end
 

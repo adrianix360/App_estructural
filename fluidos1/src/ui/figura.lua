@@ -26,8 +26,27 @@ function V.pintar(gc, g, x0, y0, w, h, nota)
   end
   if xb - xa < 1e-9 then xb = xa + 1 end
   if zb - za < 1e-9 then zb = za + 1 end
+  gc:setFont("sansserif", "r", 9)
   local ml, mr, mt, mb = F.ml or 44, F.mr or 44, F.mt or 34, F.mb or 24
   local k = min((w - ml - mr) / (xb - xa), (h - mt - mb) / (zb - za))
+  -- agranda los margenes laterales si las cotas, flechas o textos no caben
+  for _ = 1, 3 do
+    local iz, de = 0, 0
+    local c0, m0 = ml + (w - ml - mr) / 2, (xa + xb) / 2
+    local function cabe(x, s, an) local tw = gc:getStringWidth(s); x = an == "i" and x or an == "d" and x - tw or x - tw / 2; iz = max(iz, 3 - x); de = max(de, x + tw + 3 - w) end
+    for _, o in ipairs(F.ops) do
+      if o.k == "cota" and o.t and abs(o.z2 - o.z1) > abs(o.x2 - o.x1) then
+        local s = (o.z2 < o.z1 and 1 or -1) * o.o
+        cabe(c0 + ((o.x1 + o.x2) / 2 - m0) * k + s + (s > 0 and 4 or -4), o.t, s > 0 and "i" or "d")
+      elseif o.k == "fl" and o.t and abs(math.cos(math.rad(o.a))) > 0.5 then
+        local s = (o.l and -1 or 1) * math.cos(math.rad(o.a))
+        cabe(c0 + (o.x - m0) * k + s * ((o.n or 32) + 5), o.t, s > 0 and "i" or "d")
+      elseif o.k == "txt" and o.s then cabe(c0 + (o.x - m0) * k + o.dx, o.s, o.an) end
+    end
+    if iz <= 0 and de <= 0 then break end
+    ml, mr = min(ml + iz, w * 0.36), min(mr + de, w * 0.36)
+    k = min((w - ml - mr) / (xb - xa), (h - mt - mb) / (zb - za))
+  end
   local zm = g.zm or 1
   local cx, cy = x0 + ml + (w - ml - mr) / 2, y0 + mt + (h - mt - mb) / 2
   local mx, mz = (xa + xb) / 2, (za + zb) / 2
@@ -52,7 +71,11 @@ function V.pintar(gc, g, x0, y0, w, h, nota)
       if ok then y = yy; break end
     end
     puestos[#puestos + 1] = { x, y, tw }
-    return function() col(gc, c); gc:drawString(s, e(x), e(y), "top") end
+    return function()
+      local a, b = e(x), e(y)
+      do T.col(gc, 255, 255, 255); gc:drawString(s, a - 1, b, "top"); gc:drawString(s, a + 1, b, "top"); gc:drawString(s, a, b - 1, "top"); gc:drawString(s, a, b + 1, "top") end
+      col(gc, c); gc:drawString(s, a, b, "top")
+    end
   end
   local tarde = {}
   local function luego(f) if f then tarde[#tarde + 1] = f end end
@@ -136,7 +159,7 @@ function V.pintar(gc, g, x0, y0, w, h, nota)
   local t = nota or F.tit
   if t then
     gc:setFont("sansserif", "b", 9)
-    while gc:getStringWidth(t) > w - 6 and t:find(";") do t = t:gsub(";[^;]*$", "") end
+    while gc:getStringWidth(t) > w - 6 and t:find("   ") do local i = 1; while t:find("   ", i, true) do i = t:find("   ", i, true) + 3 end; t = t:sub(1, i - 4) end
     T.col(gc, 255, 255, 255); gc:fillRect(x0, y0, w, 14)
     if nota then T.col(gc, 225, 100, 0) else T.col(gc, 0, 80, 160) end
     gc:drawString(t, x0 + 4, y0, "top")

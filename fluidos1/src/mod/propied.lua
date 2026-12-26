@@ -153,7 +153,7 @@ L[4] = { id = "PR4", nom = "Eje en cojinete", sub = "par y potencia al girar, o 
     local e, g = d * 0.12, d * 0.4
     F:rec(0, d, l, d + e, "aceite"); F:rec(0, -d - e, l, -d, "aceite"); F:rec(0, d + e, l, d + e + g, "solido", true); F:rec(0, -d - e - g, l, -d - e, "solido", true)
     F:rec(-l * 0.25, -d, l * 1.25, d, "blanco", true); F:lin({ -l * 0.3, 0, l * 1.3, 0 }, "raya")
-    F:cota(0, -d - e - g, l, -d - e - g, "L " .. S(l) .. " " .. u.L, 9); F:cota(-l * 0.25, -d, -l * 0.25, d, "D " .. S(c.D) .. " " .. u.L, 10); F:txt(l / 2, d + e / 2, "e " .. S(c.e) .. " " .. u.L, "negro")
+    F:cota(0, -d - e - g, l, -d - e - g, "L " .. S(l) .. " " .. u.L, -9); F:cota(-l * 0.25, -d, -l * 0.25, d, "D " .. S(c.D) .. " " .. u.L, 10); F:txt(l / 2, d + e + g, "e " .. S(c.e) .. " " .. u.L, "negro", "c", 0, -9); F.mb = 36
     if c.op == 1 then F:giro(l * 1.12, 0, S(c.w * 30 / pi) .. " rpm") else F:fl(l * 1.25, 0, 0, "V " .. S(c.V) .. " " .. u.vel, "azul") end
     F:txt(l / 2, d * 0.45, "μ " .. S(c.mu) .. " " .. u.mu, "gris"); F.uni = u.L
   end }
@@ -200,7 +200,7 @@ L[5] = { id = "PR5", nom = "Viscosímetros", sub = "cilindros, disco, cono en va
     F:txt(0, c.op == 3 and 0 or c.op == 1 and -0.3 or 0, "T " .. S(c.T) .. " " .. u.par, "rojo", "c", 0, 26); F.mb = 36
   end }
 
-L[6] = { id = "PR6", nom = "Capilaridad y tensión superficial", sub = "tubo, placas, gota, burbuja y chorro", sis = VISC,
+L[6] = { id = "PR6", nom = "Capilaridad y tensión", sub = "tubo, placas, gota, burbuja y chorro", sis = VISC,
   campos = { { id = "op", etq = "Caso", tipo = "opcion", ops = { "Tubo", "Dos placas paralelas", "Gota", "Burbuja de jabón", "Chorro cilíndrico" } }, { id = "d", etq = "Diámetro o separación d", dim = "L", ud = "mm", pos = true }, { id = "sg", sim = "σ", etq = "Tensión superficial σ", dim = "sig", def = 0.0728, pos = true },
     { id = "al", sim = "θ", etq = "Ángulo de contacto θ", dim = "ang", def = 0, min = 0, max = 180, si = function(c) return c.op <= 2 end }, { id = "S", etq = "Densidad relativa S", dim = "S", def = 1, pos = true, si = function(c) return c.op <= 2 end } },
   sal = { { id = "h", etq = "Ascenso h", dim = "L", ud = "mm", neg = true, si = function(c) return c.op <= 2 end }, { id = "p", sim = "Δp", etq = "Sobrepresión Δp", dim = "p", si = function(c) return c.op > 2 end } },
@@ -226,7 +226,7 @@ L[6] = { id = "PR6", nom = "Capilaridad y tensión superficial", sub = "tubo, pl
     if c.op <= 2 then
       local h = v.h >= 0 and 1.5 or -0.9; local q = F.liq(c.S)
       F:rec(0, 0, 5, 1.6, q); F:lin({ 0, 2.2, 0, 0, 5, 0, 5, 2.2 }, "muro"); F:lin({ 0, 1.6, 5, 1.6 }, "azul"); F:rec(2.2, 0.4, 2.8, 3.6, "blanco"); F:rec(2.2, 0.4, 2.8, 1.6 + h, q); F:lin({ 2.2, 0.4, 2.2, 3.6 }, "muro"); F:lin({ 2.8, 0.4, 2.8, 3.6 }, "muro")
-      F:niv(1, 1.6); F:cota(2.8, 1.6, 2.8, 1.6 + h, "h " .. S(u.a(v.h, "L", "mm")) .. " mm", h > 0 and -16 or 16); F:txt(2.5, 3.6, "d " .. S(u.a(c.d, "L", "mm")) .. " mm", "gris", "c", 0, -9); F:txt(1, 0.7, "S " .. S(c.S)); F:txt(4.2, 0.7, "σ " .. S(c.sg) .. " " .. u.sig, "gris")
+      F:niv(1, 1.6); F:cota(2.8, 1.6, 2.8, 1.6 + h, "h " .. S(u.a(v.h, "L", "mm")) .. " mm", h > 0 and -16 or 16); F:txt(2.5, 3.6, "d " .. S(u.a(c.d, "L", "mm")) .. " mm", "gris", "c", 0, -9); F:txt(1, 0.7, "S " .. S(c.S)); F:txt(2.5, 0, "σ " .. S(c.sg) .. " " .. u.sig, "gris", "c", 0, 11)
     else F:pol(require("core.hidro").pts_arco(0, 0, 1, 0, 2 * pi, 30), c.op == 4 and "gas" or "agua", true); F:cota(-1, 0, 1, 0, "", 0); F:txt(0, 0, "d " .. S(u.a(c.d, "L", "mm")) .. " mm", "negro", "c", 0, -8); for a = 45, 315, 90 do F:fl(0.7 * cos(rad(a)), 0.7 * sin(rad(a)), a, a == 45 and "Δp" or nil, "rojo", false, 24) end end
   end }
 

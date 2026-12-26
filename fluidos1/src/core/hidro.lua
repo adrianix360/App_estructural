@@ -1,5 +1,6 @@
 -- core/hidro.lua - Presion hidrostatica con capas y fuerzas sobre placas y arcos (en unidades coherentes).
 -- lado = { zs = cota de la superficie, pg = presion del gas, cap = { { e, g }, ... } } de arriba abajo; la ultima no termina.
+local U = require("core.unid")
 local H = {}
 local sin, cos, pi, max, min = math.sin, math.cos, math.pi, math.max, math.min
 local X8 = { 0.1834346424956498, 0.5255324099163290, 0.7966664774136267, 0.9602898564975363 }
@@ -124,7 +125,7 @@ function H.arco(l, xc, zc, r, t1, t2, fuera, b)
     fx = fx + sg * f1 * b; fz = fz + sg * f2 * b
     mz = mz + sg * f3 * r * b                      -- ∫ z' dFx = ∫ x' dFz
     -- volumen de cada capa sobre (o bajo) el arco, con el signo de la fuerza vertical
-    for k = 1, nc do
+    for k = 1, U.mudo and 0 or nc do
       vol[k] = vol[k] + sg * b * H.gauss(function(t)
         local z = zc + r * sin(t)
         local top = cot[k]
@@ -133,6 +134,7 @@ function H.arco(l, xc, zc, r, t1, t2, fuera, b)
       end, C[i], C[i + 1])
     end
   end
+  local gr = 1e-12 * (math.abs(fx) + math.abs(fz)); if math.abs(fx) < gr then fx = 0 end; if math.abs(fz) < gr then fz = 0 end
   return fx, fz, { zH = fx ~= 0 and zc + mz / fx or nil, xV = fz ~= 0 and xc + mz / fz or nil, vol = vol }
 end
 function H.pts_arco(xc, zc, r, t1, t2, n)

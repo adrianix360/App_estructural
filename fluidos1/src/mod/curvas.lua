@@ -64,7 +64,7 @@ local CUARTO = { { 180, 270, true, 1 }, { 90, 180, true, 0 }, { 270, 360, false,
 
 L[1] = { id = "CU1", nom = "Cuarto de círculo", sub = "cuatro posiciones, con gas y dos líquidos",
   ayuda = "El líquido siempre está a la izquierda. Convexo: la curva entra en el líquido. La profundidad se mide hasta el punto más bajo de la curva.",
-  campos = junta({ { id = "o", etq = "Posición", tipo = "opcion", ops = { "Convexo, el líquido por debajo", "Convexo, el líquido por encima", "Cóncavo, el líquido por encima", "Cóncavo, el líquido por debajo" }, def = 2 }, { id = "r", sim = "R", etq = "Radio R", dim = "L", pos = true }, { id = "b", etq = "Ancho b", dim = "L", pos = true }, { id = "h", etq = "Profundidad al punto más bajo", dim = "L", pos = true } }, FL), sal = SAL,
+  campos = junta({ { id = "o", etq = "Posición", tipo = "opcion", ops = { "Convexo, el líquido por debajo", "Convexo, el líquido por encima", "Cóncavo, el líquido por encima", "Cóncavo, el líquido por debajo" }, def = 2 }, { id = "r", sim = "R", etq = "Radio R", dim = "L", pos = true }, { id = "b", etq = "Ancho b", dim = "L", pos = true }, { id = "h", etq = "Prof. al punto más bajo", dim = "L", pos = true } }, FL), sal = SAL,
   ejemplos = { { nom = "Convexo bajo agua", c = { o = 2, r = 1.8, b = 3, h = 3.2 } }, { nom = "Con aire a presión y aceite", c = { o = 2, r = 2, b = 3, h = 3.5, S = 1, pg = 18, e1 = 2, S1 = 0.85 } }, { nom = "Cóncavo, agua por encima", c = { o = 3, r = 1.5, b = 2, h = 2.5 } }, { nom = "Convexo con agua por debajo", c = { o = 1, r = 2, b = 4, h = 2 } }, { nom = "Cóncavo con agua por debajo", c = { o = 4, r = 1.2, b = 2, h = 3 } } },
   calc = function(c, R, u) local q = CUARTO[c.o]; arco(c, R, u, { zc = -c.h + q[4] * c.r, r = c.r, t1 = rad(q[1]), t2 = rad(q[2]), fuera = q[3] }) end,
   fig = function(F, c, v, u)
@@ -90,7 +90,7 @@ L[2] = { id = "CU2", nom = "Semicilindro", sub = "fondo, cúpula, pared cóncava
   fig = function(F, c, v, u)
     local r, h, o = c.r, c.h, c.o
     local function hx(z) local q = (z + h) / r; return q > -1 and q < 1 and math.sqrt(1 - q * q) * r or 0 end
-    if o == 1 then dibujo(F, c, v, u, function(z) return z >= -h and -r * 2 or -hx(z) end, function(z) return z >= -h and r * 2 or hx(z) end, -h - r, 24); F:lin({ -r * 2, r * 0.2, -r * 2, -h, -r, -h }, "muro"); F:lin({ r, -h, r * 2, -h, r * 2, r * 0.2 }, "muro")
+    if o == 1 then dibujo(F, c, v, u, function(z) return -hx(z) end, hx, -h - r, 24); F:capas(v.l, -h, -r * 2, r * 2, 1, v.l.pg ~= 0 and r * 0.35 or 0); F:lin({ -r * 2, r * 0.2, -r * 2, -h, -r, -h }, "muro"); F:lin({ r, -h, r * 2, -h, r * 2, r * 0.2 }, "muro")
     elseif o == 2 then
       dibujo(F, c, v, u, -r * 2, r * 2, -h, 1); F:pol(H.pts_arco(0, -h, r, 0, pi, 20), "blanco"); F:lin(H.pts_arco(0, -h, r, 0, pi, 20), "muro"); F:lin({ -r * 2, r * 0.2, -r * 2, -h, r * 2, -h, r * 2, r * 0.2 }, "muro")
     elseif o == 3 then dibujo(F, c, v, u, -r * 2, hx, -h - r, 24); F:lin({ 0, -h + r, 0, math.max(0, -h + r) + r * 0.2 }, "muro"); F:lin({ -r * 2, -h - r, 0, -h - r }, "muro")

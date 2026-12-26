@@ -32,7 +32,7 @@ L[1] = { id = "MA1", nom = "Presión en un tanque con capas", sub = "gas, líqui
     R.v.p, R.v.tot = p, tot; R.titular = "p = " .. N(p, 4) .. " " .. u.p .. "   absoluta " .. N(p + c.at, 4) .. " " .. u.p
     if U.mudo then return end
     local a, b = 0, 0; for i = 1, #pts, 2 do a = math.min(a, pts[i]); b = math.max(b, pts[i]) end
-    R.graf[1] = { nom = "Presión con la profundidad", x = { min = a, max = b * 1.08, tit = "p (" .. u.p .. ")" }, y = { min = 0, max = tot, inv = true, tit = "z (" .. u.L .. ")" }, series = { { pts = pts, col = "azul", nom = "p" } }, guias = { { p, c.z } }, lee = { "p", u.p, "z", u.L } }
+    R.graf[1] = { nom = "Presión y profundidad", x = { min = a, max = b * 1.08, tit = "p (" .. u.p .. ")" }, y = { min = 0, max = tot, inv = true, tit = "z (" .. u.L .. ")" }, series = { { pts = pts, col = "azul", nom = "p" } }, guias = { { p, c.z } }, lee = { "p", u.p, "z", u.L } }
   end,
   fig = function(F, c, v, u, t)
     local z, tot, w = 0, v.tot, v.tot * 1.3
@@ -171,7 +171,7 @@ L[4] = { id = "MA4", nom = "Manómetro inclinado", sub = "con depósito, y pist�
   end }
 
 L[5] = { id = "MA5", nom = "Prensa hidráulica", sub = "émbolos de distinto diámetro y desnivel",
-  campos = { { id = "F1", etq = "Fuerza en el émbolo chico F1", dim = "F", pos = true }, { id = "D1", etq = "Diámetro chico D1", dim = "L", ud = "cm", pos = true }, { id = "D2", etq = "Diámetro grande D2", dim = "L", ud = "cm", pos = true }, { id = "h", etq = "Altura del grande sobre el chico", dim = "L", def = 0, neg = true }, { id = "S", etq = "S del líquido", dim = "S", def = 0.85, pos = true }, { id = "r", etq = "Ventaja de la palanca", def = 1, pos = true } },
+  campos = { { id = "F1", etq = "Fuerza en el chico F1", dim = "F", pos = true }, { id = "D1", etq = "Diámetro chico D1", dim = "L", ud = "cm", pos = true }, { id = "D2", etq = "Diámetro grande D2", dim = "L", ud = "cm", pos = true }, { id = "h", etq = "Émbolo grande más alto h", dim = "L", def = 0, neg = true }, { id = "S", etq = "S del líquido", dim = "S", def = 0.85, pos = true }, { id = "r", etq = "Ventaja de la palanca", def = 1, pos = true } },
   sal = { { id = "F2", etq = "Fuerza que levanta F2", dim = "F" } },
   ejemplos = { { nom = "Gato de taller", c = { F1 = 0.25, D1 = 3, D2 = 25, h = 0.5, S = 0.85, r = 1 } }, { nom = "Fuerza para levantar 20 kN", c = { D1 = 3, D2 = 25, S = 0.85, r = 8 }, inc = { "F1", "F2", 20 } } },
   calc = function(c, R, u)

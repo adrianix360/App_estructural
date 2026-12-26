@@ -15,6 +15,12 @@ local function cuerpo(c)
   else local up = c.f == 5; q.w = function(y) return up and c.D * (1 - y / c.h) or c.D * y / c.h end; q.A = function(y) return pi * q.w(y) ^ 2 / 4 end; q.I = function(y) return pi * q.w(y) ^ 4 / 64 end; q.I2 = q.I; q.G = up and c.h / 4 or 3 * c.h / 4 end
   local function int(a, b)
     if b <= a then return 0, 0 end
+    if c.f <= 2 then local A = q.A(); return A * (b - a), A * (b * b - a * a) / 2 end
+    if c.f >= 4 then -- area = k·s², con s medido desde el vertice
+      local k = pi * (c.D / c.h) ^ 2 / 4; local s1, s2 = c.f == 5 and c.h - b or a, c.f == 5 and c.h - a or b
+      local v, m = k * (s2 ^ 3 - s1 ^ 3) / 3, k * (s2 ^ 4 - s1 ^ 4) / 4
+      return v, c.f == 5 and c.h * v - m or m
+    end
     if c.f == 3 then local r = c.D / 2; local t1, t2 = math.acos(1 - a / r), math.acos(math.max(-1, 1 - b / r)); return H.gauss(function(t) local y = r * (1 - math.cos(t)); local s = q.A(y) * r * math.sin(t); return s, s * y end, t1, t2) end
     return H.gauss(function(y) local s = q.A(y); return s, s * y end, a, b)
   end
@@ -48,7 +54,7 @@ L[1] = { id = "FL1", nom = "Cuerpo flotante", sub = "calado y estabilidad (GM), 
       return R:error("El cuerpo se hunde: pesa " .. N(W, 4) .. " " .. u.F .. " y el empuje máximo es " .. N((emp(tope)), 4) .. " " .. u.F)
     end
     local a, b = 0, tope
-    for _ = 1, 60 do local m = (a + b) / 2; if emp(m) < W then a = m else b = m end end
+    for _ = 1, 60 do local m = (a + b) / 2; if emp(m) < W then a = m else b = m end; if b - a <= 1e-15 * tope then break end end
     local d = (a + b) / 2
     local _, v2, v1, m2, m1, yi, ys = emp(d)
     R:paso("Calado"); R:teo("El cuerpo flota cuando el empuje de los líquidos desplazados iguala a su peso.")

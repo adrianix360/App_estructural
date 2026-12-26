@@ -17,9 +17,9 @@ M.fam = {
   { nom = "Compuertas", sub = "bisagra, plana, curva, L", mods = {} },
   { nom = "Presas", sub = "volteo y deslizamiento", mods = {} },
   { nom = "Flotación", sub = "calado, GM, tapón", mods = {} },
-  { nom = "Equilibrio relativo", sub = "aceleración y giro", mods = {} },
+  { nom = "Equilibrio relativo", corto = "Equil. relativo", sub = "aceleración y giro", mods = {} },
   { nom = "Bernoulli", sub = "energía, orificios", mods = {} },
-  { nom = "Cant. de movimiento", sub = "codos, chorros, Pelton", mods = {} },
+  { nom = "Cantidad de movimiento", corto = "Cant. movimiento", sub = "codos, chorros, Pelton", mods = {} },
 }
 local ARCH = { "propied", "manome", "planas", "curvas", "compuer", "presas", "flota", "relativo", "bernou", "movim" }
 for f, a in ipairs(ARCH) do
@@ -237,7 +237,7 @@ function M.resolver(m, c, u, t, inc, sal, val)
       for _ = 1, 50 do
         local z = (a + b) / 2
         if cond(z) then a = z else b = z end
-        if math.abs(b - a) <= 1e-13 * math.max(math.abs(a), math.abs(b)) then break end
+        if math.abs(b - a) <= 1e-11 * math.max(math.abs(a), math.abs(b)) then break end
       end
       return a, b
     end
@@ -246,8 +246,16 @@ function M.resolver(m, c, u, t, inc, sal, val)
       -- el resultado se queda pegado al dato (un tope): vale el borde del tramo
       if ya == 0 or yb == 0 then if ya == 0 then pon((limite(a, b, function(x) return g(x) == 0 end))) else pon((limite(b, a, function(x) return g(x) == 0 end))) end return end
       if ya * yb > 0 then return end
-      local salto, y0, roto = math.max(math.abs(ya), math.abs(yb)), ya, false
-      a, b = limite(a, b, function(x) local y = g(x); if not y then roto = true end; return y and y * y0 > 0 end)
+      local salto, roto, wa, wb = math.max(math.abs(ya), math.abs(yb)), false, ya, yb
+      -- interpolacion lineal con los pesos de Illinois; cada tercer paso, a la mitad
+      for k = 1, 90 do
+        local z = (a + b) / 2
+        if k % 3 > 0 then local q = b - wb * (b - a) / (wb - wa); if q > math.min(a, b) and q < math.max(a, b) then z = q end end
+        local y = g(z)
+        if y == 0 then return pon(z) end
+        if y and y * ya > 0 then a, ya, wa, wb = z, y, y, wb / 2 else if y then yb, wb = y, y else roto = true end; b, wa = z, wa / 2 end
+        if math.abs(b - a) <= 1e-13 * math.max(math.abs(a), math.abs(b)) then break end
+      end
       -- descarta los saltos: ahi el resultado no se acerca al dato
       local y = not roto and g(b)
       if y and math.abs(y) <= math.max(1e-6 * esc, 1e-7 * salto) then pon(b) end

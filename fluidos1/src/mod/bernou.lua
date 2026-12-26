@@ -39,7 +39,7 @@ L[1] = { id = "BE1", nom = "Continuidad en un nudo", sub = "caudales, velocidade
       for i, f in ipairs(T) do
         local a = n == 1 and 0 or (i - 1) / (n - 1) * 80 - 40; local x, y = s * 3 * cos(rad(a)), -3 * sin(rad(a)); local nx, ny = -y / 3 * 0.25, x / 3 * 0.25
         F:pol({ nx, ny, x + nx, y + ny, x - nx, y - ny, -nx, -ny }, "agua"); F:lin({ nx, ny, x + nx, y + ny }); F:lin({ -nx, -ny, x - nx, y - ny })
-        F:fl(x * 0.45, y * 0.45, k == 1 and math.deg(math.atan2(-y, -x)) or math.deg(math.atan2(y, x)), nil, "azul", false, 28); F:txt(x, y, f.n .. " " .. F.S(u.a(f.Q, "Q", "L/s")) .. " L/s", "rojo", "c", 0, -13); F:txt(x, y, F.S(f.V) .. " " .. u.vel, "gris", "c", 0, 13)
+        F:fl(x * 0.45, y * 0.45, k == 1 and math.deg(math.atan2(-y, -x)) or math.deg(math.atan2(y, x)), nil, "azul", false, 28); F:txt(x, y, f.n .. " " .. F.S(u.a(f.Q, "Q", "L/s")) .. " L/s", "rojo", k == 1 and "d" or "i", 7 * s, -6); F:txt(x, y, F.S(f.V) .. " " .. u.vel, "gris", k == 1 and "d" or "i", 7 * s, 7)
       end
     end
     F:pt(0, 0)
@@ -147,7 +147,7 @@ L[4] = { id = "BE4", nom = "Tubo de Pitot", sub = "velocidad desde la lectura, y
   end }
 
 L[5] = { id = "BE5", nom = "Orificios y boquillas", sub = "caudal, velocidad y trayectoria del chorro",
-  campos = { { id = "h", etq = "Carga sobre el orificio h", dim = "L", pos = true }, { id = "d", etq = "Diámetro d", dim = "L", ud = "mm", pos = true }, { id = "Cv", etq = "Coeficiente de velocidad Cv", def = 0.98, min = 0.3, max = 1 }, { id = "Cc", etq = "Coeficiente de contracción Cc", def = 0.62, min = 0.3, max = 1 }, { id = "S", etq = "S del líquido", dim = "S", def = 1, pos = true }, { id = "pg", etq = "Presión del gas pg", dim = "p", def = 0, neg = true, noinc = true }, { id = "al", sim = "θ", etq = "Ángulo del chorro θ", dim = "ang", def = 0, min = -89, max = 89, noinc = true }, { id = "y", etq = "Altura sobre el piso y", dim = "L", opc = true, min = 0, noinc = true } },
+  campos = { { id = "h", etq = "Carga sobre el orificio h", dim = "L", pos = true }, { id = "d", etq = "Diámetro d", dim = "L", ud = "mm", pos = true }, { id = "Cv", etq = "Coef. de velocidad Cv", def = 0.98, min = 0.3, max = 1 }, { id = "Cc", etq = "Coef. de contracción Cc", def = 0.62, min = 0.3, max = 1 }, { id = "S", etq = "S del líquido", dim = "S", def = 1, pos = true }, { id = "pg", etq = "Presión del gas pg", dim = "p", def = 0, neg = true, noinc = true }, { id = "al", sim = "θ", etq = "Ángulo del chorro θ", dim = "ang", def = 0, min = -89, max = 89, noinc = true }, { id = "y", etq = "Altura sobre el piso y", dim = "L", opc = true, min = 0, noinc = true } },
   sal = { { id = "Q", etq = "Caudal Q", dim = "Q", ud = "L/s" }, { id = "V", etq = "Velocidad V", dim = "vel" }, { id = "x", etq = "Alcance x", dim = "L" } },
   ejemplos = { { nom = "Orificio en la pared de un tanque", c = { h = 2.4, d = 40, Cv = 0.98, Cc = 0.62, y = 1.2 } }, { nom = "Boquilla a 40° con aire a presión", c = { h = 1.5, d = 25, Cv = 0.95, Cc = 1, pg = 60, al = 40, y = 1 } }, { nom = "Cv a partir del alcance", c = { h = 2.4, d = 40, Cc = 0.62, y = 1.2 }, inc = { "Cv", "x", 3.3 } } },
   calc = function(c, R, u)

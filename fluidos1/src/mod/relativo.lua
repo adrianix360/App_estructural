@@ -77,6 +77,6 @@ L[2] = { id = "RE2", nom = "Cilindro en rotación", sub = "paraboloide, derrame,
     local function lado(sg) local q = {}; for i = 0, 14 do local x = v.r0 + (r - v.r0) * i / 14; q[#q + 1] = sg * x; q[#q + 1] = math.max(0, v.ze + v.k * x * x) end; return q end
     for _, sg in ipairs({ -1, 1 }) do local q = lado(sg); F:lin(q, "azul"); q[#q + 1] = sg * r; q[#q + 1] = 0; q[#q + 1] = sg * v.r0; q[#q + 1] = 0; F:pol(q, F.liq(c.S)) end
     F:lin({ -r, c.H, -r, 0, r, 0, r, c.H }, "muro"); F:lin({ -r, c.h, r, c.h }, "raya"); F:lin({ 0, 0, 0, c.H * 1.08 }, "raya"); F:giro(0, c.H * 1.08, F.S(c.w * 30 / pi) .. " rpm")
-    F:cota(-r, 0, -r, v.zp, F.S(v.zp) .. " " .. u.L, 10); F:cota(r, 0, r, c.H, "H " .. F.S(c.H) .. " " .. u.L, -10); F:txt(r, c.h, "h0 " .. F.S(c.h), "gris", "i", 6, 14); if v.ze > 0 then F:pt(0, v.ze, F.S(v.ze)) end; F:fl(0, 0, -90, "Ffondo " .. F.S(v.Fb) .. " " .. u.F, "rojo", false, 26); F:txt(-r, 0, "D " .. F.S(c.D) .. " " .. u.L, "gris", "d", -4, 10); F.uni = u.L; F.mb = 36
+    F:cota(-r, 0, -r, v.zp, F.S(v.zp) .. " " .. u.L, 10); F:cota(r, 0, r, c.H, "H " .. F.S(c.H) .. " " .. u.L, -10); F:txt(r, c.h, "h0 " .. F.S(c.h), "gris", "i", 15, 14); if v.ze > 0 then F:pt(0, v.ze, F.S(v.ze)) end; F:fl(0, 0, -90, "Ffondo " .. F.S(v.Fb) .. " " .. u.F, "rojo", false, 26); F:txt(-r, 0, "D " .. F.S(c.D) .. " " .. u.L, "gris", "d", -4, 10); F.uni = u.L; F.mb = 36
   end }
 return L
