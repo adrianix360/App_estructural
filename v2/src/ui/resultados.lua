@@ -231,6 +231,7 @@ local function resolver_interno(S, modelo)
     return false, R.err
   end
   res.rel = mc.rel
+  res.timo, res.sin_V = mc.hay_V, mc.sin_V and true or nil
   res = CALC.vista(res, mc)      -- sin bielas; res.full = completo (lo usa la Memoria)
   R.res, R.err = res, nil
   if R.eb > #modelo.barras then R.eb = max(1, #modelo.barras) end
@@ -1210,6 +1211,13 @@ R.caja = { x = 0, y = 0, w = 0, h = 0, px = 0, py = 0 }   -- ultimo recuadro de 
 -- ---------------------------------------------------------- cabecera de la vista
 local hk_modo, hk_kd, hk_f, hk_real, hk_ver
 local hdr1, hdr2 = "", ""
+-- indicio de que el modelo tiene la deformacion por cortante activa
+local function marca_V()
+  if not R.res then return "" end
+  if R.res.sin_V then return " · sin cortante" end
+  return R.res.timo and " · Timoshenko" or ""
+end
+
 local function preparar_cabecera()
   local modo = R.modo
   local kd = R.kd[modo]
@@ -1238,6 +1246,7 @@ local function preparar_cabecera()
       hdr1 = "Reacciones [" .. U.etiqueta("fuerza") .. ", " .. U.etiqueta("momento") .. "]"
       hdr2 = "flecha = sentido de la reaccion"
     end
+    hdr2 = hdr2 .. marca_V()
   end
 end
 
@@ -1412,7 +1421,7 @@ local function pintar_tabla(gc)
   if R.scroll > maxs then R.scroll = maxs end
   if R.scroll < 0 then R.scroll = 0 end
   PR.setc(gc, PR.C.texto)
-  PR.txt(gc, "Tabla de resultados", R0.x + 4, R0.y + 1, 9, "l", "b")
+  PR.txt(gc, "Tabla de resultados" .. (R.res.timo and " · Timoshenko" or ""), R0.x + 4, R0.y + 1, 9, "l", "b")
   PR.setc(gc, PR.C.etiq)
   PR.txt(gc, (R.scroll + 1) .. "-" .. min(n, R.scroll + vis) .. " / " .. n, R0.x + R0.w - 4, R0.y + 3, 7, "r")
   PR.setc(gc, PR.C.tb_borde); gc:drawLine(R0.x, R0.y + 14, R0.x + R0.w - 1, R0.y + 14)
@@ -1542,7 +1551,7 @@ local function pintar_ecs(gc)
   if R.scroll > maxs then R.scroll = maxs end
   if R.scroll < 0 then R.scroll = 0 end
   PR.setc(gc, PR.C.texto)
-  PR.txt(gc, "Ecuaciones por tramo", R0.x + 4, R0.y + 1, 9, "l", "b")
+  PR.txt(gc, "Ecuaciones por tramo" .. (R.res.timo and " · Timoshenko" or ""), R0.x + 4, R0.y + 1, 9, "l", "b")
   PR.setc(gc, PR.C.etiq)
   PR.txt(gc, "Barra " .. R.eb .. "/" .. #R.res.barras .. "  (< > cambia)", R0.x + R0.w - 4, R0.y + 3, 7, "r")
   local uF, uM, uD = U.etiqueta("fuerza"), U.etiqueta("momento"), U.etiqueta("desp")

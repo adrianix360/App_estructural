@@ -15,6 +15,7 @@ local abs, max, sqrt = math.abs, math.max, math.sqrt
 local concat = table.concat
 
 local R = { id = "estab", nombre = "Equilibrio y estabilidad", inestables = true }
+R.cortante = true
 
 local TOL_RANGO = 1e-9 -- la misma que usa el solver al clasificar
 local MAX_MEC = 3

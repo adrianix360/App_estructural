@@ -17,6 +17,7 @@ local abs, max, floor, log10 = math.abs, math.max, math.floor, math.log10
 local concat = table.concat
 
 local R = { id = "castdef", nombre = "Castigliano (deflexiones)" }
+R.cortante = true
 R.opciones = Pt.opciones
 
 local MAX_DET = 8 -- con mas barras solo se detallan las que aportan
@@ -41,12 +42,13 @@ end
 
 ---------------------------------------------------------------------- contexto
 local function calcular(modelo, res, u, op)
-  local pts, i, solo_m, avisos = Pt.elegir(modelo, res, op)
-  local C = { modelo = modelo, res = res, u = u, avisos = avisos, pt = pts[i], solo_m = solo_m }
+  local pts, i, solo_m, avisos, sin_V = Pt.elegir(modelo, res, op)
+  local C = { modelo = modelo, res = res, u = u, avisos = avisos, pt = pts[i], solo_m = solo_m,
+    sin_V = sin_V, hayV = Fb.hay_V(modelo) }
   C.V = Pt.virtual(modelo, res, C.pt)
   C.eq = C.V.eq
   C.tr = Pt.reales(modelo, res)
-  C.ap, C.ref = Pt.aportes(modelo, res, C.V, C.pt, solo_m)
+  C.ap, C.ref = Pt.aportes(modelo, res, C.V, C.pt, solo_m, sin_V)
   local total = 0
   for _, a in ipairs(C.ap) do total = total + a.v end
   if abs(total) <= 1e-10 * C.ref then total = 0 end
@@ -91,6 +93,8 @@ end
 -- ¿Se cuenta N en la energia de la barra?
 local function cuenta_N(C, e) return Pt.es_cercha(C.V, e) or not C.solo_m end
 
+local function cuenta_V(C, e) return C.modelo.barras[e].GAs ~= nil and not C.sin_V end
+
 -- Barras que se detallan y aviso de las omitidas.
 local function detalladas(B, C)
   local t, fuera = {}, {}
@@ -104,6 +108,7 @@ end
 -- Textos m(x) y n(x) (por Q = 1) de una barra.
 local function txt_m(C, e) return Pt.poli(C.V.m[e], C.eq.geo[e].L, C.escV, 1) end
 local function txt_n(C, e) return Pt.poli({ C.V.n[e] }, C.eq.geo[e].L, C.escV, 1) end
+local function txt_v(C, e) return Pt.poli({ C.V.m[e][2] }, C.eq.geo[e].L, C.escV, 1) end
 
 -- "real + (unit)·Q" sin los terminos nulos.
 local function con_Q(real, unit)
@@ -140,13 +145,17 @@ local function cap_teorema(C)
   H(B, "Teorema de Castigliano")
   Ec(B, C.simb .. " = ∂U/∂Q")
   Pf(B, "La derivada se evalúa con Q = 0.")
-  Ec(B, "U = Σ∫M²/(2·EI) dx + Σ∫N²/(2·EA) dx + ΣR²/(2·k)")
+  local conV = C.hayV and not C.sin_V
+  Ec(B, "U = Σ∫M²/(2·EI) dx + Σ∫N²/(2·EA) dx + ΣR²/(2·k)" .. (conV and " + Σ∫V²/(2·G·As) dx" or ""))
   if C.comp then
     Pf(B, "Con temperatura o asentamientos se deriva la energía complementaria U*:")
     Ec(B, "U* = U + Σ∫(M·κ + N·α·Δu) dx − ΣR·Δapoyo")
     Pf(B, "κ = −α·Δg/h. Δapoyo: asentamiento.")
   end
-  Pf(B, C.solo_m and "Solo M: en las barras de marco se desprecia N; las de cercha usan N."
+  Pf(B, C.solo_m and ("Solo M: en las barras de marco se desprecia N" .. (C.hayV and " y V" or "")
+      .. "; las de cercha usan N.")
+    or C.sin_V and "M y N: se desprecia el cortante."
+    or conV and "M, N y V: flexión, axial y cortante."
     or "M y N: se cuentan la flexión y la deformación axial.")
   H(B, "Fuerza ficticia Q")
   Pf(B, "Se agrega " .. (pt.k == 3 and "un momento Q " or "una fuerza Q ") .. UNIT[pt.k]
@@ -213,6 +222,9 @@ local function cap_esfuerzos(C)
       if cuenta_N(C, e) then
         Ec(B, "N(x) = " .. con_Q(Pt.poli(tr.N, L, C.escF, u.F), txt_n(C, e)))
       end
+      if cuenta_V(C, e) then
+        Ec(B, "V(x) = " .. con_Q(Pt.poli(tr.V, L, C.escF, u.F), txt_v(C, e)))
+      end
     end
   end
   return B
@@ -229,6 +241,7 @@ local function cap_derivadas(C)
     H(B, titulo_barra(C, e))
     if not Pt.es_cercha(C.V, e) then Ec(B, "∂M/∂Q = " .. txt_m(C, e)) end
     if cuenta_N(C, e) then Ec(B, "∂N/∂Q = " .. txt_n(C, e)) else Pf(B, "N se desprecia (Solo M).") end
+    if cuenta_V(C, e) then Ec(B, "∂V/∂Q = " .. txt_v(C, e)) end
   end
   local ap = apoyos_Q(C)
   if #ap > 0 then
@@ -243,16 +256,16 @@ local function valor(C, a) return num(a.v * C.fd) .. " " .. C.ud end
 
 local function detalle_barra(B, C, a)
   local u, f = C.u, C.u.F
-  local M = a.tipo == "M"
-  local int = M and "∫M·(∂M/∂Q) dx" or "∫N·(∂N/∂Q) dx"
-  local rig = M and "EI" or "EA"
-  Pf(B, M and "Flexión:" or "Deformación axial:")
+  local M, V = a.tipo == "M", a.tipo == "V"
+  local int = M and "∫M·(∂M/∂Q) dx" or V and "∫V·(∂V/∂Q) dx" or "∫N·(∂N/∂Q) dx"
+  local rig = M and "EI" or V and "G·As" or "EA"
+  Pf(B, M and "Flexión:" or V and "Cortante:" or "Deformación axial:")
   Ec(B, rig .. " = " .. num(a.den * f) .. " " .. u.uF .. (M and "·m²" or ""))
   for _, t in ipairs(a.tramos) do
     Ec(B, int .. " de " .. num(t[1]) .. " a " .. num(t[2]) .. ": " .. num(t[3] * f))
   end
   if #a.tramos > 1 then Ec(B, "Σ" .. int .. " = " .. num(a.num * f)) end
-  local s = C.simb .. (M and "M" or "N")
+  local s = C.simb .. a.tipo
   Ec(B, s .. " = " .. par(a.num * f) .. "/" .. num(a.den * f))
   Ec(B, s .. " = " .. valor(C, a))
 end
@@ -275,10 +288,11 @@ local function cap_integracion(C)
     local x = por[e] or {}
     if Pt.es_cercha(V, e) then
       cerchas[#cerchas + 1] = e
-    elseif x.M or x.N then
+    elseif x.M or x.N or x.V then
       H(B, titulo_barra(C, e))
       if x.M then detalle_barra(B, C, x.M) end
       if x.N then detalle_barra(B, C, x.N) end
+      if x.V then detalle_barra(B, C, x.V) end
       if C.solo_m then Pf(B, "N se desprecia (Solo M).") end
     elseif eq.nb <= MAX_DET then
       H(B, titulo_barra(C, e))
@@ -407,6 +421,10 @@ local function energia(C, Q)
         U = U + integral(M, M, tr.x0, tr.x1) / (2 * Em * Im) + integral(M, { kap }, tr.x0, tr.x1)
       end
       if cuenta_N(C, e) then U = U + integral(N, N, tr.x0, tr.x1) / (2 * Em * Am) end
+      if cuenta_V(C, e) then
+        local Q_V = P.add(tr.V, { Q * V.m[e][2] })
+        U = U + integral(Q_V, Q_V, tr.x0, tr.x1) / (2 * b.GAs)
+      end
       U = U + integral(N, { eps }, tr.x0, tr.x1)
     end
   end
@@ -438,8 +456,9 @@ local function cap_comprob(C)
   for _, a in ipairs(C.ap) do mag = mag + abs(a.v) end
   local tol = TOL * max(abs(d), mag, C.ref * 1e-3)
   local dif = abs(C.total - d)
-  if C.solo_m then
-    Pf(B, "Con \"Solo M\" se desprecia la deformación axial de los marcos; rigidez sí la incluye.")
+  if C.solo_m or C.sin_V then
+    Pf(B, C.solo_m and "Con \"Solo M\" se desprecia la deformación axial de los marcos; rigidez sí la incluye."
+      or "Sin V se desprecia el cortante; rigidez sí lo incluye.")
     if dif <= tol then
       Pf(B, "Aquí no cambia el resultado.")
     elseif abs(d) > 1e-9 * C.ref then

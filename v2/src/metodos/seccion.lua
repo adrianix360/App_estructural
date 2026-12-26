@@ -17,6 +17,7 @@ local abs, max, min = math.abs, math.max, math.min
 local concat = table.concat
 
 local R = { id = "seccion", nombre = "Esfuerzos en una sección" }
+R.cortante = true
 
 local DIR = { GY = "en Y global", GX = "en X global", L = "normal a la barra", LX = "según la barra" }
 local ANTES, DESPUES = "antes", "despues"

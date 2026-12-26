@@ -10,14 +10,16 @@ local pi, sqrt, cos, sin = math.pi, math.sqrt, math.cos, math.sin
 -- E del concreto segun 4700·√f'c (MPa)
 local function concreto(fc) return 4700 * sqrt(fc) * 1000 end
 
+-- nu: Poisson (cortante). La madera no es isotropa: G = GE·E.
 C.materiales = {
-  { id = "acero", nombre = "Acero", E = 200e6 },
-  { id = "c21", nombre = "Concreto 21", E = concreto(21) },
-  { id = "c28", nombre = "Concreto 28", E = concreto(28) },
-  { id = "c35", nombre = "Concreto 35", E = concreto(35) },
-  { id = "aluminio", nombre = "Aluminio", E = 70e6 },
-  { id = "madera", nombre = "Madera", E = 11e6 },
+  { id = "acero", nombre = "Acero", E = 200e6, nu = 0.3 },
+  { id = "c21", nombre = "Concreto 21", E = concreto(21), nu = 0.2 },
+  { id = "c28", nombre = "Concreto 28", E = concreto(28), nu = 0.2 },
+  { id = "c35", nombre = "Concreto 35", E = concreto(35), nu = 0.2 },
+  { id = "aluminio", nombre = "Aluminio", E = 70e6, nu = 0.33 },
+  { id = "madera", nombre = "Madera", E = 11e6, GE = 1 / 16 },
 }
+C.NU_DEFECTO, C.KAPPA_DEFECTO = 0.3, 5 / 6
 
 -- dims: { clave, etiqueta, valor por omision (m) }
 C.secciones = {
@@ -83,6 +85,63 @@ function C.generar(id, d)
     I = d.bf * d.tf ^ 3 / 12 + Af * (h - d.tf / 2 - yc) ^ 2 + d.tw * hw ^ 3 / 12 + Aw * (hw / 2 - yc) ^ 2
   end
   return { A = A, I = I, yc = yc, h = h }
+end
+
+-- Factor de cortante κ (As = κ·A): rectangular 5/6, circular 0.9, tubo circular delgado 0.5;
+-- I, T y caja: area del alma (canto total x espesor) / area total.
+function C.kappa(id, d)
+  if id == "rect" then return 5 / 6
+  elseif id == "circ" then return 0.9
+  elseif id == "tubo" then return 0.5
+  end
+  local s = C.generar(id, d)
+  if not s then return nil end
+  if id == "tubor" then return 2 * d.t * d.h / s.A end
+  return d.tw * d.h / s.A
+end
+
+-- κ a partir del nombre de una seccion del catalogo ("I 30x15x1.2x0.8 cm"): es un cociente de
+-- areas, no depende de la unidad. Sirve para modelos guardados antes de tener el dato.
+function C.kappa_nombre(sec)
+  if type(sec) ~= "string" then return nil end
+  local corto, nums = sec:match("^(%a+) ([%d%.x]+) %a+$")
+  if not corto then return nil end
+  for _, def in ipairs(C.secciones) do
+    if def.corto == corto then
+      local d, k = {}, 0
+      for v in nums:gmatch("[^x]+") do
+        k = k + 1
+        if def.dims[k] then d[def.dims[k][1]] = tonumber(v) end
+      end
+      if k ~= #def.dims then return nil end
+      -- C.generar pide medidas < 100: se escala
+      local mx = 0
+      for _, v in pairs(d) do if v > mx then mx = v end end
+      if mx <= 0 then return nil end
+      for c, v in pairs(d) do d[c] = v / mx end
+      return C.kappa(def.id, d)
+    end
+  end
+end
+
+-- Datos de cortante de una barra: lo escrito (kappa, nu, G) o, si falta, lo de su seccion (ks o el
+-- nombre) y material. Devuelve { k, nu (nil si G es dato o madera), G }.
+function C.cortante_de(b)
+  local k = b.kappa or b.ks or C.kappa_nombre(b.sec) or C.KAPPA_DEFECTO
+  local mat
+  for _, m in ipairs(C.materiales) do
+    if m.nombre == b.mat then mat = m end
+  end
+  local G, nu = b.G, nil
+  if not G then
+    nu = b.nu
+    if not nu and mat and mat.GE then G = mat.GE * b.E
+    else
+      nu = nu or (mat and mat.nu) or C.NU_DEFECTO
+      G = b.E / (2 * (1 + nu))
+    end
+  end
+  return { k = k, nu = nu, G = G }
 end
 
 local function circulo(d, y0)

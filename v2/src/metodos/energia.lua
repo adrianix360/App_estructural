@@ -20,6 +20,7 @@ local TOL = Fb.TOL
 local abs, max = math.abs, math.max
 
 local R = { id = "energia", nombre = "Energía de deformación" }
+R.cortante = true
 
 local MAX_DET = 8 -- con mas barras solo se detalla la de mayor energia
 local CAMPO = { "ux", "uy", "rz" }
@@ -51,13 +52,17 @@ local function barras(C)
   for e, b in ipairs(C.modelo.barras) do
     local g = C.eq.geo[e]
     local Em, Am, Im = Elem.props(b, g.L)
-    local x = { L = g.L, EI = Em * Im, EA = Em * Am, tramos = {}, iM = 0, iN = 0 }
+    local x = { L = g.L, EI = Em * Im, EA = Em * Am, GAs = b.GAs, tramos = {}, iM = 0, iN = 0, iV = 0 }
     local lo, hi, area, hayM = nil, nil, 0, false
     for _, tr in ipairs(C.tr[e]) do
       local a = { x0 = tr.x0, x1 = tr.x1, M = tr.M, N = tr.N,
         iM = integral(tr.M, tr.M, tr.x0, tr.x1), iN = integral(tr.N, tr.N, tr.x0, tr.x1) }
       x.tramos[#x.tramos + 1] = a
       x.iM, x.iN = x.iM + a.iM, x.iN + a.iN
+      if b.GAs then
+        a.V, a.iV = tr.V, integral(tr.V, tr.V, tr.x0, tr.x1)
+        x.iV = x.iV + a.iV
+      end
       area = area + integral(tr.N, { 1 }, tr.x0, tr.x1)
       for _, s in ipairs({ 0, 0.5, 1 }) do
         local p = tr.x0 + s * (tr.x1 - tr.x0)
@@ -72,8 +77,10 @@ local function barras(C)
     x.cte = hi - lo <= 1e-9 * C.escF
     x.UM = hayM and x.iM / (2 * x.EI) or 0
     x.UN = x.hayN and x.iN / (2 * x.EA) or 0
-    x.U = x.UM + x.UN
-    x.tabla = g.ri and g.rj and not hayM and x.cte -- cercha: N²·L/(2·EA)
+    x.hayV = b.GAs ~= nil and x.iV > 1e-18 * C.escF ^ 2 * g.L
+    x.UV = x.hayV and x.iV / (2 * b.GAs) or 0
+    x.U = x.UM + x.UN + x.UV
+    x.tabla = g.ri and g.rj and not hayM and not x.hayV and x.cte -- cercha: N²·L/(2·EA)
     t[e] = x
   end
   return t
@@ -234,6 +241,7 @@ local function calcular(modelo, res, u)
     local eps, kap, hay = deformaciones(b)
     if hay then C.temp = true end
     ref = ref + x.EA / x.L * C.escD ^ 2 + x.EA * x.L * eps ^ 2 + x.EI * x.L * kap ^ 2
+    if x.GAs then C.hayV = true end
   end
   for _, n in ipairs(modelo.nodos) do
     local ap = n.apoyo or {}
@@ -269,11 +277,12 @@ end
 local function cap_formulas(C)
   local B = {}
   H(B, "Energía de deformación")
-  Ec(B, "U = Σ∫M²/(2·EI) dx + Σ∫N²/(2·EA) dx + ΣR²/(2·k)")
+  Ec(B, "U = Σ∫M²/(2·EI) dx + Σ∫N²/(2·EA) dx + ΣR²/(2·k)" .. (C.hayV and " + Σ∫V²/(2·G·As) dx" or ""))
   Pf(B, "M: momento; N: axial; R: fuerza o momento del resorte; k: su rigidez.")
+  if C.hayV then Pf(B, "V: cortante; As = κ·A, área de cortante.") end
   Pf(B, "Si N es constante en la barra:")
   Ec(B, "U(N) = N²·L/(2·EA)")
-  Pf(B, "Se desprecia la energía de cortante (Euler-Bernoulli).")
+  Pf(B, C.hayV and "Con cortante (Timoshenko)." or "Se desprecia la energía de cortante (Euler-Bernoulli).")
   H(B, "Teorema de Clapeyron")
   Pf(B, "Con material lineal y cargas que crecen poco a poco, el trabajo externo W se guarda como U:")
   Ec(B, "W = ½ΣP·δ + ½ΣM·θ + ½∫w·q dx")
@@ -291,7 +300,7 @@ local function detalle(B, C, e)
   local x, f = C.barras[e], C.u.F
   H(B, titulo_barra(C, e))
   Ec(B, "L = " .. num(x.L) .. " m")
-  if not x.hayM and not x.hayN then
+  if not x.hayM and not x.hayN and not x.hayV then
     Pf(B, "Sin M ni N: no almacena energía.")
     return
   end
@@ -327,6 +336,17 @@ local function detalle(B, C, e)
     Ec(B, "U(N) = " .. num(en(C, x.UN)) .. " " .. unidad(C))
   else
     Pf(B, "N = 0 en toda la barra.")
+  end
+  if x.hayV then
+    Pf(B, "Cortante:")
+    for _, t in ipairs(x.tramos) do
+      Ec(B, "V(x) = " .. Pt.poli(t.V, x.L, C.escF, f))
+      Ec(B, "∫V² dx de " .. num(t.x0) .. " a " .. num(t.x1) .. ": " .. num(limpio(t.iV, x.iV) * f * f))
+    end
+    if #x.tramos > 1 then Ec(B, "Σ∫V² dx = " .. num(x.iV * f * f)) end
+    Ec(B, "G·As = " .. num(x.GAs * f) .. " " .. C.u.uF)
+    Ec(B, "U(V) = " .. num(x.iV * f * f) .. "/(2·" .. num(x.GAs * f) .. ")")
+    Ec(B, "U(V) = " .. num(en(C, x.UV)) .. " " .. unidad(C))
   end
 end
 
@@ -367,9 +387,9 @@ local function cap_barras(C)
     for i, e in ipairs(otras) do
       local x = C.barras[e]
       filas[i] = { tostring(e), num(x.hayM and x.iM * f * f or 0), num(en(C, x.UM)),
-        num(en(C, x.UN)) }
+        num(en(C, x.UN)), C.hayV and num(en(C, x.UV)) or nil }
     end
-    Tab(B, { "Barra", "∫M² dx", "U(M)", "U(N)" }, filas)
+    Tab(B, { "Barra", "∫M² dx", "U(M)", "U(N)", C.hayV and "U(V)" or nil }, filas)
   end
   local may = 1
   for e, x in ipairs(C.barras) do
@@ -391,9 +411,15 @@ local function cap_resumen(C)
   end
   local filas = {}
   for e, x in ipairs(C.barras) do
-    filas[e] = { tostring(e), num(en(C, x.UM)), num(en(C, x.UN)), num(en(C, x.U)), pct(x.U) }
+    if C.hayV then
+      filas[e] = { tostring(e), num(en(C, x.UM)), num(en(C, x.UN)), num(en(C, x.UV)), num(en(C, x.U)),
+        pct(x.U) }
+    else
+      filas[e] = { tostring(e), num(en(C, x.UM)), num(en(C, x.UN)), num(en(C, x.U)), pct(x.U) }
+    end
   end
-  Tab(B, { "Barra", "U(M)", "U(N)", "Total", "% del total" }, filas)
+  if C.hayV then Tab(B, { "Barra", "U(M)", "U(N)", "U(V)", "Total", "%" }, filas)
+  else Tab(B, { "Barra", "U(M)", "U(N)", "Total", "% del total" }, filas) end
   Ec(B, "U barras = " .. num(en(C, C.Ub)) .. " " .. unidad(C))
   if #C.res_k > 0 then
     H(B, "Resortes")

@@ -68,6 +68,7 @@ local function registrar_menu()
       { "Unidades... (Q)", H.menu_unidades },
       { "Rejilla (G)", H.toggle_rejilla },
       { "Grilla X Y...", H.grilla },
+      { "Cortante (Timoshenko)...", H.menu_cortante },
       { "Snap... (J)", H.menu_snap },
       { "E, A, I y tipo de barra (P)", H.props_globales },
       { "Convertir todo a cercha", function() H.convertir_todo("cercha") end },

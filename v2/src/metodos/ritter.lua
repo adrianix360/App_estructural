@@ -13,6 +13,7 @@ local abs, max, sqrt = math.abs, math.max, math.sqrt
 local concat, sort = table.concat, table.sort
 
 local R = { id = "ritter", nombre = "Secciones (Ritter)" }
+R.cortante = "nulo"
 
 local MAX_CORTES = 8
 local TOL = 1e-7 -- rango de las rectas de accion

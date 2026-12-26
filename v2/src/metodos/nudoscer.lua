@@ -11,6 +11,7 @@ local abs, max = math.abs, math.max
 local concat = table.concat
 
 local R = { id = "nudoscer", nombre = "Método de los nudos" }
+R.cortante = "nulo"
 
 local MAX_SIS = 12
 

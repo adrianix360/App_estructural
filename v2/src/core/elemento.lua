@@ -1,4 +1,6 @@
--- core/elemento.lua: elemento de porticos 2D Euler-Bernoulli (3 GDL por nodo).
+-- core/elemento.lua: elemento de porticos 2D (3 GDL por nodo): Euler-Bernoulli, o Timoshenko si la
+-- barra trae GAs = G·κ·A (lo pone core/calculo cuando el modelo tiene m.cortante).
+-- phi = 12EI/(GAs·L²); theta es el giro de la seccion (con cortante, v' = theta − V/GAs).
 -- GDL locales: 1 u_i, 2 v_i, 3 theta_i, 4 u_j, 5 v_j, 6 theta_j (ejes locales de la barra).
 -- Convenio (docs/arquitectura.md §3): fl = k*dl + f0, fuerzas que los NODOS ejercen sobre la
 -- barra; f0 = -(cargas equivalentes consistentes) = vector de empotramiento perfecto.
@@ -33,13 +35,34 @@ function M.props(b, L)
   return b.E, b.A, I
 end
 
--- Rigidez local 6x6 (sin liberaciones).
-function M.rigidez(E, A, I, L)
+-- phi = 12EI/(GAs·L²) de la barra; 0 sin cortante.
+function M.phi(b, L)
+  if not b.GAs then return 0 end
+  local E, _, I = M.props(b, L)
+  return 12 * E * I / (b.GAs * L * L)
+end
+
+-- Momento total aplicado dentro de la barra (momentos puntuales y repartidos, antihorario +).
+function M.momento_aplicado(b, L)
+  local t = 0
+  for _, q in ipairs(b.cargas or {}) do
+    if q.t == "M" then t = t + (q.m or 0)
+    elseif q.t == "m" then
+      local a, c = math.max(0, math.min(q.a or 0, L)), math.max(0, math.min(q.b or L, L))
+      t = t + (q.m or 0) * (c - a)
+    end
+  end
+  return t
+end
+
+-- Rigidez local 6x6 (sin liberaciones). phi: cortante (omitido = 0).
+function M.rigidez(E, A, I, L, phi)
+  phi = phi or 0
   local a = E * A / L
-  local b = 12 * E * I / (L * L * L)
-  local c = 6 * E * I / (L * L)
-  local d = 4 * E * I / L
-  local e = 2 * E * I / L
+  local b = 12 * E * I / (L * L * L) / (1 + phi)
+  local c = 6 * E * I / (L * L) / (1 + phi)
+  local d = (4 + phi) * E * I / L / (1 + phi)
+  local e = (2 - phi) * E * I / L / (1 + phi)
   return {
     { a, 0, 0, -a, 0, 0 },
     { 0, b, c, 0, -b, c },
@@ -143,6 +166,17 @@ function M.empotramiento(b, L, c, s)
         end
       end
     end
+  end
+  -- Cortante: momentos internos de extremo a = M(0), b = M(L) a partir de los de Euler-Bernoulli
+  -- (a0, b0), para cualquier carga (docs/modelado.md §7): a + b no cambia y
+  --   a = (a0 + phi/2·(a0 + b0 + Mt))/(1 + phi),  Mt = momento aplicado en la barra
+  if b.GAs then
+    local phi = M.phi(b, L)
+    local a0, b0 = -f[3], f[6]
+    local ma = (a0 + phi / 2 * (a0 + b0 + M.momento_aplicado(b, L))) / (1 + phi)
+    local mb = a0 + b0 - ma
+    local dV = ((mb - ma) - (b0 - a0)) / L
+    f[2], f[3], f[5], f[6] = f[2] + dV, -ma, f[5] - dV, mb
   end
   return f
 end

@@ -18,6 +18,7 @@ local abs, max, min = math.abs, math.max, math.min
 local concat = table.concat
 
 local R = { id = "cortante", nombre = "Condición de cortante" }
+R.cortante = true
 
 ---------------------------------------------------------------------- pisos
 -- niveles y de los nodos y, por cada franja, las barras que cruzan su medio

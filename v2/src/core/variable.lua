@@ -249,7 +249,10 @@ function V.tramos(d, L)
     end)
     local l = b - a
     t[i] = { a = a, b = b, media = sI / l, armonica = l / sF }
-    if d.sec ~= "directa" then t[i].A, t[i].h = l / sA, l / sh end
+    if d.sec ~= "directa" then
+      t[i].A, t[i].h = l / sA, l / sh
+      t[i].ks = C.kappa(d.sec, medidas(d, t[i].h))
+    end
   end
   local exacta = V.exacta(d, L)
   local function poner(p)

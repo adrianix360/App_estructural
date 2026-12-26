@@ -37,7 +37,8 @@ function CAT.calcular(def, v)
   local E = mat.E
   local nombre = mat.nombre
   if v.E > 0 then E, nombre = U.a_interna("E", v.E), nil end     -- E escrito a mano
-  return { E = E, A = s.A, I = s.I, h = s.h, yc = s.yc, sec = CAT.nombre(def, d), mat = nombre }, nil, d
+  return { E = E, A = s.A, I = s.I, h = s.h, yc = s.yc, sec = CAT.nombre(def, d), mat = nombre,
+           ks = C.kappa(def.id, d) }, nil, d
 end
 
 local function col(gc, r, g, b) gc:setColorRGB(r, g, b) end

@@ -14,6 +14,7 @@ local CAS = require("ui.cas")
 local PL = require("ui.plantillas")
 local CAT = require("ui.catalogo")
 local VD = require("ui.variable")
+local CAT_N = require("core.catalogo")
 local GR = require("ui.grilla")
 
 local H = {}
@@ -520,6 +521,27 @@ function H.ciclar_snap()
   H.set_snap(v)
 end
 
+-- Ajustes > Cortante: opcion del modelo (se guarda con el y se deshace)
+function H.set_cortante(si)
+  if (ED.m.cortante and true or false) == (si and true or false) then return end
+  ED.hacer(function(m) return ED.set_cortante(m, si) end)
+  local rel = false
+  for _, b in ipairs(ED.m.barras) do rel = rel or (b.rel and true or false) end
+  if si and rel then aviso("EI relativo no tiene E ni A: sin cortante", true)
+  else aviso(si and "Con cortante (Timoshenko)" or "Sin cortante (Euler-Bernoulli)") end
+end
+
+function H.menu_cortante()
+  local si = ED.m.cortante
+  D.menu({
+    titulo = "Deformación por cortante",
+    items = { (si and "[ ] " or "[x] ") .. "Sin (Euler-Bernoulli)", (si and "[x] " or "[ ] ") .. "Con (Timoshenko)" },
+    sel = si and 2 or 1,
+    ancho = 230,
+    elegir = function(k) H.set_cortante(k == 2) end,
+  })
+end
+
 -- Menu Ajustes: snap, unidades y deformada
 function H.menu_snap()
   local pasos = { 0.1, 0.25, 0.5, 1, 0 }
@@ -742,15 +764,27 @@ local function catalogo_barra(e)
   end)
 end
 
+-- Campos de cortante del dialogo de barra (solo con la opcion del modelo encendida). 0 = automatico
+local function campos_cortante(b)
+  local d = CAT_N.cortante_de({ E = b.E, sec = b.sec, mat = b.mat, ks = b.ks })
+  return {
+    { id = "kc", etq = "κ cortante (0=" .. U.num(d.k, 3) .. ")", valor = b.kappa or 0, min = 0 },
+    { id = "nu", etq = "ν Poisson (0=" .. (d.nu and U.num(d.nu, 2) or "auto") .. ")", valor = b.nu or 0, min = 0 },
+    { id = "G", etq = ef("G", "E", ", 0=auto"), valor = vi("E", b.G or 0), min = 0 },
+  }
+end
+-- barras sin cortante: cercha, resorte, rigida o EI relativo
+local function sin_V(b) return b.tipo ~= "portico" or (b.rel and true or false) end
+
 local function dialogo_barra(e)
   local m = ED.m
   local b = m.barras[e]
   if not b then return end
   local nc = #b.cargas
   local rel0 = b.rel and b.EI or 0
-  form({
-    titulo = "Barra " .. e .. " (nodos " .. b.ni .. "-" .. b.nj .. ", L=" .. fmt(ED.longitud(m, e)) .. " m)",
-    campos = {
+  local campos_V = {}
+  if m.cortante and not sin_V(b) then campos_V = campos_cortante(b) end
+  local campos = {
       { id = "E", etq = ef("E", "E"), valor = vi("E", b.E) },
       { id = "A", etq = ef("A", "A"), valor = vi("A", b.A) },
       { id = "I", etq = ef("I", "I"), valor = vi("I", b.I) },
@@ -763,7 +797,11 @@ local function dialogo_barra(e)
       { id = "k", etq = ef("k resorte", "rig"), valor = vi("rig", b.k or 0), min = 0 },
       { id = "sec", etq = "Sección", tipo = "opcion",
         opciones = { b.sec or "(a mano)", "Catálogo...", "Variable..." }, valor = 1 },
-    },
+  }
+  for i = 1, #campos_V do campos[#campos + 1] = campos_V[i] end
+  form({
+    titulo = "Barra " .. e .. " (nodos " .. b.ni .. "-" .. b.nj .. ", L=" .. fmt(ED.longitud(m, e)) .. " m)",
+    campos = campos,
     aceptar = function(v)
       local tipo = TIPOS[v.tipo]
       if v.E <= 0 then return "E debe ser mayor que 0" end
@@ -781,7 +819,7 @@ local function dialogo_barra(e)
         if not bb then return nil, "La barra ya no existe" end
         local E, A, I = ai("E", v.E), ai("A", v.A), ai("I", v.I)
         -- si se cambian a mano, la seccion del catalogo deja de describir la barra
-        if cambiado(A, bb.A) or cambiado(I, bb.I) then bb.sec, bb.h, bb.mat = nil, nil, nil end
+        if cambiado(A, bb.A) or cambiado(I, bb.I) then bb.sec, bb.h, bb.mat, bb.ks = nil, nil, nil, nil end
         if cambiado(E, bb.E) then bb.mat = nil end
         bb.E, bb.A, bb.I = E, A, I
         local era_cercha = bb.tipo == "cercha"
@@ -793,6 +831,10 @@ local function dialogo_barra(e)
         if v.k > 0 then bb.k = ai("rig", v.k) end
         if v.EI > 0 then bb.EI, bb.rel = v.EI, true else bb.EI, bb.rel = nil, nil end
         if v.cg == 2 then bb.cargas = {} end
+        if v.kc then
+          local okc, mc = ED.set_datos_cortante(bb, v.kc, v.nu, ai("E", v.G))
+          if not okc then return nil, mc end
+        end
         return true
       end)
       if not ok then return msg end
@@ -833,7 +875,7 @@ function H.props_globales()
     aceptar = function(v)
       if v.E <= 0 or v.A <= 0 or v.I <= 0 then return "E, A e I deben ser mayores que 0" end
       local E, A, I = ai("E", v.E), ai("A", v.A), ai("I", v.I)
-      if cambiado(A, p.A) or cambiado(I, p.I) then p.sec, p.h, p.mat = nil, nil, nil end
+      if cambiado(A, p.A) or cambiado(I, p.I) then p.sec, p.h, p.mat, p.ks = nil, nil, nil, nil end
       if cambiado(E, p.E) then p.mat = nil end
       p.E, p.A, p.I = E, A, I
       p.tipo = (v.tipo == 2) and "cercha" or "portico"
@@ -842,6 +884,7 @@ function H.props_globales()
       if v.sec == 2 then
         CAT.abrir(p, function(q)
           p.E, p.A, p.I, p.sec, p.h, p.mat, p.rel, p.EI = q.E, q.A, q.I, q.sec, q.h, q.mat, nil, nil
+          p.ks = q.ks
           if todas then aplicar_a_todas(p, p.tipo) end
           aviso((todas and "Todas las barras: " or "Barras nuevas: ") .. q.sec)
         end)
@@ -1788,8 +1831,8 @@ local AYUDA = {
   "Signos: x derecha, y arriba, giro +",
   "antihorario. Fy < 0 = hacia abajo.",
   "El modelo siempre se guarda en kN, m.",
-  "Supuestos: Euler-Bernoulli,",
-  "pequeñas deformaciones, 2D lineal.",
+  "Supuestos: 2D lineal, Euler-Bernoulli",
+  "(Timoshenko: CORTANTE en Ajustes).",
   "App Estructural v2.7 · Adrián Castro Ramírez",
 }
 
@@ -1797,7 +1840,7 @@ local ACERCA = {
   "App Estructural v2.7",
   "Autor: Adrián Castro Ramírez",
   "Análisis estructural 2D de vigas, marcos y cerchas por el método de rigidez directa, con diagramas N, V, M y deformada.",
-  "Supuestos: elementos Euler-Bernoulli, pequeñas deformaciones, material lineal elástico, análisis 2D estático (sin P-Δ ni cortante).",
+  "Supuestos: elementos Euler-Bernoulli, pequeñas deformaciones, material lineal elástico, análisis 2D estático (sin P-Δ). El cortante (Timoshenko) es opcional.",
 }
 
 function H.acerca()

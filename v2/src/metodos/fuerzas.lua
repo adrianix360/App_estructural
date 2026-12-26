@@ -10,6 +10,7 @@ local LA = require("core.linalg")
 local Rig = require("metodos.rigidez") -- se reutiliza su capitulo "Datos"
 
 local R = { id = "fuerzas", nombre = "Método de las fuerzas" }
+R.cortante = true
 
 local abs, floor, max, sqrt, log10 = math.abs, math.floor, math.max, math.sqrt, math.log10
 local format, concat = string.format, table.concat
@@ -18,7 +19,15 @@ local TOL = 1e-6      -- tolerancia relativa de las comprobaciones
 local RUIDO = 1e-9    -- |v| <= RUIDO*escala se muestra 0
 local MAX_G = 12      -- grado maximo admitido
 local DET_G = 4       -- con mas redundantes no se detalla cada δ
+-- Con cortante hay un tercer caso: sin V (indice 3). El 1 lo cuenta todo.
 local ITEMS_TERM = { "M y N", "Solo M" }
+local ITEMS_V = { "M, N y V", "Solo M", "M y N (sin V)" }
+local function hay_V(modelo)
+  for _, b in ipairs(modelo.barras) do
+    if b.GAs then return true end
+  end
+  return false
+end
 
 ---------------------------------------------------------------------- formato
 -- (mismas reglas que rigidez.lua, donde son locales)
@@ -190,7 +199,7 @@ local function diagramas(modelo, eq, fl, cargas)
   local m, r = { barras = {} }, { barras = {} }
   for e, b in ipairs(modelo.barras) do
     local g = eq.geo[e]
-    m.barras[e] = { E = b.E, A = b.A, I = b.I, cargas = cargas and cargas[e] or {} }
+    m.barras[e] = { E = b.E, A = b.A, I = b.I, GAs = b.GAs, cargas = cargas and cargas[e] or {} }
     r.barras[e] = { L = g.L, c = g.c, s = g.s, fl = fl[e], dl = { 0, 0, 0, 0, 0, 0 } }
   end
   E.construir(m, r)
@@ -248,6 +257,13 @@ local function aportes(C, k, j, solo_m)
       local v = 0
       for _, tr in ipairs(sj.tr[e]) do v = v + integral(n, tr.N, tr.x0, tr.x1) end
       mete("B" .. e .. " (N)", v / (Em * Am))
+    end
+    -- cortante: vk es constante (estado sin cargas)
+    local vk = { sk.fl[e][2] }
+    if b.GAs and not C.sin_V and vk[1] ~= 0 then
+      local v = 0
+      for _, tr in ipairs(sj.tr[e]) do v = v + integral(vk, tr.V, tr.x0, tr.x1) end
+      mete("B" .. e .. " (V)", v / b.GAs)
     end
     if j == 0 then
       local du, dg = 0, 0
@@ -383,11 +399,14 @@ local function calcular(modelo, res, u, op)
   for k = 1, C.g do C.est[k] = estado(resolver_estado(C, inc[red[k]].col)) end
 
   -- compatibilidad
-  C.solo_m = op and op.terminos and op.terminos[1] == 2 or false
+  local term = op and op.terminos and op.terminos[1]
+  C.hayV = hay_V(modelo)
+  C.solo_m = term == 2
+  C.sin_V = C.hayV and (term == 2 or term == 3) or false
   local D, d0, X
   if C.solo_m then
     D, d0, X = compatibilidad(C, true)
-    if not D then C.solo_m, C.mal_term = false, true end
+    if not D then C.solo_m, C.sin_V, C.mal_term = false, false, true end
   end
   if not D then D, d0, X = compatibilidad(C, false) end
   assert(D, "La matriz de flexibilidad es singular.")
@@ -539,6 +558,24 @@ local function cap_estado0(C)
     end
   end
   if not hay then Pf(B, "No hay ecuaciones de M0 que mostrar.") end
+  if C.hayV then
+    H(B, "Cortante V0(x)")
+    Pf(B, "x en m desde el nodo i; V0 en " .. u.uF .. ".")
+    for e = 1, eq.nb do
+      local L = eq.geo[e].L
+      for _, tr in ipairs(s.tr[e]) do
+        local p, nz = {}, false
+        for i = 1, #tr.V do
+          p[i] = limpio(tr.V[i] * L ^ (i - 1), esc) ~= 0 and tr.V[i] * F or 0
+          if p[i] ~= 0 then nz = true end
+        end
+        local txt = nz and P.tostring_sig(p, "x", 4, false, L)
+        if txt and #txt <= 60 then
+          Ec(B, "B" .. e .. " [" .. num(tr.x0) .. ", " .. num(tr.x1) .. "]: V0 = " .. txt)
+        end
+      end
+    end
+  end
   return B
 end
 
@@ -555,8 +592,9 @@ local function cap_estadok(C, k)
   for e = 1, eq.nb do
     local f = s.fl[e]
     filas[e] = { tostring(e), num(limpio(-f[1], esc)), num(limpio(-f[3], esc)), num(limpio(f[6], esc)) }
+    if C.hayV then filas[e][5] = num(limpio(f[2], esc)) end
   end
-  Tab(B, { "Barra", "n" .. k, "m" .. k .. "(i)", "m" .. k .. "(j)" }, filas)
+  Tab(B, { "Barra", "n" .. k, "m" .. k .. "(i)", "m" .. k .. "(j)", C.hayV and ("v" .. k) or nil }, filas)
   Pf(B, "Valores en " .. u.uF .. " y " .. u.uM .. " por X" .. k .. " = 1 " .. unX(C, k)
     .. ". Entre i y j, m" .. k .. " varía linealmente.")
   H(B, "Reacciones")
@@ -611,10 +649,15 @@ local function cap_flex(C)
     add(B, "mal", "Con \"Solo M\" la matriz δ es singular (alguna redundante no produce flexión). "
       .. "Se usa \"M y N\".")
   end
-  Pf(B, C.solo_m and "Solo M: en las barras de marco se desprecia N; las de cercha usan N."
+  Pf(B, C.solo_m and ("Solo M: en las barras de marco se desprecia N" .. (C.hayV and " y V" or "")
+      .. "; las de cercha usan N.")
+    or C.sin_V and "M y N: se desprecia el cortante."
+    or C.hayV and "M, N y V: flexión, axial y cortante."
     or "M y N: se cuentan la flexión y la deformación axial.")
-  Ec(B, "δkj = Σ∫mk·mj/EI dx + Σnk·nj·L/EA + Σrk·rj/kres")
-  Ec(B, "δk0 = Σ∫mk·M0/EI dx + Σ∫nk·N0/EA dx + Σrk·R0/kres + Σ∫(nk·α·Δu + mk·κ)dx − Σrk·Δapoyo")
+  local V = C.hayV and not C.sin_V
+  Ec(B, "δkj = Σ∫mk·mj/EI dx + Σnk·nj·L/EA + Σrk·rj/kres" .. (V and " + Σ∫vk·vj/(G·As) dx" or ""))
+  Ec(B, "δk0 = Σ∫mk·M0/EI dx + Σ∫nk·N0/EA dx + Σrk·R0/kres + Σ∫(nk·α·Δu + mk·κ)dx − Σrk·Δapoyo"
+    .. (V and " + Σ∫vk·V0/(G·As) dx" or ""))
   Pf(B, "Las integrales de polinomios son exactas. Solo se listan los aportes no nulos.")
   if g <= DET_G then
     for k = 1, g do
@@ -730,12 +773,13 @@ local function cap_comprob(C)
     end
   end
   H(B, "Contra el método de rigidez")
-  if C.solo_m then
+  if C.solo_m or C.sin_V then
     local pct = 0
     for t = 1, 2 do
       if dif[t] > TOL * C.escF then pct = max(pct, 100 * dif[t] / max(ref[t], 1e-6 * C.escF)) end
     end
-    Pf(B, "Con \"Solo M\" se desprecia la deformación axial de los marcos; rigidez sí la incluye.")
+    Pf(B, C.solo_m and "Con \"Solo M\" se desprecia la deformación axial de los marcos; rigidez sí la incluye."
+      or "Sin V se desprecia el cortante; rigidez sí lo incluye.")
     Pf(B, "Diferencia máxima: " .. num(pct) .. " % del mayor valor de su tipo (fuerza o momento).")
   else
     for e = 1, eq.nb do
@@ -760,7 +804,7 @@ R.base = {
   num = num, par = par, limpio = limpio, H = H, Pf = Pf, Ec = Ec, Tab = Tab, Mat = Mat, add = add,
   calcular = calcular, integral = integral, unX = unX, etqX = etqX, tabla_reac = tabla_reac,
   cap_grado = cap_grado, cap_compat = cap_compat, cap_superp = cap_superp, cap_comprob = cap_comprob,
-  MAX_G = MAX_G, DET_G = DET_G, TOL = TOL, RUIDO = RUIDO,
+  MAX_G = MAX_G, DET_G = DET_G, TOL = TOL, RUIDO = RUIDO, hay_V = hay_V, ITEMS_V = ITEMS_V,
 }
 
 ---------------------------------------------------------------------- API
@@ -780,14 +824,19 @@ function R.opciones(modelo, res, op)
   local items = {}
   for i, x in ipairs(inc) do items[i] = x.etq end
   local term = 1
-  if op and op.terminos and op.terminos[1] == 2 then
+  local conV = hay_V(modelo)
+  local pedido = op and op.terminos and op.terminos[1]
+  if pedido == 3 and conV then term = 3
+  elseif pedido == 2 then
     -- solo aqui hace falta calcular, para saber si "Solo M" sirve
     local u = { F = 1 }
     if calcular(modelo, res, u, op).solo_m then term = 2 end
   end
+  local items_t = {}
+  for i, s in ipairs(conV and ITEMS_V or ITEMS_TERM) do items_t[i] = s end
   return {
     { id = "red", titulo = "Redundantes", items = items, n = #red, sel = red },
-    { id = "terminos", titulo = "Términos", items = { ITEMS_TERM[1], ITEMS_TERM[2] }, n = 1, sel = { term } },
+    { id = "terminos", titulo = "Términos", items = items_t, n = 1, sel = { term } },
   }
 end
 

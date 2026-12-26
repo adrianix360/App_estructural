@@ -361,3 +361,14 @@ Se toma como la ecuación de cortante de piso de los pórticos (la que completa 
 - Aplica a pórticos con columnas verticales o inclinadas agrupables en pisos: corte horizontal a cada nivel; usa la malla de `portico.lua` si se puede y, si no, cortes entre niveles de nodos distintos.
 - **Capítulos**: Datos; Pisos (columnas de cada corte); por piso: cargas horizontales por encima, cortante de cada columna a partir de sus momentos de extremo V = (Mi + Mj)/L ± carga de la columna, con
   números, y ΣV = ΣH; Deriva de piso (Δ, Δ/H); Comprobación contra `res`. Se dice cuándo la condición es innecesaria (sin desplazamiento lateral).
+
+## Cortante (modelo con `m.cortante`, ver modelado.md §7)
+
+- Cada método declara `R.cortante`: `true` (lo incluye), `"nulo"` (no le afecta) o nada (no lo incluye). La interfaz pone en el primer capítulo un párrafo corto según el caso.
+- Sin `R.cortante`, `ui.memoria` le pasa el modelo **sin** cortante (`ED.calculo_sv`) y su propia solución sin cortante: lo calcula y lo comprueba igual que con la opción apagada.
+- **Lo incluyen**: rigidez (φ, empotramiento), fuerzas y Castigliano (Σ∫vk·V/(G·As) en δ y en U), trabajo virtual y Castigliano de deflexiones (∫V·v/(G·As)), energía (U(V) = ∫V²/(2G·As)),
+  líneas de influencia, holgura, sección, cortante de piso y estabilidad.
+- **No les afecta**: nudos, secciones (Ritter) y Henneberg (cerchas, solo equilibrio).
+- **No lo incluyen**: pendiente-deflexión, Cross, Kani, Takabeya, tres momentos, doble integración, Macaulay, área-momento, viga conjugada y los aproximados (cargas verticales, portal, voladizo):
+  sus fórmulas suponen Euler-Bernoulli.
+- En fuerzas, Castigliano, trabajo virtual y deflexiones, la opción Términos tiene tres casos: "M, N y V" (automático, coincide con rigidez), "Solo M" y "M y N (sin V)"; los dos últimos solo informan la diferencia.

@@ -15,6 +15,7 @@ local add, H, Pf, Ec, Tab = Fb.add, Fb.H, Fb.Pf, Fb.Ec, Fb.Tab
 local abs, max, floor, log10 = math.abs, math.max, math.floor, math.log10
 
 local R = { id = "holgura", nombre = "Cierre de holgura" }
+R.cortante = true
 
 local CAMPO = { "ux", "uy" }
 local KRES = { "kx", "ky" }

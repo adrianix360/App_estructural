@@ -342,7 +342,7 @@ local function ensamblar(modelo, pr, sin_biela)
     local b, g = barras[e], geo[e]
     local Em, Am, Im = Elem.props(b, g.L)
     if sin_biela and b.biela then Am = 0 end
-    local k0 = Elem.rigidez(Em, Am, Im, g.L)
+    local k0 = Elem.rigidez(Em, Am, Im, g.L, Elem.phi(b, g.L))
     local f0 = Elem.empotramiento(b, g.L, g.c, g.s)
     local kc, fc = Elem.condensar(k0, f0, g.ri, g.rj)
     local kg, fg = Elem.transformar(kc, fc, g.c, g.s)
@@ -464,7 +464,7 @@ function S.resolver(modelo)
   for e = 1, nb do
     local b, g = barras[e], geo[e]
     local Em, Am, Im = Elem.props(b, g.L)
-    local k0 = Elem.rigidez(Em, Am, Im, g.L)
+    local k0 = Elem.rigidez(Em, Am, Im, g.L, Elem.phi(b, g.L))
     local f0 = Elem.empotramiento(b, g.L, g.c, g.s)
     local kc, fc = Elem.condensar(k0, f0, g.ri, g.rj)
     local bi, bj = 3 * (b.ni - 1), 3 * (b.nj - 1)

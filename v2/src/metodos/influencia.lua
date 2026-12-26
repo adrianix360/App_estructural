@@ -20,6 +20,7 @@ local abs, max, min = math.abs, math.max, math.min
 local concat, sort = table.concat, table.sort
 
 local R = { id = "influencia", nombre = "Líneas de influencia" }
+R.cortante = true
 
 local NGDL = { "u", "v", "θ" }
 local APO = { { "ux", "kx", "Rx", "rx" }, { "uy", "ky", "Ry", "ry" }, { "rz", "kr", "M", "mz" } }
@@ -216,7 +217,9 @@ end
 -- Empotramiento condensado de la carga unitaria (hacia abajo) en x = a de la barra e
 local function fc_unit(C, e, a)
   local el = C.el[e]
-  local f0 = Elem.empotramiento({ cargas = { { t = "P", a = a, p = -1 } } }, el.L, el.c, el.s)
+  local b = C.modelo.barras[e]
+  local f0 = Elem.empotramiento({ E = b.E, A = b.A, I = b.I, GAs = b.GAs,
+    cargas = { { t = "P", a = a, p = -1 } } }, el.L, el.c, el.s)
   local _, fc = Elem.condensar(el.k, f0, el.ri, el.rj)
   return fc
 end
@@ -257,7 +260,7 @@ local function calcular(modelo, res, u, op)
   for e, b in ipairs(modelo.barras) do
     local g = sis.geo[e]
     local Em, Am, Im = Elem.props(b, g.L)
-    local k = Elem.rigidez(Em, Am, Im, g.L)
+    local k = Elem.rigidez(Em, Am, Im, g.L, Elem.phi(b, g.L))
     local kc = Elem.condensar(k, { 0, 0, 0, 0, 0, 0 }, g.ri, g.rj)
     el[e] = { L = g.L, c = g.c, s = g.s, ri = g.ri, rj = g.rj, k = k, kc = kc,
       g = { 3 * b.ni - 2, 3 * b.ni - 1, 3 * b.ni, 3 * b.nj - 2, 3 * b.nj - 1, 3 * b.nj } }

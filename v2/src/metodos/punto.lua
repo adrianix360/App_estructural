@@ -51,7 +51,8 @@ function M.automatico(pts)
   return mejor[3] or 1
 end
 
--- Lo vigente. Devuelve pts, indice, solo_m y avisos (textos de lo elegido que no sirve).
+-- Lo vigente. Devuelve pts, indice, solo_m, avisos (textos de lo elegido que no sirve) y sin_V
+-- (con cortante: true si no se cuenta V).
 function M.elegir(modelo, res, op)
   local pts = M.lista(modelo, res)
   local avisos = {}
@@ -65,34 +66,39 @@ function M.elegir(modelo, res, op)
     end
   end
   i = i or M.automatico(pts)
-  local solo_m = false
+  local solo_m, sin_V = false, false
+  local hayV = F.base.hay_V(modelo)
   sel = op and op.terminos
   if sel and #sel > 0 then
-    if #sel == 1 and M.TERMINOS[sel[1]] then
+    if #sel == 1 and (hayV and F.base.ITEMS_V or M.TERMINOS)[sel[1]] then
       solo_m = sel[1] == 2
+      sin_V = hayV and sel[1] ~= 1
     else
       avisos[#avisos + 1] = "Los términos elegidos no sirven. Se usa \"M y N\"."
     end
   end
-  return pts, i, solo_m, avisos
+  return pts, i, solo_m, avisos, sin_V
 end
 
 function M.opciones(modelo, res, op)
   if not res then return {} end
-  local pts, i, solo_m = M.elegir(modelo, res, op)
+  local pts, i, solo_m, _, sin_V = M.elegir(modelo, res, op)
   if #pts == 0 then return {} end
+  local terminos = {}
+  for k, s in ipairs(F.base.hay_V(modelo) and F.base.ITEMS_V or M.TERMINOS) do terminos[k] = s end
   local items = {}
   for k, p in ipairs(pts) do items[k] = p.etq end
   return {
     { id = "punto", titulo = "Punto y dirección", items = items, n = 1, sel = { i } },
-    { id = "terminos", titulo = "Términos", items = { M.TERMINOS[1], M.TERMINOS[2] }, n = 1,
-      sel = { solo_m and 2 or 1 } },
+    { id = "terminos", titulo = "Términos", items = terminos, n = 1,
+      sel = { solo_m and 2 or sin_V and 3 or 1 } },
   }
 end
 
 ---------------------------------------------------------------------- estado virtual
 -- Carga unitaria (1 en la direccion positiva) en el punto pt de la primaria isostatica.
--- V = { eq, red, q (incognitas), m[e] = {c0, c1} (m(x) en toda la barra), n[e] }
+-- V = { eq, red, q (incognitas), m[e] = {c0, c1} (m(x) en toda la barra), n[e] }; el cortante
+-- virtual es v = m[e][2]
 function M.virtual(modelo, res, pt)
   local eq = assert(S.equilibrio(modelo))
   local red = res.clasif.grado > 0 and F.base.automaticas(modelo, eq) or {}
@@ -144,11 +150,11 @@ end
 
 ---------------------------------------------------------------------- aportes
 -- Terminos del trabajo interno, en unidades internas (por carga unitaria: m o rad):
---   { tipo = "M"|"N"|"du"|"dg", e, nom, v, num, den, tramos = {{x0, x1, val}} }
+--   { tipo = "M"|"N"|"V"|"du"|"dg", e, nom, v, num, den, tramos = {{x0, x1, val}} }
 --   { tipo = "resorte", nodo, k, nom, v, R, r, rigidez }
 --   { tipo = "asent", nodo, k, nom, v, r, D }
--- num = ∫M·m dx o ∫N·n dx; den = EI o EA. No se devuelven los terminos nulos.
-function M.aportes(modelo, res, V, pt, solo_m)
+-- num = ∫M·m dx, ∫N·n dx o ∫V·v dx; den = EI, EA o GAs. No se devuelven los terminos nulos.
+function M.aportes(modelo, res, V, pt, solo_m, sin_V)
   local eq = V.eq
   local tr = M.reales(modelo, res)
   local t = {}
@@ -171,6 +177,7 @@ function M.aportes(modelo, res, V, pt, solo_m)
     end
     if not bi and (m[1] ~= 0 or m[2] ~= 0) then barra("M", "M", m, Em * Im, "(M)") end
     if (bi or not solo_m) and n[1] ~= 0 then barra("N", "N", n, Em * Am, "(N)") end
+    if b.GAs and not sin_V and m[2] ~= 0 then barra("V", "V", { m[2] }, b.GAs, "(V)") end
     local eps, kap = 0, 0
     for _, q in ipairs(b.cargas or {}) do
       if q.t == "T" then

@@ -111,11 +111,37 @@ local function datos(met)
   return met and met.inestables and Res.mec or nil
 end
 
+-- Modelo y resultados para un metodo. Con cortante, los que no lo incluyen (sin met.cortante)
+-- reciben el modelo y la solucion SIN cortante, para comparar con lo mismo que calculan.
+local sv_res, sv_mc, sv_de
+local function entradas(met)
+  local mc, res = ED.calculo(ED.m), datos(met)
+  if mc.hay_V and not (met and met.cortante) then
+    mc = ED.calculo_sv(ED.m)
+    if res and Res.res then
+      if sv_de ~= Res.res or sv_mc ~= mc then
+        sv_de, sv_mc, sv_res = Res.res, mc, require("core.solver").resolver(mc)
+      end
+      res = sv_res
+    end
+  end
+  return mc, res
+end
+
+-- Indicio corto de la opcion de cortante al principio de la memoria
+local function nota_cortante(met)
+  local mc = ED.calculo(ED.m)
+  if mc.sin_V then return mc.sin_V end
+  if not mc.hay_V then return nil end
+  if met.cortante == "nulo" then return "El cortante no cambia este método." end
+  if met.cortante then return "Con cortante (Timoshenko)." end
+  return "Este método no incluye cortante: va sin él."
+end
+
 -- true | false, motivo   (un metodo que falla cuenta como que no aplica)
 local function aplica(met)
-  local res = datos(met)
+  local mc, res = entradas(met)
   if not res and Res.mec then return false, "No aplica: la estructura es inestable." end
-  local mc = ED.calculo(ED.m)
   if mc.rel and met.id == "holgura" then
     return false, "Con EI relativo no se admite: la holgura es un desplazamiento real."
   end
@@ -163,7 +189,8 @@ local function lista_opciones()
   local ent = M.METODOS[M.imet]
   local met = cargar(ent)
   if not (datos(met) and met and type(met.opciones) == "function" and aplica(met)) then return {} end
-  local ok, l = pcall(met.opciones, ED.calculo(ED.m), datos(met), op_de(id_de(ent)), unidades())
+  local mc, res = entradas(met)
+  local ok, l = pcall(met.opciones, mc, res, op_de(id_de(ent)), unidades())
   local out = {}
   if ok and type(l) == "table" then
     for i = 1, #l do
@@ -301,7 +328,7 @@ local function generar(ent)
   local met, motivo = cargar(ent)
   if not met then return cap_aviso("mal", motivo) end
   local si, por, fallo = aplica(met)
-  local mc = ED.calculo(ED.m)
+  local mc, res = entradas(met)
   if not si then
     local d = cap_aviso(fallo and "mal" or "p", por)
     if mc.bielas and not por:find("^Con rodillo inclinado") then
@@ -311,11 +338,20 @@ local function generar(ent)
     end
     return d
   end
-  local ok2, d = pcall(met.generar, mc, datos(met), unidades(), op_de(id_de(ent)))
+  local ok2, d = pcall(met.generar, mc, res, unidades(), op_de(id_de(ent)))
   if not ok2 or type(d) ~= "table" or type(d.caps) ~= "table" or #d.caps == 0 then
     return cap_aviso("mal", "No se pudo generar la memoria: " .. tostring(d))
   end
   if mc.rel then relativo(d.caps) end
+  local nota = nota_cortante(met)
+  if nota then
+    local f = d.caps[1].bloques
+    d.caps[1] = { titulo = d.caps[1].titulo, bloques = function()
+      local B = f()
+      table.insert(B, 1, { t = "p", s = nota })
+      return B
+    end }
+  end
   local orig = lineas_origen(mc)
   if #orig > 0 then
     local f = d.caps[1].bloques

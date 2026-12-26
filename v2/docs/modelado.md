@@ -42,7 +42,7 @@ asentamientos, temperatura ni el método de holgura. Una rígida con rótula en 
 - Las tres se traducen en `C.traducir` (`mc.origen` dice de qué carga sale cada básica; la memoria lo pone en Datos).
 - **Momento repartido** `{t="m", a, b, m}` (F·L/L, + antihorario): tipo básico en `elemento`, `solver` y `esfuerzos` (V = dM/dx + m). Los aproximados de pórticos (verticales, portal, voladizo) no aplican.
 
-## 5. Grilla X Y, 6. Sección variable, 7. Cortante
+## 5. Grilla X Y, 6. Sección variable
 
 - **Grilla** (`src/ui/grilla.lua`, Ajustes > Grilla X Y): separaciones X e Y como listas ("2@5, 4"), origen, vista previa y "Quitar". `m.grilla = {x = {posiciones}, y = {posiciones}, x0, y0}`;
   no entra en el cálculo, se guarda con el modelo y se deshace (un modelo nuevo, ejemplo o plantilla que reemplaza no la trae). Ejes A, B, C… en X y 1, 2, 3… en Y (máximo 21 por dirección).
@@ -59,4 +59,18 @@ asentamientos, temperatura ni el método de holgura. Una rígida con rótula en 
     lineal, la media de I en parábolas).
   - **Precisión** (rectangular, peor de rigidez y empotramiento, 8 tramos): cartelas 0.1 a 0.3 %; canto lineal 2:1 en toda la barra 2 %, 3:1 3.4 %. Baja como 1/n²; el diálogo
     muestra 4/3 de la diferencia entre n y 2n tramos. Los desplazamientos y diagramas dentro de cada tramo son los de la barra prismática.
-- **Cortante**: opción global con As = κA y G = E/2(1+ν); rigidez de Timoshenko (φ = 12EI/GAsL²). Vale en rigidez, fuerzas, trabajo virtual, Castigliano y energía; los demás dicen que no lo incluyen.
+
+## 7. Cortante (Timoshenko)
+
+Opción del modelo `m.cortante` (apagada por omisión): Ajustes > Cortante (Timoshenko). Se guarda, va a la biblioteca y se deshace. Con ella apagada no cambia nada.
+
+- **Datos por barra**: `kappa`, `nu`, `G` (lo escrito) y `ks` (κ de la sección). As = κ·A, G = E/(2(1+ν)). Los tres campos salen en el diálogo de barra solo con la opción encendida; 0 = automático.
+  - κ: rectangular 5/6 (también sin sección), circular 0.9, tubo circular 0.5 (pared delgada); I, T y caja: área del alma con el canto total (t_w·h; en caja 2t·h) entre A.
+  - ν: acero 0.3, concreto 0.2, aluminio 0.33, sin material 0.3. Madera (no es isótropa): G = E/16.
+- **A qué barras**: las de marco (también con rótulas en los dos extremos). Cercha, resorte y rígidas, no. Con EI relativo no hay E ni A: se calcula sin cortante y se dice.
+- **Traducción**: `ED.calculo` pone `GAs = G·κ·A` y `cor = {k, nu, G}` en las barras del modelo de cálculo (`mc.hay_V`). Todo lo demás solo mira `b.GAs`. `ED.calculo_sv` es el mismo modelo sin cortante.
+- **Elemento**: φ = 12EI/(GAs·L²); k con 12EI/((1+φ)L³), 6EI/((1+φ)L²), (4+φ)EI/((1+φ)L), (2−φ)EI/((1+φ)L). Las rótulas salen de la misma condensación.
+- **Empotramiento**, cualquier carga: con M'i, M'j los momentos internos sin cortante y Mt el momento aplicado en la barra, Mi = (M'i + φ/2·(M'i + M'j + Mt))/(1 + φ), Mj = M'i + M'j − Mi;
+  los cortantes, por equilibrio. La temperatura y el error de fabricación no cambian.
+- **Deformada**: θ es el giro de la sección (EIθ' = M + EIκ) y v' = θ − V/GAs. N, V, M salen del equilibrio.
+- **Sección variable**: cada tramo usa su A y el κ de su canto (en "Solo inercias", el de la barra). El ajuste de I por tramo no incluye el cortante.

@@ -16,6 +16,7 @@ local abs, max, sqrt = math.abs, math.max, math.sqrt
 local concat = table.concat
 
 local R = { id = "castigliano", nombre = "Castigliano (trabajo mínimo)" }
+R.cortante = true
 R.aplica, R.opciones = F.aplica, F.opciones
 
 local APOYO = { "ux", "uy", "rz" }
@@ -30,6 +31,8 @@ local function cuenta_N(C, e)
   local g = C.eq.geo[e]
   return (g.ri and g.rj) or not C.solo_m
 end
+
+local function cuenta_V(C, e) return C.modelo.barras[e].GAs ~= nil and not C.sin_V end
 
 local function rigideces(C, e)
   local Em, Am, Im = Elem.props(C.modelo.barras[e], C.eq.geo[e].L)
@@ -83,9 +86,14 @@ local function energia(C, X)
   for e = 1, eq.nb do
     local EI, EA = rigideces(C, e)
     local eps, kap = termicas(C, e)
-    local um, un, ut = 0, 0, 0
+    local um, un, ut, uv = 0, 0, 0, 0
     for _, tr in ipairs(C.est[0].tr[e]) do
       local M, N = tr.M, tr.N
+      if cuenta_V(C, e) then
+        local V = tr.V
+        for k = 1, g do V = P.add(V, P.scale(unit(C, k, e, "V"), X[k])) end
+        uv = uv + integral(V, V, tr.x0, tr.x1) / (2 * C.modelo.barras[e].GAs)
+      end
       for k = 1, g do
         M = P.add(M, P.scale(unit(C, k, e, "M"), X[k]))
         N = P.add(N, P.scale(unit(C, k, e, "N"), X[k]))
@@ -95,9 +103,9 @@ local function energia(C, X)
       if not es_cercha(C, e) then ut = ut + integral(M, { kap }, tr.x0, tr.x1) end
       ut = ut + integral(N, { eps }, tr.x0, tr.x1)
     end
-    t.barras[e] = { um, un }
+    t.barras[e] = { um, un, uv }
     t.termico = t.termico + ut
-    total = total + um + un + ut
+    total = total + um + un + ut + uv
   end
   for i = 1, eq.nn do
     local ap = C.modelo.nodos[i].apoyo
@@ -150,6 +158,13 @@ local function aportes(C, k)
       local f = fila("B" .. e .. " (N)")
       for j = 1, g do f.c[j] = integral(nk, unit(C, j, e, "N"), 0, L) / EA end
       for _, tr in ipairs(C.est[0].tr[e]) do f.k0 = f.k0 + integral(nk, tr.N, tr.x0, tr.x1) / EA end
+      mete(f)
+    end
+    if cuenta_V(C, e) then
+      local f = fila("B" .. e .. " (V)")
+      local vk, GAs = unit(C, k, e, "V"), C.modelo.barras[e].GAs
+      for j = 1, g do f.c[j] = integral(vk, unit(C, j, e, "V"), 0, L) / GAs end
+      for _, tr in ipairs(C.est[0].tr[e]) do f.k0 = f.k0 + integral(vk, tr.V, tr.x0, tr.x1) / GAs end
       mete(f)
     end
     local eps, kap = termicas(C, e)
@@ -228,14 +243,19 @@ local function cap_energia(C)
       .. "Se usa \"M y N\".")
   end
   H(B, "Energía de deformación")
-  Ec(B, "U = Σ∫M²/(2·EI) dx + Σ∫N²/(2·EA) dx + ΣR²/(2·k)")
+  local V = C.hayV and not C.sin_V
+  Ec(B, "U = Σ∫M²/(2·EI) dx + Σ∫N²/(2·EA) dx + ΣR²/(2·k)" .. (V and " + Σ∫V²/(2·G·As) dx" or ""))
   Pf(B, "R y k son la fuerza y la rigidez de cada resorte.")
-  Pf(B, C.solo_m and "Solo M: en las barras de marco se desprecia N; las de cercha usan N."
+  Pf(B, C.solo_m and ("Solo M: en las barras de marco se desprecia N" .. (C.hayV and " y V" or "")
+      .. "; las de cercha usan N.")
+    or C.sin_V and "M y N: se desprecia el cortante."
+    or V and "M, N y V: flexión, axial y cortante."
     or "M y N: se cuentan la flexión y la deformación axial.")
-  Pf(B, "M y N dependen de las redundantes:")
+  Pf(B, (V and "M, N y V" or "M y N") .. " dependen de las redundantes:")
   Ec(B, "M(x) = M0(x) + Σ mk(x)·Xk")
   Ec(B, "N(x) = N0(x) + Σ nk(x)·Xk")
-  Pf(B, "Entonces ∂M/∂Xk = mk(x) y ∂N/∂Xk = nk(x).")
+  if V then Ec(B, "V(x) = V0(x) + Σ vk·Xk") end
+  Pf(B, "Entonces ∂M/∂Xk = mk(x) y ∂N/∂Xk = nk(x)" .. (V and ", ∂V/∂Xk = vk." or "."))
   H(B, "Condición de trabajo mínimo")
   if complementaria(C) then
     Pf(B, "Con temperatura o asentamientos se minimiza la energía complementaria total U*:")
@@ -249,7 +269,8 @@ local function cap_energia(C)
     Ec(B, "∂U/∂Xk = Δk = 0")
     Pf(B, "El desplazamiento en cada redundante es nulo.")
   end
-  Ec(B, "∂U/∂Xk = Σ∫M·(∂M/∂Xk)/EI dx + Σ∫N·(∂N/∂Xk)/EA dx + ΣR·(∂R/∂Xk)/k")
+  Ec(B, "∂U/∂Xk = Σ∫M·(∂M/∂Xk)/EI dx + Σ∫N·(∂N/∂Xk)/EA dx + ΣR·(∂R/∂Xk)/k"
+    .. (V and " + Σ∫V·(∂V/∂Xk)/(G·As) dx" or ""))
   return B
 end
 
@@ -257,8 +278,8 @@ local function cap_barra(C, e)
   local eq, u, g = C.eq, C.u, C.g
   local L = eq.geo[e].L
   local B = {}
-  local hayM, hayN = false, false
-  local mk, nk = {}, {}
+  local hayM, hayN, hayV = false, false, false
+  local mk, nk, vk = {}, {}, {}
   for k = 1, g do
     if not es_cercha(C, e) then
       mk[k] = poli(unit(C, k, e, "M"), L, escala_unit(C, k, "M"), 1)
@@ -268,15 +289,20 @@ local function cap_barra(C, e)
       nk[k] = poli(unit(C, k, e, "N"), L, escala_unit(C, k, "N"), 1)
       hayN = hayN or nk[k] ~= nil
     end
+    if cuenta_V(C, e) then
+      vk[k] = poli(unit(C, k, e, "V"), L, escala_unit(C, k, "V"), 1)
+      hayV = hayV or vk[k] ~= nil
+    end
   end
   local tramos = {}
   for t, tr in ipairs(C.est[0].tr[e]) do
     local M0 = not es_cercha(C, e) and poli(tr.M, L, C.escF, u.F) or nil
     local N0 = cuenta_N(C, e) and poli(tr.N, L, C.escF, u.F) or nil
-    hayM, hayN = hayM or M0 ~= nil, hayN or N0 ~= nil
-    tramos[t] = { tr.x0, tr.x1, M0, N0 }
+    local V0 = cuenta_V(C, e) and poli(tr.V, L, C.escF, u.F) or nil
+    hayM, hayN, hayV = hayM or M0 ~= nil, hayN or N0 ~= nil, hayV or V0 ~= nil
+    tramos[t] = { tr.x0, tr.x1, M0, N0, V0 }
   end
-  if not hayM and not hayN then
+  if not hayM and not hayN and not hayV then
     Pf(B, "Sin M ni N que cuenten: no depende de X.")
     return B
   end
@@ -297,12 +323,14 @@ local function cap_barra(C, e)
     H(B, "Tramo de x = " .. num(t[1]) .. " a " .. num(t[2]))
     if hayM then Ec(B, "M(x) = " .. expr(t[3], mk)) end
     if hayN then Ec(B, "N(x) = " .. expr(t[4], nk)) end
+    if hayV then Ec(B, "V(x) = " .. expr(t[5], vk)) end
   end
   H(B, "Derivadas")
   local alguna = false
   for k = 1, g do
     if mk[k] then Ec(B, "∂M/∂X" .. k .. " = " .. mk[k]); alguna = true end
     if nk[k] then Ec(B, "∂N/∂X" .. k .. " = " .. nk[k]); alguna = true end
+    if vk[k] then Ec(B, "∂V/∂X" .. k .. " = " .. vk[k]); alguna = true end
   end
   if not alguna then Pf(B, "Esta barra no depende de ninguna X.") end
   return B
@@ -357,16 +385,20 @@ local function cap_total(C)
   local comp = complementaria(C)
   -- ruido: relativo a la suma de las partes
   local mag = abs(t.resortes) + abs(t.termico) + abs(t.asent)
-  for _, x in ipairs(t.barras) do mag = mag + x[1] + x[2] end
+  for _, x in ipairs(t.barras) do mag = mag + x[1] + x[2] + x[3] end
   local function v(x) return num(limpio(x, mag) * f) end
   Pf(B, "Con los valores de X ya resueltos, en " .. un .. ":")
-  Ec(B, "U barra = ∫M²/(2·EI) dx + ∫N²/(2·EA) dx")
+  local V = C.hayV and not C.sin_V
+  Ec(B, "U barra = ∫M²/(2·EI) dx + ∫N²/(2·EA) dx" .. (V and " + ∫V²/(2·G·As) dx" or ""))
   local filas, U = {}, t.resortes
   for e, x in ipairs(t.barras) do
-    filas[e] = { tostring(e), v(x[1]), v(x[2]), v(x[1] + x[2]) }
-    U = U + x[1] + x[2]
+    local tot = x[1] + x[2] + x[3]
+    if V then filas[e] = { tostring(e), v(x[1]), v(x[2]), v(x[3]), v(tot) }
+    else filas[e] = { tostring(e), v(x[1]), v(x[2]), v(tot) } end
+    U = U + tot
   end
-  Tab(B, { "Barra", "U (M)", "U (N)", "U barra" }, filas)
+  if V then Tab(B, { "Barra", "U (M)", "U (N)", "U (V)", "U barra" }, filas)
+  else Tab(B, { "Barra", "U (M)", "U (N)", "U barra" }, filas) end
   if t.resortes ~= 0 then Ec(B, "U resortes = " .. v(t.resortes) .. " " .. un) end
   Ec(B, "U = " .. v(U) .. " " .. un)
   if comp then

@@ -6,6 +6,7 @@ local Elem = require("core.elemento")
 local E = require("core.esfuerzos")
 
 local R = { id = "rigidez", nombre = "Rigidez matricial" }
+R.cortante = true
 
 local abs, floor, max, log10 = math.abs, math.floor, math.max, math.log10
 local format, concat = string.format, table.concat
@@ -117,11 +118,12 @@ local function elemento(C, e)
   if el then return el end
   local b, g = C.modelo.barras[e], C.sis.geo[e]
   local Em, Am, Im = Elem.props(b, g.L)
-  local k = Elem.rigidez(Em, Am, Im, g.L)
+  local phi = Elem.phi(b, g.L)
+  local k = Elem.rigidez(Em, Am, Im, g.L, phi)
   local f0 = Elem.empotramiento(b, g.L, g.c, g.s)
   local kc, fc = Elem.condensar(k, f0, g.ri, g.rj)
   local kg, fg = Elem.transformar(kc, fc, g.c, g.s)
-  el = { b = b, g = g, E = Em, A = Am, I = Im, k = k, f0 = f0, kc = kc, fc = fc, kg = kg, fg = fg,
+  el = { b = b, g = g, phi = phi, E = Em, A = Am, I = Im, k = k, f0 = f0, kc = kc, fc = fc, kg = kg, fg = fg,
     idx = gdl_barra(b) }
   C.el[e] = el
   return el
@@ -211,6 +213,20 @@ local function cap_datos(C)
   Tab(B, { "Barra", "i-j", "L [m]", "cos", "sen", "Tipo" }, filas)
   H(B, "Barras: sección y rótulas")
   Tab(B, { "Barra", "E [" .. u.uE .. "]", "A [" .. u.uA .. "]", "I [" .. u.uI .. "]", "Rótulas" }, f2)
+
+  local fV = {}
+  for e, b in ipairs(modelo.barras) do
+    if b.GAs then
+      local cor = b.cor
+      fV[#fV + 1] = { tostring(e), num(cor.k), cor.nu and num(cor.nu) or "-", num(cor.G * u.E),
+        num(cor.k * b.A * u.A), num(Elem.phi(b, sis.geo[e].L)) }
+    end
+  end
+  if #fV > 0 then
+    H(B, "Barras: cortante")
+    Tab(B, { "Barra", "κ", "ν", "G [" .. u.uE .. "]", "As [" .. u.uA .. "]", "φ" }, fV)
+    Pf(B, "As = κ·A, G = E/(2(1+ν)), φ = 12EI/(G·As·L²).")
+  end
 
   H(B, "Apoyos")
   filas = {}
@@ -346,7 +362,21 @@ local function cap_barra(C, e)
   Ec(B, "EA = " .. num(EA) .. " " .. u.uF)
   if not bi then Ec(B, "EI = " .. num(EI) .. " " .. u.uF .. "·m²") end
   Ec(B, "EA/L = " .. num(EA) .. "/" .. num(L) .. " = " .. num(EA / L) .. " " .. u.uF .. "/m")
-  if not bi then
+  local phi = el.phi
+  if not bi and b.GAs then
+    local GAs = b.GAs * F
+    Ec(B, "G·As = " .. num(GAs) .. " " .. u.uF)
+    Ec(B, "φ = 12EI/(G·As·L²) = 12·" .. num(EI) .. "/(" .. num(GAs) .. "·" .. num(L) .. "²) = " .. num(phi))
+    local p1 = "/(1 + " .. num(phi) .. ")"
+    Ec(B, "12EI/((1+φ)L³) = 12·" .. num(EI) .. "/" .. num(L) .. "³" .. p1 .. " = "
+      .. num(12 * EI / L ^ 3 / (1 + phi)) .. " " .. u.uF .. "/m")
+    Ec(B, "6EI/((1+φ)L²) = 6·" .. num(EI) .. "/" .. num(L) .. "²" .. p1 .. " = "
+      .. num(6 * EI / L ^ 2 / (1 + phi)) .. " " .. u.uF)
+    Ec(B, "(4+φ)EI/((1+φ)L) = (4 + " .. num(phi) .. ")·" .. num(EI) .. "/" .. num(L) .. p1 .. " = "
+      .. num((4 + phi) * EI / L / (1 + phi)) .. " " .. u.uM)
+    Ec(B, "(2−φ)EI/((1+φ)L) = (2 − " .. num(phi) .. ")·" .. num(EI) .. "/" .. num(L) .. p1 .. " = "
+      .. num((2 - phi) * EI / L / (1 + phi)) .. " " .. u.uM)
+  elseif not bi then
     Ec(B, "12EI/L³ = 12·" .. num(EI) .. "/" .. num(L) .. "³ = " .. num(12 * EI / L ^ 3) .. " " .. u.uF .. "/m")
     Ec(B, "6EI/L² = 6·" .. num(EI) .. "/" .. num(L) .. "² = " .. num(6 * EI / L ^ 2) .. " " .. u.uF)
     Ec(B, "4EI/L = 4·" .. num(EI) .. "/" .. num(L) .. " = " .. num(4 * EI / L) .. " " .. u.uM)
@@ -387,6 +417,25 @@ local function cap_barra(C, e)
         end
       end
     end
+  end
+
+  if b.GAs and not bi and #cargas > 0 then
+    H(B, "Empotramiento con cortante")
+    local sv = {}
+    for k, v in pairs(b) do sv[k] = v end
+    sv.GAs = nil
+    local f00 = Elem.empotramiento(sv, L, c, s)
+    local esc = max(maxabs(f00), maxabs(el.f0), 1e-9)
+    local a0, b0 = limpio(-f00[3], esc), limpio(f00[6], esc)
+    local Mt = Elem.momento_aplicado(b, L)
+    Pf(B, "M'i, M'j: momentos en los extremos sin cortante (positivo tracciona −y local). Mt: momento "
+      .. "aplicado en la barra.")
+    Ec(B, "M'i = " .. num(a0 * F) .. ",  M'j = " .. num(b0 * F) .. ",  Mt = " .. num(Mt * F) .. " " .. u.uM)
+    Ec(B, "Mi = (M'i + φ/2·(M'i + M'j + Mt))/(1 + φ)")
+    Ec(B, "Mi = (" .. par(a0 * F) .. " + " .. num(phi / 2) .. "·" .. par((a0 + b0 + Mt) * F) .. ")/(1 + "
+      .. num(phi) .. ") = " .. num(limpio(-el.f0[3], esc) * F) .. " " .. u.uM)
+    Ec(B, "Mj = M'i + M'j − Mi = " .. num(limpio(el.f0[6], esc) * F) .. " " .. u.uM)
+    Pf(B, "Los cortantes salen del equilibrio con esos momentos.")
   end
 
   -- matrices locales

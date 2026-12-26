@@ -17,6 +17,11 @@
 --   C.basicas(c, L, cs, sn) -> lista de cargas basicas de una carga (la misma si ya es basica)
 -- El modelo traducido lleva mc.rel (todo en EI relativo: desplazamientos y giros ×1/EI) y
 -- mc.error (mensaje) si no se puede calcular.
+-- Cortante (m.cortante): las barras de marco (no rigidas ni de EI relativo) reciben GAs = G·κ·A y
+-- cor = {k, nu, G}; mc.hay_V lo dice. mc.sin_V = motivo si alguna no puede.
+--   C.sin_cortante(mc) -> el mismo modelo de calculo sin GAs (para los metodos que no lo incluyen)
+local CAT = require("core.catalogo")
+
 local C = {}
 
 local sqrt, max, abs = math.sqrt, math.max, math.abs
@@ -81,6 +86,7 @@ function C.basicas(q, L, cs, sn)
 end
 
 function C.hace_falta(m)
+  if m.cortante then return true end
   local barras = m.barras
   for e = 1, #barras do
     local b = barras[e]
@@ -173,6 +179,21 @@ local function inclinados(m, mc)
     end
   end
   if #bielas > 0 then mc.bielas, mc.nn0, mc.nb0 = bielas, nn0, nb0 end
+end
+
+function C.sin_cortante(mc)
+  local s = copia(mc)
+  s.hay_V, s.barras = nil, {}
+  for e, b in ipairs(mc.barras) do
+    if b.GAs then
+      local q = copia(b)
+      q.GAs, q.cor = nil, nil
+      s.barras[e] = q
+    else
+      s.barras[e] = b
+    end
+  end
+  return s
 end
 
 -- Resultados sin las bielas: la reaccion del nodo base pasa al nodo del rodillo (rx, ry, R, ang)
@@ -272,6 +293,16 @@ function C.traducir(m)
         end
       end
       q.cargas = lista
+    end
+    if m.cortante and q.tipo == "portico" and not q.rigida then
+      if es_rel(b) then
+        mc.sin_V = "EI relativo no tiene E ni A: sin cortante."
+      else
+        local cor = CAT.cortante_de(q)
+        if q == b then q = copia(b) end
+        q.cor, q.GAs = cor, cor.G * cor.k * q.A
+        mc.hay_V = true
+      end
     end
     mc.barras[e] = q
   end

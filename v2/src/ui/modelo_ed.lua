@@ -172,6 +172,7 @@ function ED.agregar_barra(m, i, j, props)
     E = p.E or ED.props.E, A = p.A or ED.props.A, I = p.I or ED.props.I,
     rot_i = false, rot_j = false, cargas = {},
     rel = p.rel, EI = p.EI, sec = p.sec, h = p.h, mat = p.mat,
+    ks = p.ks, kappa = p.kappa, nu = p.nu, G = p.G,
   }
   return #m.barras
 end
@@ -227,6 +228,15 @@ function ED.calculo(m)
     ult_m, ult_rev, ult_r = m, ED.rev, CALC.traducir(m)
   end
   return ult_r
+end
+
+-- Modelo de calculo sin cortante (metodos que no lo incluyen)
+local sv_de, sv_r
+function ED.calculo_sv(m)
+  local mc = ED.calculo(m)
+  if not mc.hay_V then return mc end
+  if mc ~= sv_de then sv_de, sv_r = mc, CALC.sin_cortante(mc) end
+  return sv_r
 end
 
 local DIRS = { GY = true, GX = true, L = true, LX = true }
@@ -461,7 +471,7 @@ function ED.seccion_variable(m, e, d)
   for k = 1, #tramos do
     local q, t = m.barras[barras[k]], tramos[k]
     if q.rel then q.EI = t.I else q.I = t.I end
-    if directa then q.h = nil else q.A, q.h = t.A, t.h end
+    if directa then q.h = nil else q.A, q.h, q.ks = t.A, t.h, t.ks end
     q.sec = k .. "/" .. #tramos .. " " .. (d.nombre or "Var")
     if not directa then      -- el gradiente termico usa el canto de cada tramo
       for _, c in ipairs(q.cargas) do
@@ -526,6 +536,27 @@ end
 function ED.aplicar_props(b, p)
   b.E, b.A, b.I = p.E, p.A, p.I
   b.rel, b.EI, b.sec, b.h, b.mat = p.rel, p.EI, p.sec, p.h, p.mat
+  b.ks, b.kappa, b.nu, b.G = p.ks, p.kappa, p.nu, p.G
+end
+
+-- ---------------------------------------------- deformacion por cortante
+-- Opcion del modelo (Timoshenko). Apagada: m.cortante = nil.
+function ED.set_cortante(m, si)
+  m.cortante = si and true or nil
+  return true
+end
+
+-- Datos de la barra: 0 o nil = automatico
+function ED.set_datos_cortante(b, kappa, nu, G)
+  kappa, nu, G = kappa or 0, nu or 0, G or 0
+  if not (num(kappa) and num(nu) and num(G)) then return nil, "Valores no validos" end
+  if kappa < 0 or kappa > 1 then return nil, "κ debe estar entre 0 y 1" end
+  if nu < 0 or nu > 0.5 then return nil, "ν debe estar entre 0 y 0.5" end
+  if G < 0 then return nil, "G no puede ser negativo" end
+  b.kappa = kappa > 0 and kappa or nil
+  b.nu = nu > 0 and nu or nil
+  b.G = G > 0 and G or nil
+  return true
 end
 
 -- ----------------------------------------------------------------- apoyos
@@ -655,6 +686,7 @@ function ED.normalizar(t)
     return nil, "Modelo invalido"
   end
   local m = ED.nuevo()
+  m.cortante = t.cortante and true or nil
   local g = t.grilla
   if type(g) == "table" and ejes_validos(g.x) and ejes_validos(g.y) then
     m.grilla = { x = ED.copiar(g.x), y = ED.copiar(g.y), x0 = g.x[1], y0 = g.y[1] }
@@ -709,6 +741,10 @@ function ED.normalizar(t)
     if num(b.h) and b.h > 0 then nb.h = b.h end
     if type(b.sec) == "string" then nb.sec = b.sec end
     if type(b.mat) == "string" then nb.mat = b.mat end
+    if num(b.ks) and b.ks > 0 and b.ks <= 1 then nb.ks = b.ks end
+    if num(b.kappa) and b.kappa > 0 and b.kappa <= 1 then nb.kappa = b.kappa end
+    if num(b.nu) and b.nu > 0 and b.nu <= 0.5 then nb.nu = b.nu end
+    if num(b.G) and b.G > 0 then nb.G = b.G end
     m.barras[e] = nb
   end
   for e = 1, #t.barras do

@@ -17,6 +17,7 @@ local abs, max, sqrt = math.abs, math.max, math.sqrt
 local concat, sort = table.concat, table.sort
 
 local R = { id = "henneberg", nombre = "Matriz de equilibrio y Henneberg" }
+R.cortante = "nulo"
 
 local MAX_SIS = 12
 local MAX_COL = 30

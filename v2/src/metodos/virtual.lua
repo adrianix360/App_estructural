@@ -14,6 +14,7 @@ local abs, max = math.abs, math.max
 local concat = table.concat
 
 local R = { id = "virtual", nombre = "Trabajo virtual" }
+R.cortante = true
 R.opciones = Pt.opciones
 
 local MAX_DET = 8 -- con mas barras solo se detallan las que aportan
@@ -31,12 +32,13 @@ end
 
 ---------------------------------------------------------------------- contexto
 local function calcular(modelo, res, u, op)
-  local pts, i, solo_m, avisos = Pt.elegir(modelo, res, op)
-  local C = { modelo = modelo, res = res, u = u, avisos = avisos, pt = pts[i], solo_m = solo_m }
+  local pts, i, solo_m, avisos, sin_V = Pt.elegir(modelo, res, op)
+  local C = { modelo = modelo, res = res, u = u, avisos = avisos, pt = pts[i], solo_m = solo_m,
+    sin_V = sin_V, hayV = Fb.hay_V(modelo) }
   C.V = Pt.virtual(modelo, res, C.pt)
   C.eq = C.V.eq
   C.tr = Pt.reales(modelo, res)
-  C.ap, C.ref = Pt.aportes(modelo, res, C.V, C.pt, solo_m)
+  C.ap, C.ref = Pt.aportes(modelo, res, C.V, C.pt, solo_m, sin_V)
   local total = 0
   for _, a in ipairs(C.ap) do total = total + a.v end
   if abs(total) <= 1e-10 * C.ref then total = 0 end
@@ -94,9 +96,15 @@ local function cap_punto(C)
   H(B, "Carga unitaria")
   Pf(B, "Se quitan las cargas y se pone " .. (pt.k == 3 and "un momento de " or "una fuerza de ")
     .. C.uno .. " " .. UNIT[pt.k] .. " en el nodo " .. pt.nodo .. ".")
-  Ec(B, "1·" .. C.simb .. " + Σr·Δapoyo = Σ∫M·m/(EI) dx + Σ∫N·n/(EA) dx + ΣR·r/k + Σ∫(n·α·Δu + m·κ) dx")
+  local conV = C.hayV and not C.sin_V
+  Ec(B, "1·" .. C.simb .. " + Σr·Δapoyo = Σ∫M·m/(EI) dx + Σ∫N·n/(EA) dx + ΣR·r/k + Σ∫(n·α·Δu + m·κ) dx"
+    .. (conV and " + Σ∫V·v/(G·As) dx" or ""))
   Pf(B, "M, N, R: reales. m, n, r: por la carga unitaria. Δapoyo: asentamiento. κ = −α·Δg/h.")
-  Pf(B, C.solo_m and "Solo M: en las barras de marco se desprecia N; las de cercha usan N."
+  if conV then Pf(B, "V y v: cortante real y virtual (v = dm/dx). As = κ·A.") end
+  Pf(B, C.solo_m and ("Solo M: en las barras de marco se desprecia N" .. (C.hayV and " y V" or "")
+      .. "; las de cercha usan N.")
+    or C.sin_V and "M y N: se desprecia el cortante."
+    or conV and "M, N y V: flexión, axial y cortante."
     or "M y N: se cuentan la flexión y la deformación axial.")
   H(B, "Estructura para la carga unitaria")
   if #C.V.red == 0 then
@@ -142,6 +150,7 @@ local function cap_reales(C)
       Pf(B, "Tramo de x = " .. num(tr.x0) .. " a " .. num(tr.x1) .. " m")
       if not Pt.es_cercha(C.V, e) then Ec(B, "M(x) = " .. Pt.poli(tr.M, L, C.escF, u.F)) end
       Ec(B, "N(x) = " .. Pt.poli(tr.N, L, C.escF, u.F))
+      if C.modelo.barras[e].GAs and not C.sin_V then Ec(B, "V(x) = " .. Pt.poli(tr.V, L, C.escF, u.F)) end
     end
   end
   return B
@@ -159,6 +168,9 @@ local function cap_virtuales(C)
     H(B, titulo_barra(C, e))
     if not Pt.es_cercha(V, e) then Ec(B, "m(x) = " .. Pt.poli(V.m[e], L, C.escV, 1)) end
     Ec(B, "n(x) = " .. Pt.poli({ V.n[e] }, L, C.escV, 1))
+    if C.modelo.barras[e].GAs and not C.sin_V then
+      Ec(B, "v(x) = " .. Pt.poli({ V.m[e][2] }, L, C.escV, 1))
+    end
   end
   return B
 end
@@ -169,16 +181,16 @@ local function valor(C, a) return num(a.v * C.fd) .. " " .. C.ud end
 -- Flexion o axial de una barra de marco.
 local function detalle_barra(B, C, a)
   local u, f = C.u, C.u.F
-  local M = a.tipo == "M"
-  local int = M and "∫M·m dx" or "∫N·n dx"
-  local rig = M and "EI" or "EA"
-  Pf(B, M and "Flexión:" or "Deformación axial:")
+  local M, V = a.tipo == "M", a.tipo == "V"
+  local int = M and "∫M·m dx" or V and "∫V·v dx" or "∫N·n dx"
+  local rig = M and "EI" or V and "G·As" or "EA"
+  Pf(B, M and "Flexión:" or V and "Cortante:" or "Deformación axial:")
   Ec(B, rig .. " = " .. num(a.den * f) .. " " .. u.uF .. (M and "·m²" or ""))
   for _, t in ipairs(a.tramos) do
     Ec(B, int .. " de " .. num(t[1]) .. " a " .. num(t[2]) .. ": " .. num(t[3] * f))
   end
   if #a.tramos > 1 then Ec(B, "Σ" .. int .. " = " .. num(a.num * f)) end
-  local s = C.simb .. (M and "M" or "N")
+  local s = C.simb .. a.tipo
   Ec(B, s .. " = " .. par(a.num * f) .. "/(1·" .. num(a.den * f) .. ")")
   Ec(B, s .. " = " .. valor(C, a))
 end
@@ -200,10 +212,11 @@ local function cap_integrales(C)
     local x = por[e] or {}
     if Pt.es_cercha(V, e) then
       cerchas[#cerchas + 1] = e
-    elseif x.M or x.N then
+    elseif x.M or x.N or x.V then
       H(B, titulo_barra(C, e))
       if x.M then detalle_barra(B, C, x.M) end
       if x.N then detalle_barra(B, C, x.N) end
+      if x.V then detalle_barra(B, C, x.V) end
       if C.solo_m then Pf(B, "N se desprecia (Solo M).") end
     elseif eq.nb <= MAX_DET then
       H(B, titulo_barra(C, e))
@@ -323,8 +336,9 @@ local function cap_comprob(C)
   for _, a in ipairs(C.ap) do mag = mag + abs(a.v) end
   local dif = abs(C.total - d)
   local bien = dif <= TOL * max(abs(d), mag, C.ref * 1e-3)
-  if C.solo_m then
-    Pf(B, "Con \"Solo M\" se desprecia la deformación axial de los marcos; rigidez sí la incluye.")
+  if C.solo_m or C.sin_V then
+    Pf(B, C.solo_m and "Con \"Solo M\" se desprecia la deformación axial de los marcos; rigidez sí la incluye."
+      or "Sin V se desprecia el cortante; rigidez sí lo incluye.")
     if bien then
       Pf(B, "Aquí no cambia el resultado.")
     elseif abs(d) > 1e-9 * C.ref then

@@ -41,6 +41,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Cargas**: puntual inclinada, por proyección, momento repartido y error de fabricación
 - [x] **Grilla X Y** con separaciones propias, ejes rotulados y cursor que se pega a los cruces
 - [x] **Sección variable** (lineal, parabólica o con cartelas): divide la barra en tramos y estima el error
+- [x] **Deformación por cortante** (Timoshenko), opcional: Ajustes > Cortante
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -86,7 +87,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] 25. Condición de cortante (como cortante de piso en pórticos; se puede ampliar a "dónde V = 0")
 - [x] 26. Esfuerzos en una sección
 
-## Grupo F. Modelado (en curso)
+## Grupo F. Modelado (completo)
 
 - [x] Plantillas con vista previa: viga de varios tramos, pórtico de vanos por pisos, cercha Pratt, Howe y Warren, arco
 - [x] Grilla X Y con separaciones propias (hoy hay rejilla uniforme con snap)
@@ -95,7 +96,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] Apoyos: rodillo inclinado y guías
 - [x] Cargas: momento repartido, por proyección horizontal o vertical, puntual inclinada y error de fabricación
 - [x] Propiedades: EI relativo, y catálogo de material y sección
-- [ ] Deformación por cortante (necesaria para M+N+V)
+- [x] Deformación por cortante (M+N+V en los métodos de energía)
 
 ## Grupo G. Resultados e interfaz
 

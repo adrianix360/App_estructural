@@ -149,7 +149,8 @@ local function tramos_barra(b, rb)
       th = P.add(th, { 0, kap_T })
       th[1] = th0 - P.eval(th, x0) + th[1]
     end
-    local y = integ_cont(th, 1, x0, v0)
+    -- con cortante, v' = theta − V/GAs
+    local y = integ_cont(b.GAs and P.sub(th, P.scale(Vp, 1 / b.GAs)) or th, 1, x0, v0)
     local u = integ_cont(Np, 1 / EA, x0, u0)
     if eps_T ~= 0 then
       u = P.add(u, { 0, eps_T })
