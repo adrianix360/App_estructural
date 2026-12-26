@@ -6,8 +6,8 @@ respuesta sísmica. Es independiente de la App Estructural (carpeta `v2/`): se i
 ![](docs/img/11_edificio.png) ![](docs/img/11_edificio_modo.png) ![](docs/img/12_portico_M.png)
 ![](docs/img/20_muro_M22.png) ![](docs/img/32_derivas.png) ![](docs/img/39_th.png)
 
-**Estado:** probada con una calculadora simulada en la computadora. Falta probarla en la calculadora real
-(lista en [PENDIENTES.md](PENDIENTES.md)).
+**Estado:** probada en la calculadora real y con una calculadora simulada en la computadora. Los casos por revisar están en
+[PENDIENTES.md](PENDIENTES.md).
 
 ## Qué hace
 

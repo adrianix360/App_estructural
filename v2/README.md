@@ -2,6 +2,9 @@
 
 App nueva para la TI-Nspire CX II CAS, en desarrollo. Parte de Estructural v1.1, que sigue intacta en la raíz del repositorio.
 
+![](docs/img/01_estructura.png) ![](docs/img/02_momento.png) ![](docs/img/03_cross.png)
+![](docs/img/04_influencia.png) ![](docs/img/05_letras.png) ![](docs/img/06_oscuro.png)
+
 | | |
 |---|---|
 | `src/core/` | cálculo numérico (rigidez, esfuerzos, polinomios) |
