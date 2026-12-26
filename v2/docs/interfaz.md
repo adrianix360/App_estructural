@@ -52,4 +52,17 @@ Alcance pendiente de la decisión de Adrián.
 
 ## 5. Resultados en letras
 
-Vigas de pocos tramos: reacciones y ecuaciones con `w`, `P`, `L`, `a` por superposición con el motor numérico y fracciones; el CAS solo simplifica.
+Método extra de la Memoria (`metodos/letras.lua`, id `letras`; va al final del menú como "Extra: Resultados en letras"): fórmulas con las cargas y la luz en letras,
+para vigas y pórticos pequeños.
+
+- **Letras**: L = luz de referencia (la barra más larga, o la elegida en la opción `L`); cada carga recibe una letra: w (repartida), P (puntual), M0 (momento). Cargas de igual tipo
+  y valor comparten letra; las que son múltiplo sencillo (p/q con p ≤ 12, q ≤ 6) se escriben como 2P o w/2; las demás son P1, P2… (momentos M1, M2…). Sin subíndices Unicode.
+  Cada componente de una carga nodal o inclinada es una fuerza P. Se muestra la tabla letra = valor en las unidades activas.
+- **Cómo**: superposición, sin CAS: una solución por letra con valor 1, L = 1 y EI = 1. Las barras no cambian de longitud (multiplicadores sobre la rigidez de `S.sistema`).
+  Cada coeficiente se escribe como fracción (denominador ≤ 10000, error relativo ≤ 1e-9); si no la hay, con 4 cifras y ≈. En pórticos se dice que las barras se toman sin cambio de longitud.
+- **Capítulos**: Datos y letras; Reacciones; V(x) y M(x) por barra y tramo (x desde el primer nodo); Momentos máximos (una letra: fórmula; varias: con los números actuales);
+  Flechas y giros (flecha máxima de cada barra, giros y desplazamientos de nodos con EI en letra); Comprobación (sustitución contra el motor y equilibrio en letras).
+  En pórticos el motor de referencia se resuelve con las áreas × 10000.
+- **CAS**: tecla x: `expand` de cada suma de equilibrio simbólico, que debe dar 0 (solo con coeficientes exactos). Va en `doc.cas`.
+- **No aplica** (con motivo): temperatura, error de fabricación, asentamientos, resortes, rodillo inclinado, barras de cercha o rígidas, momento repartido, E, I o A distintos,
+  cortante de Timoshenko, más de 5 letras o más de 6 barras; y con barras inclinadas o cargas en X global sobre barras, si V o M no salen como fracciones.

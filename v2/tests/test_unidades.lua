@@ -397,7 +397,7 @@ local MODELOS = {
   { "asiento", function() cargar(BASE[5]) end }, { "completo", function() cargar(completo()) end },
 }
 
--- memoria de los 26 metodos: { [clave] = {caps, malos, textos} }
+-- memoria de los 27 metodos: { [clave] = {caps, malos, textos} }
 local function memoria()
   local out = {}
   for _, mm in ipairs(MODELOS) do
@@ -426,8 +426,8 @@ local function memoria()
   return out
 end
 
-print("-- memoria: 26 metodos en sistemas representativos")
-eq(#M.METODOS, 26, "26 metodos")
+print("-- memoria: 27 metodos en sistemas representativos")
+eq(#M.METODOS, 27, "26 metodos y el extra")
 poner("kN-m")
 local base = memoria()
 local base_malas = {}

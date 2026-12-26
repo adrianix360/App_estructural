@@ -37,6 +37,9 @@ R.generar(modelo, res, u) -> doc
 Las matrices llevan números, no textos; la interfaz les da formato y las parte en grupos de 6 columnas.
 En matrices, un valor con |v| < 1e-9·máx se muestra como 0.
 
+`doc.cas` (facultativo): `function() -> ok, tipo, texto`; si existe, la tecla x lo usa en lugar de `doc.sistema`. `met.extra = true` marca un método
+fuera de los 26 (el menú lo rotula "Extra:"); hoy, `letras` (interfaz.md §5).
+
 ## 3. Rigidez matricial: capítulos
 
 GDL por nodo: `u` (X), `v` (Y), `θ` (giro). Numeración: la del solver (`S.sistema(modelo)`, `libre[g]`): los GDL libres se

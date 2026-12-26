@@ -45,6 +45,7 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **Buscar x**: lista los puntos donde N, V, M, θ o y toman un valor y lleva el cursor ahí
 - [x] **30 sistemas de unidades**: N, kN, kgf, tf, lbf o kip con mm, cm, m, in o ft, también en la Memoria
 - [x] **Tema oscuro**, en Ajustes; se guarda con el documento
+- [x] **Resultados en letras**: reacciones, V(x), M(x), máximos y flechas como 5wL/8 o 9wL²/128
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -110,11 +111,11 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 
 ## Extra, fuera de la referencia
 
-- [ ] Resultados en letras (`w`, `P`, `L`) con el CAS en vigas de pocos tramos
+- [x] Resultados en letras (`w`, `P`, `L`) en vigas y pórticos pequeños (el CAS solo comprueba)
 
 ## Pruebas finales en la calculadora
 
-- [ ] Que las tres pestañas y la Memoria se lean bien, sin textos cortados ni símbolos raros (θ, √, Σ, κ, ε, ³)
+- [ ] Que las tres pestañas y la Memoria se lean bien, sin textos cortados ni símbolos raros (θ, √, Σ, κ, ε, ³, ⁴, ≈)
 - [ ] Que "Comprobar CAS" conteste y cuánto tarda con 3, 6 y 12 grados de libertad
 - [ ] Qué escriben las teclas √, π y x² dentro de un campo
 - [ ] Que las ecuaciones por tramo digan "Motor: CAS"

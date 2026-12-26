@@ -47,6 +47,7 @@ M.METODOS = {
   "metodos.holgura",
   "metodos.seccion",
   "metodos.cortante",
+  "metodos.letras",             -- extra (met.extra)
 }
 M.imet = 1
 M.icap = 1
@@ -461,7 +462,7 @@ local function vigente()
   M.invalidar()
   local d = generar(ent)
   local met = cargar(ent)
-  doc = { res = base, uver = U.ver, ent = ent, caps = d.caps, sistema = d.sistema,
+  doc = { res = base, uver = U.ver, ent = ent, caps = d.caps, sistema = d.sistema, cas = d.cas,
           metodo = met and met.nombre }
   -- conserva el capitulo si sigue existiendo (por titulo; si no, por posicion)
   local i
@@ -521,6 +522,7 @@ function M.menu_metodo()
   for k, i in ipairs(idx) do
     local met = cargar(M.METODOS[i])
     local nombre = tostring(met.nombre or M.METODOS[i])
+    if met.extra then nombre = "Extra: " .. nombre end
     if (Res.res or Res.mec) and not aplica(met) then nombre = nombre .. " (no aplica)" end
     items[k] = nombre
     if i == M.imet then sel = k end
@@ -1067,6 +1069,11 @@ local function comparar()
   local PRE = "Comprobación con CAS: "
   local FIN = " La solución propia no cambia."
   if not CAS.disponible() then return false, "p", PRE .. "el CAS no está disponible." end
+  if doc.cas then                       -- el metodo hace su propia comprobacion
+    local ok, si, tipo, s = pcall(doc.cas)
+    if not ok then return false, "p", PRE .. "no se pudo." .. FIN end
+    return si, tipo, s
+  end
   if type(doc.sistema) ~= "function" then
     return false, "p", PRE .. "este método no tiene aquí un sistema de ecuaciones que comprobar."
   end

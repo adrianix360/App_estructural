@@ -509,8 +509,8 @@ do
 end
 
 -- ------------------------------------------------------------------ metodos
-print("-- memoria: los 26 metodos con cortante")
-eq(#Mem.METODOS, 26, "26 metodos")
+print("-- memoria: los 27 metodos con cortante")
+eq(#Mem.METODOS, 27, "26 metodos y el extra")
 local INCLUYE = { rigidez = 1, fuerzas = 1, virtual = 1, castigliano = 1, castdef = 1, energia = 1, influencia = 1,
   holgura = 1, seccion = 1, cortante = 1, estab = 1 }
 local NULO = { nudoscer = 1, ritter = 1, henneberg = 1 }
