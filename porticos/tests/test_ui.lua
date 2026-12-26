@@ -20,7 +20,7 @@ local function menu(k, nombre)
   if T.ok(q, "menú " .. nombre) then mock.click(q.x + 2, q.y + 4) end
 end
 local function plantilla(i) menu(1, "Plantillas y ejemplos..."); mock.key(tostring(i)); if i < 7 then mock.key("enter") end; mock.paint() end
-local function eje(s) for _, t in ipairs(mock.screen_text()) do if t.text == s and (s:match("%a") and t.y < 60 or s:match("%d") and t.x < 55) and t.y > 16 then return t end end; T.ok(false, "eje " .. s); return { x = 0, y = 0 } end
+local function eje(s) for _, t in ipairs(mock.screen_text()) do if t.text == s and (s:match("%a") and t.y < 60 or s:match("%d") and t.x < 75) and t.y > 16 then return t end end; T.ok(false, "eje " .. s); return { x = 0, y = 0 } end
 local function px(s) return eje(s).x + 2 end
 local function py(s) return eje(s).y + 5 end
 
