@@ -802,6 +802,43 @@ function A.lamina(an, est, i, r, s)
   return LM.esfuerzos(l.pr, l.xy, l.Q, u, r or 0, s or 0)
 end
 
+-- Puntos de la deformada: ns tramos por barra. Devuelve { {x, y, z, dx, dy, dz}, ... } (sin escala).
+-- El desplazamiento transversal sale de integrar M/EI dos veces y ajustar la recta a los extremos.
+function A.deformada(an, est, i, ns)
+  local rb = A.barra(an, est, i)
+  local b, u, L, r = rb.b, rb.u, rb.L, {}
+  local o, R, p = an.m.nudos[b.i], b.R, b.p
+  local v, w, tv, tw, c3, c2 = { [0] = 0 }, { [0] = 0 }, 0, 0
+  local h = L / ns
+  if not b.cer then
+    local _, _, _, _, m2, m3 = A.esf(rb, 0)
+    for k = 1, ns do
+      local _, _, _, _, a2, a3 = A.esf(rb, h * (k - 0.5))
+      local _, _, _, _, b2, b3 = A.esf(rb, h * k, true)
+      c3, c2 = p.E * p.I3, p.E * p.I2
+      -- Simpson en el tramo: giro e integral del giro
+      v[k] = v[k - 1] + tv * h + (m3 + 2 * a3) / 6 * h * h / c3
+      w[k] = w[k - 1] + tw * h + (m2 + 2 * a2) / 6 * h * h / c2
+      tv = tv + (m3 + 4 * a3 + b3) / 6 * h / c3
+      tw = tw + (m2 + 4 * a2 + b2) / 6 * h / c2
+      m2, m3 = b2, b3
+    end
+  else for k = 1, ns do v[k], w[k] = 0, 0 end end
+  for k = 0, ns do
+    local s = k / ns
+    local a = u[1] + (u[7] - u[1]) * s
+    local d2 = v[k] - v[ns] * s + u[2] + (u[8] - u[2]) * s
+    local d3 = w[k] - w[ns] * s + u[3] + (u[9] - u[3]) * s
+    local x, t = b.bi + L * s, {}
+    for q = 1, 3 do
+      t[q] = o[q] + R[1][q] * x
+      t[q + 3] = a * R[1][q] + d2 * R[2][q] + d3 * R[3][q]
+    end
+    r[k + 1] = t
+  end
+  return r
+end
+
 -- Fuerzas que los elementos ejercen sobre los nudos cambiadas de signo = lo que falta por equilibrar
 function A.reacciones(an, est)
   local m, R = an.m, {}

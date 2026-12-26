@@ -132,6 +132,13 @@ local function fmt_num(v)
 end
 D.fmt_num = fmt_num
 
+-- caracteres de un texto UTF-8
+function D.largo(s)
+  local n = 0
+  for _ in s:gmatch("[^\128-\191]") do n = n + 1 end
+  return n
+end
+
 -- Ajuste de texto por numero de caracteres (aprox. 6.2 px por caracter a 9 pt)
 function D.ajustar(texto, ancho_px)
   local n = floor(ancho_px / 6.2)
@@ -140,7 +147,7 @@ function D.ajustar(texto, ancho_px)
     local linea = ""
     for palabra in parte:gmatch("%S+") do
       if linea == "" then linea = palabra
-      elseif #linea + 1 + #palabra <= n then linea = linea .. " " .. palabra
+      elseif D.largo(linea) + 1 + D.largo(palabra) <= n then linea = linea .. " " .. palabra
       else out[#out + 1] = linea; linea = palabra end
     end
     out[#out + 1] = linea

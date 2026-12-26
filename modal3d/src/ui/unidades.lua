@@ -37,6 +37,9 @@ local function tabla(f, l)
     fuerza = { ff, f }, long = { ll, l }, dist = { ff / ll, f .. "/" .. l }, momento = { ff * ll, f .. "·" .. l },
     mdist = { ff, f .. "·" .. l .. "/" .. l }, rig = { ff / ll, f .. "/" .. l }, rigrot = { ff * ll, f .. "·" .. l .. "/rad" },
   }
+  T.pres = { ff / ll / ll, f .. "/" .. l .. "²" }
+  T.peso = { ff / ll / ll / ll, f .. "/" .. l .. "³" }
+  T.masa = { ff / ll, f .. "·s²/" .. l }
   if f == "kgf" or f == "tf" then T.E = { 1000 / TF / 1e4, "kgf/cm²" }
   elseif f == "lbf" then T.E = { ff * 0.0254 * 0.0254, "psi" }
   elseif f == "kip" then T.E = { ff * 0.0254 * 0.0254, "ksi" }
