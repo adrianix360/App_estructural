@@ -229,9 +229,10 @@ end
 -- ------------------------------------------------------------ norma y sismo
 local function texto_norma()
   local c = E.m.sis
-  if c.norma == "CSCR" and N.fed then
-    return { "Código Sísmico de Costa Rica 2010 (rev. 2014):", "Zona " .. N.zonas[c.zona] .. ", sitio " .. N.sitios[c.sitio] .. ": aef = " .. N.aef[c.zona][c.sitio] .. " g;  I = " .. N.usos[c.uso][2] .. ";  μ = " .. c.mu .. ";  SR = " .. c.SR,
-      "C = aef · I · FED / SR, con FED según zona, sitio, μ y T" }
+  if c.norma == "CSCR" then
+    local d = N.datos(c, #E.m.pisos)
+    return { "Código Sísmico de Costa Rica 2010 (rev. 2014):", "Zona " .. N.zonas[c.zona] .. ", sitio " .. N.sitios[c.sitio] .. ": aef = " .. d.aef .. " g;  I = " .. d.I .. ";  tipo " .. N.sistemas[c.sistema or 1][1]:lower() .. ": μ = " .. c.mu .. ", SR = " .. d.SR,
+      "C = aef · I · FED / SR [5-1], con FED de la tabla E." .. (c.zona - 1) * 4 + c.sitio .. " según T y μ.", "Deriva: Δi = α · μ · SR · Δe, α = " .. d.alfa .. "; límite Δi/h = " .. d.lim .. " (tabla 7.2)." }
   end
   return { "Espectro propio, interpolado en la tabla T - Sa/g." }
 end
@@ -287,17 +288,21 @@ end
 function P.norma()
   local c = E.m.sis
   local it = { "Código Sísmico de Costa Rica 2010...", "Espectro propio T - Sa/g...", "Combinación modal y derivas...", "Ver el espectro" }
-  D.menu({ titulo = "Espectro: " .. (c.norma == "CSCR" and N.fed and "Costa Rica 2010" or "propio"), items = it, ancho = 280, elegir = function(i)
+  D.menu({ titulo = "Espectro: " .. (c.norma == "CSCR" and "Costa Rica 2010" or "propio"), items = it, ancho = 280, elegir = function(i)
     if i == 1 then
-      if not N.fed then return D.aviso("Faltan las tablas del factor espectral dinámico (Anexo E). Use mientras tanto el espectro propio.", "Pendiente") end
-      local mu, us, k = {}, {}, 1
+      local mu, us, si, k = {}, {}, {}, 1
+      for q, v in ipairs(N.sistemas) do si[q] = "Tipo " .. v[1]:lower() end
       for q, v in ipairs(N.mus) do mu[q] = tostring(v); if v == c.mu then k = q end end
       for q, v in ipairs(N.usos) do us[q] = v[1] .. ", I = " .. v[2] end
-      D.form({ titulo = "Costa Rica 2010 (rev. 2014)", campos = { opc("z", "Zona sísmica", N.zonas, c.zona), opc("s", "Sitio", N.sitios, c.sitio), opc("m", "Ductilidad global μ", mu, k), num("SR", "Sobrerresistencia SR", c.SR, 0.5, 4), opc("u", "Categoría", us, c.uso), num("a", "Factor α de deriva", c.alfa, 0.1, 2) },
-        aceptar = function(v) cambiar(function() c.norma, c.zona, c.sitio, c.mu, c.SR, c.uso, c.alfa = "CSCR", v.z, v.s, N.mus[v.m], v.SR, v.u, v.a end) end })
+      D.form({ titulo = "Costa Rica 2010 (rev. 2014)", campos = { opc("z", "Zona sísmica", N.zonas, c.zona), opc("s", "Sitio", N.sitios, c.sitio), opc("t", "Sistema", si, c.sistema or 1), opc("m", "Ductilidad global μ", mu, k), opc("u", "Categoría", us, c.uso) },
+        aceptar = function(v)
+          local mx = N.sistemas[v.t].mu
+          if N.mus[v.m] > mx then return "Tabla 4.3: μ máxima " .. mx .. " para este sistema" end
+          cambiar(function() c.norma, c.zona, c.sitio, c.sistema, c.mu, c.uso = "CSCR", v.z, v.s, v.t, N.mus[v.m], v.u end)
+        end })
     elseif i == 2 then tabla_espectro()
     elseif i == 3 then
-      D.form({ titulo = "Combinación modal y derivas", campos = { opc("co", "Combinación", { "CQC", "SRSS" }, c.comb == "SRSS" and 2 or 1), num("xi", "Amortiguamiento ξ", c.xi, 0, 0.5), num("nm", "Número de modos", c.nm, 1, 30), num("vm", "V mínimo / W (0 = no)", c.vmin, 0, 1), num("fd", "Factor de deriva (espectro propio)", c.fd, 0), num("li", "Límite de deriva", c.lim, 1e-5) },
+      D.form({ titulo = "Combinación modal y derivas", campos = { opc("co", "Combinación", { "CQC", "SRSS" }, c.comb == "SRSS" and 2 or 1), num("xi", "Amortiguamiento ξ", c.xi, 0, 0.5), num("nm", "Número de modos", c.nm, 1, 30), num("vm", "V mínimo / W (0 = no)", c.vmin, 0, 1), num("fd", "Factor de deriva (espectro propio)", c.fd, 0), num("li", "Límite de deriva (espectro propio)", c.lim, 1e-5) },
         aceptar = function(v) cambiar(function() c.comb, c.xi, c.nm, c.vmin, c.fd, c.lim = v.co == 2 and "SRSS" or "CQC", v.xi, floor(v.nm), v.vm, v.fd, v.li end) end })
     else P.ver_espectro() end
   end })
@@ -318,7 +323,7 @@ function P.pisos(H)
     local c, fd = E.m.sis, E.fd()
     local function der(d) return function()
       if #r[d].pisos == 0 then return { "Defina los pisos en Modelo, Ejes y pisos." } end
-      return { filas_pisos(r[d].pisos, fd, c.lim), "Δi/h = " .. U.num(fd) .. " · Δe/h. El límite se cambia en Espectro y norma." }
+      return { filas_pisos(r[d].pisos, fd, E.lim()), "Δi/h = " .. U.num(fd) .. " · Δe/h. " .. (c.norma == "CSCR" and "Límite de la tabla 7.2." or "El límite se cambia en Espectro y norma.") }
     end end
     local function pe(d) return { nom = "Derivas " .. (d == 1 and "X" or "Y"), bloques = der(d) } end
     local pes = { pe(1) }
@@ -358,7 +363,7 @@ function P.estatico(H)
           local q, y, w = E.estat[d], {}, x[d]
           for i = #q.pisos, 1, -1 do y[#y + 1] = { "P" .. i, nq("fuerza", q.W[i]), nq("long", q.pisos[i].z), nq("fuerza", q.F[i]), nq("fuerza", q.pisos[i].V) } end
           return { "T = " .. U.num(w.T) .. " s    C = " .. U.num(w.C) .. "    W = " .. U.txt("fuerza", w.W, 5), "V = C·W = " .. U.txt("fuerza", w.C * w.W, 5) .. ";   Fi = V·Wi·hi^k / Σ Wj·hj^k",
-            { cab = { "Piso", cabu("W", "fuerza"), cabu("z", "long"), cabu("F", "fuerza"), cabu("V", "fuerza") }, filas = y }, filas_pisos(q.pisos, E.fd(), E.m.sis.lim), "ENTER: ver la deformada y los diagramas" }
+            { cab = { "Piso", cabu("W", "fuerza"), cabu("z", "long"), cabu("F", "fuerza"), cabu("V", "fuerza") }, filas = y }, filas_pisos(q.pisos, E.fd(), E.lim()), "ENTER: ver la deformada y los diagramas" }
         end }
       end
       W.abrir({ titulo = "Sismo estático", pest = pes, al_enter = function() local d = W.activo().sel; W.cerrar(); H.ver_res({ que = "def", fuente = "est", d = d }) end })

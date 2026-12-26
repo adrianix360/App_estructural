@@ -120,7 +120,7 @@ function E.f_modal()
 end
 function E.sa()
   local c = E.m.sis
-  if c.norma == "CSCR" and N.fed then return N.espectro(c) end
+  if c.norma == "CSCR" then return N.espectro(c) end
   return function(T) return N.interpolar(c.tabla, T) end
 end
 function E.f_sismo()
@@ -146,8 +146,12 @@ end
 -- factor que lleva la deriva elastica a la inelastica
 function E.fd()
   local c = E.m.sis
-  if c.norma == "CSCR" and N.fed then return (c.alfa or 1) * c.mu * c.SR end
+  if c.norma == "CSCR" then return N.datos(c, #E.m.pisos).fd end
   return c.fd or 1
+end
+function E.lim()
+  local c = E.m.sis
+  return c.norma == "CSCR" and N.datos(c, #E.m.pisos).lim or c.lim
 end
 
 function E.exportar() return { m = copia(E.m), v = 1 } end

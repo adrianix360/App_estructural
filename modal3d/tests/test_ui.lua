@@ -72,7 +72,8 @@ tecla("enter"); mock.key("4"); for _ = 1, 10 do mock.tick(); mock.paint() end; f
 menu(6, "Procedimiento..."); mock.key("3"); correr(); for i = 1, 6 do mock.key(tostring(i)); foto("42_sismo" .. i) end; tecla("esc")
 menu(5, "Vibraciones (1 GDL)..."); tecla("enter"); foto("43_gdl"); for _ = 1, 5 do tecla("tab"); mock.paint() end; foto("44_gdl_proc"); tecla("esc")
 menu(5, "Edificio de corte..."); tecla("enter", "enter"); foto("45_corte"); tecla("tab"); foto("46_corte_modos"); tecla("esc")
-menu(5, "Espectro y norma..."); foto("47_norma"); mock.key("4"); foto("48_espectro"); tecla("tab"); mock.paint(); tecla("esc")
+menu(5, "Espectro y norma..."); foto("47_norma"); mock.key("1"); foto("47b_costa_rica"); tecla("enter"); T.ok(estado().sis.norma == "CSCR", "norma Costa Rica")
+menu(5, "Espectro y norma..."); mock.key("4"); foto("48_espectro"); tecla("tab"); mock.paint(); tecla("esc")
 menu(5, "P-Delta..."); foto("49_pdelta"); tecla("down", "down", "right", "enter"); tecla("r"); correr(); foto("50_pdelta"); T.ok(estado().pd.on, "P-Delta activo"); tecla("esc")
 -- losa dividida, copiar, dividir, borrar, deshacer
 local n0 = #estado().nudos
