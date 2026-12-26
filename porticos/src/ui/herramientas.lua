@@ -606,7 +606,7 @@ H.AYUDA = {
   "M se dibuja siempre del lado traccionado.", "x va del nudo izquierdo al derecho; en columnas, de", "abajo hacia arriba.", "Giros y momentos en nudos: antihorario +.",
 }
 function H.acerca()
-  D.texto("Acerca de", { "App Pórticos v1.0", "Autor: Adrián Castro Ramírez", "", "Pórticos, vigas y armaduras planas por el método", "de la rigidez, con el procedimiento paso a paso.", "",
+  D.texto("Acerca de", { "App Pórticos v1.0.1", "Autor: Adrián Castro Ramírez", "", "Pórticos, vigas y armaduras planas por el método", "de la rigidez, con el procedimiento paso a paso.", "",
     "Supuestos: material lineal y elástico, y", "desplazamientos pequeños (salvo P-Delta).", "No diseña secciones.", "", "Los resultados deben revisarse con criterio", "profesional antes de usarse." })
 end
 

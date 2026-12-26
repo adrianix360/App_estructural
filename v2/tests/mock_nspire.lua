@@ -211,6 +211,7 @@ local function make_env()
 end
 
 -- ------------------------------------------------------------------ API
+-- opts.inicio = true: deja a la vista la pantalla de inicio (si no, se cierra con ESC)
 -- opts.old_order = true: SO antiguo (sin on.construction): on.create / on.resize / on.paint
 function mock.load_app(path, opts)
   local fh = assert(io.open(path, "rb"))
@@ -231,6 +232,7 @@ function mock.load_app(path, opts)
     if env.on.construction then env.on.construction() end
   end
   if env.on.resize and not (opts and opts.no_resize) then env.on.resize(mock.W, mock.H) end
+  if env.on.construction and not (opts and (opts.inicio or opts.old_order or opts.no_init)) then env.on.escapeKey() end
   return env
 end
 

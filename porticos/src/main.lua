@@ -9,6 +9,7 @@ local W = require("ui.visor")
 local H = require("ui.herramientas")
 local U = require("ui.unidades")
 local T = require("ui.tema")
+local I = require("ui.inicio")
 
 local function menu()
   if not (toolpalette and toolpalette.register) then return end
@@ -21,7 +22,7 @@ local function menu()
     end
     t[k] = m
   end
-  toolpalette.register(t)
+  toolpalette.register(I.menu(t))
 end
 local function medir(w, h)
   if not w then w, h = platform.window:width(), platform.window:height() end
@@ -74,3 +75,5 @@ function on.restore(t)
   end
   Z.encuadrar(); E.pintar()
 end
+
+I.instalar(on, "App Pórticos")     -- al final: envuelve los eventos ya definidos
