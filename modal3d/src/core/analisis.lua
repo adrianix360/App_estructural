@@ -718,8 +718,9 @@ function A.pdelta(an, pd, paso)
       if abs(N[i]) > mx then mx = abs(N[i]) end
       if antes then dif = math.max(dif, abs(N[i] - antes[i])) end
     end
+    an.pd_it = it
     if antes and dif <= 1e-4 * mx then break end
-    antes, an.pd_it = N, it
+    antes = N
     local ok, e = A.rigidez(an, { N = N, cuerda = pd.cuerda }, paso)
     if not ok then return nil, e end
     ok, e = A.casos(an, paso)

@@ -61,8 +61,7 @@ end
 local cache, cache0 = {}, {}                   -- el ultimo y el anterior
 function Z.olvidar() cache, cache0 = {}, {} end
 local function guardado(k)
-  local ya = guardado(k)
-  if ya then return ya end
+  if cache.k == k then return cache.d end
   if cache0.k == k then return cache0.d end
 end
 local function guardar(k, d) cache0, cache = cache, { k = k, d = d }; return d end

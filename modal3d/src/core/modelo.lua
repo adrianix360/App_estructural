@@ -303,6 +303,8 @@ function M.muro(d)
   m.nom = "Muro de contención"
   m.ejes, m.pisos = { x = { 0, d.l }, y = { 0 } }, { { z = d.h, d = false } }
   m.casos = { { nom = "CP", pp = 1 }, { nom = "EMP", pp = 0 } }
+  m.combos = { { nom = "CP+EMP", f = { 1, 1 } }, { nom = "1.2CP+1.6EMP", f = { 1.2, 1.6 } } }
+  m.masa = { 1, 0 }
   m.esps = { { nom = "Muro", t = d.t, mat = 1 } }
   local a, b = M.nudo(m, 0, 0, 0), M.nudo(m, d.l, 0, 0)
   local c, e = M.nudo(m, d.l, 0, d.h), M.nudo(m, 0, 0, d.h)

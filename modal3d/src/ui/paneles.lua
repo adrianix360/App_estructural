@@ -327,7 +327,7 @@ function P.pisos(H)
       local x = {}
       for i = #r.niv, 1, -1 do x[#x + 1] = { "P" .. i, nq("fuerza", r[1].pisos[i].V), nq("fuerza", r[2].pisos[i].V) } end
       return { { cab = { "Piso", cabu("Vx", "fuerza"), cabu("Vy", "fuerza") }, filas = x },
-        "Peso W = " .. U.txt("fuerza", r[1].W, 5), "Vx basal = " .. U.txt("fuerza", r[1].V * r[1].f, 5) .. string.format("  (%.2f %% de W)", 100 * r[1].V * r[1].f / r[1].W),
+        "Peso de los pisos W = " .. U.txt("fuerza", r[1].W, 5), "Vx basal = " .. U.txt("fuerza", r[1].V * r[1].f, 5) .. string.format("  (%.2f %% de W)", 100 * r[1].V * r[1].f / r[1].W),
         r[2].W > 0 and "Vy basal = " .. U.txt("fuerza", r[2].V * r[2].f, 5) .. string.format("  (%.2f %% de W)", 100 * r[2].V * r[2].f / r[2].W) or "",
         (r[1].f > 1 or r[2].f > 1) and "Escalado al cortante mínimo: x " .. U.num(r[1].f) .. " y x " .. U.num(r[2].f) or "" }
     end }

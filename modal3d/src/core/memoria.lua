@@ -144,7 +144,7 @@ end
 function R.modal(an, mod)
   local cap = {}
   cap[1] = { nom = "1 Masa", bloques = function()
-    local t = { { t = "Masa sísmica" }, "Fuente: Σ factor · caso, solo cargas hacia abajo, dividida entre g = 9.81.", "Masa total M = " .. n4(an.masa_tot) .. " kN·s²/m;  peso W = " .. n4(an.masa_tot * A.G) .. " kN." }
+    local t = { { t = "Masa sísmica" }, "Fuente: Σ factor · caso, solo cargas hacia abajo, dividida entre g = 9.81.", "Masa total M = " .. n4(an.masa_tot) .. " kN·s²/m (todos los nudos);  peso = " .. n4(an.masa_tot * A.G) .. " kN." }
     if #an.dia > 0 then
       local x = {}
       for k = 1, #an.dia do local d = an.dia[k]; x[k] = { "P" .. d.piso, n4(d.z), n4(d.M), n4(d.x), n4(d.y), n4(d.I) } end
@@ -245,7 +245,7 @@ function R.lateral(ed)
   cap[4] = { nom = "4 Modos", bloques = function()
     local x, y = {}, {}
     for i = 1, N do local c = ed.cm[i]; x[i] = { "P" .. i, n4(c.M), n4(c.I) } end
-    for k = 1, 3 * N do y[k] = { k, n4(ed.T[k]), n4(ed.T3[k]), f("%.2f", 100 * (ed.T[k] / ed.T3[k] - 1)) } end
+    for k = 1, 3 * N do y[k] = { k, n4(ed.T[k]), n4(ed.T3[k]), f("%.2f", abs(ed.T[k] / ed.T3[k] - 1) < 5e-5 and 0 or 100 * (ed.T[k] / ed.T3[k] - 1)) } end
     return { { t = "Masas por piso" }, { cab = { "Piso", "M", "Icm" }, filas = x }, { t = "Periodos: pórticos planos y modelo 3D" }, { cab = { "Modo", "T pórticos", "T 3D", "dif. %" }, filas = y },
       "La diferencia viene de lo que el método plano no ve: columnas compartidas por dos pórticos y torsión de vigas." }
   end }

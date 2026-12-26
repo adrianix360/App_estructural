@@ -6,7 +6,8 @@ command -v "$LUA" >/dev/null 2>&1 || LUA=lua5.1
 mkdir -p build/png
 export LUA_PATH="./?.lua;./tests/?.lua;./src/?.lua"
 if [ -f src/main.lua ]; then
-  python -I tools/build.py --no-tns || { echo "FALLO: build"; exit 1; }
+  PY=python; command -v python >/dev/null 2>&1 || PY=python3
+  "$PY" -I tools/build.py --no-tns || { echo "FALLO: build"; exit 1; }
 fi
 # Las pruebas no dependen entre si: corren varias a la vez (JOBS) y la salida se junta en orden.
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT

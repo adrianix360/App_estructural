@@ -787,7 +787,9 @@ function H.pintar(gc)
   end
   gc:setFont("sansserif", "r", 9)
   if Z.r then
-    col(gc, 0, 80, 160); gc:drawString(titulo_res(), 4, BARRA + 1, "top")
+    local tr = titulo_res()
+    col(gc, 255, 255, 255); gc:fillRect(2, BARRA + 1, gc:getStringWidth(tr) + 4, 24)
+    col(gc, 0, 80, 160); gc:drawString(tr, 4, BARRA + 1, "top")
     if type(res) == "string" then gc:setFont("sansserif", "r", 7); col(gc, 55, 55, 68); gc:drawString(res, 4, BARRA + 13, "top") end
     if Z.r.fuente == "modo" then
       gc:setFont("sansserif", "r", 7); col(gc, 55, 55, 68)
