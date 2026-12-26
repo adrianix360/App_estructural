@@ -46,7 +46,6 @@ Se marca `[x]` lo que ya está en esta versión. Los métodos se programan en el
 - [x] **30 sistemas de unidades**: N, kN, kgf, tf, lbf o kip con mm, cm, m, in o ft, también en la Memoria
 - [x] **Tema oscuro**, en Ajustes; se guarda con el documento
 - [x] **Resultados en letras**: reacciones, V(x), M(x), máximos y flechas como 5wL/8 o 9wL²/128
-- [x] **Inglés** en menús, diálogos y resultados, en Ajustes
 - [x] Comprobación con el CAS del sistema de ecuaciones de cada método
 - [x] Operaciones en los campos numéricos (`2*3`, `5/2`, `sqrt(2)`)
 
@@ -108,7 +107,7 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [x] "Buscar x": dónde N, V, M, θ o y toma un valor dado (tecla W en Diagramas)
 - [x] 30 sistemas de unidades (6 de fuerza por 5 de longitud)
 - [x] Tema oscuro (Ajustes > Tema)
-- [x] Inglés en menús, diálogos, avisos y resultados (la Memoria paso a paso sigue en español)
+- [x] Inglés: fuera por decisión de Adrián (26-12-2026); la app queda solo en español
 
 ## Extra, fuera de la referencia
 
@@ -121,6 +120,6 @@ Aquí el CAS sirve más: integra tramo por tramo y muestra la expresión.
 - [ ] Qué escriben las teclas √, π y x² dentro de un campo
 - [ ] Que las ecuaciones por tramo digan "Motor: CAS"
 - [ ] Velocidad con unos 20 nodos
-- [ ] Que el archivo cargue y abra sin aviso de memoria (es el primer paso: pesa más de 300 KB)
-- [ ] Tema oscuro, inglés y otras unidades: que se vean bien y se conserven al guardar y reabrir
+- [ ] Que el archivo cargue y abra sin aviso de memoria (es el primer paso: pesa unos 320 KB)
+- [ ] Tema oscuro y otras unidades: que se vean bien y se conserven al guardar y reabrir
 - [ ] Resultados en letras: que ⁴ y las fracciones se lean bien y que la tecla x conteste

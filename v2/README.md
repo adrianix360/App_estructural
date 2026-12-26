@@ -7,7 +7,7 @@ App nueva para la TI-Nspire CX II CAS, en desarrollo. Parte de Estructural v1.1,
 | `src/core/` | cálculo numérico (rigidez, esfuerzos, polinomios) |
 | `src/metodos/` | métodos paso a paso; un archivo por método |
 | `src/ui/` | interfaz |
-| `PENDIENTES.md` | funciones que faltan para igualar la app de referencia |
+| `PENDIENTES.md` | lo hecho y las pruebas que quedan en la calculadora |
 | `docs/memoria.md` | cómo se agrega un método |
 | `docs/arquitectura.md` | núcleo, signos y formato del modelo (heredado de la v1.1) |
 

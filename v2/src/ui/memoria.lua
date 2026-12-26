@@ -10,7 +10,6 @@
 -- 6 columnas) y on.paint solo recorre las visibles, sin crear tablas.
 local ED = require("ui.modelo_ed")
 local D = require("ui.dialogo")
-local I = require("ui.idioma")
 local V0 = require("ui.vista")
 local Res = require("ui.resultados")
 local U = require("ui.unidades")
@@ -970,10 +969,8 @@ local function visibles()
   return floor((V0.rect.h - TOP) / LH)
 end
 
--- La hoja de la Memoria no se traduce (solo los avisos de la grafica)
 function M.pintar(gc, V, PR)
   if not vigente() then return end
-  I.crudo = true
   local R = V.rect
   local C = PR.C
   if not hoja or hoja.w ~= R.w then componer(gc, PR, R.w) end
@@ -1012,7 +1009,7 @@ function M.pintar(gc, V, PR)
         pintar_grafica(gc, PR, l.g, R.x, y)
       elseif l.gr == 0 or k == 1 then
         PR.setc(gc, C.gris)
-        PR.txt(gc, I.t((l.gr == 0) and "(gráfica: siga bajando)" or "(gráfica: suba para verla)"), R.x + 14, y + 1, 7, "l")
+        PR.txt(gc, (l.gr == 0) and "(gráfica: siga bajando)" or "(gráfica: suba para verla)", R.x + 14, y + 1, 7, "l")
       end
     end
     PR.setc(gc, l.c)
@@ -1022,7 +1019,6 @@ function M.pintar(gc, V, PR)
   PR.setc(gc, C.gris)
   if M.scroll > 0 then PR.txt(gc, "^", R.x + R.w - 6, R.y + TOP, 7, "c") end
   if M.scroll < maxs then PR.txt(gc, "v", R.x + R.w - 6, R.y + R.h - 10, 7, "c") end
-  I.crudo = false
 end
 
 -- ------------------------------------------------------------------ teclado
@@ -1044,7 +1040,7 @@ function M.indice()
   if not vigente() then return end
   local items = {}
   for i = 1, #doc.caps do items[i] = tostring(doc.caps[i].titulo) end
-  D.menu({ titulo = "Índice de la memoria", items = items, sel = M.icap, ancho = 290, crudo = true,
+  D.menu({ titulo = "Índice de la memoria", items = items, sel = M.icap, ancho = 290,
            elegir = function(k) M.ir_cap(k) end })
 end
 

@@ -13,7 +13,6 @@ local U = require("ui.unidades")
 local Res = require("ui.resultados")
 local Mem = require("ui.memoria")
 local T = require("ui.tema")
-local I = require("ui.idioma")
 
 H.init()
 
@@ -45,7 +44,7 @@ local function registrar_menu()
   archivo[#archivo + 1] = { "Guardar como...", H.guardar_como }
   archivo[#archivo + 1] = { "Abrir...", H.abrir }
   archivo[#archivo + 1] = { "Borrar guardado...", H.borrar_guardado }
-  local menu = {
+  toolpalette.register({
     archivo,
     { "Herramientas",
       { "Seleccionar / mover (S)", function() H.set_tool("sel") end },
@@ -70,7 +69,6 @@ local function registrar_menu()
     { "Ajustes",
       { "Unidades... (Q)", H.menu_unidades },
       { "Tema claro / oscuro...", H.menu_tema },
-      { "Idioma / Language", H.menu_idioma },
       { "Rejilla (G)", H.toggle_rejilla },
       { "Grilla X Y...", H.grilla },
       { "Cortante (Timoshenko)...", H.menu_cortante },
@@ -82,16 +80,8 @@ local function registrar_menu()
       { "Guia rapida (H)", H.ayuda },
       { "Leyenda de signos (L)", H.leyenda },
       { "Acerca de", H.acerca } },
-  }
-  if I.en then                  -- solo se traduce lo que se ve
-    for _, grupo in ipairs(menu) do
-      grupo[1] = I.t(grupo[1])
-      for i = 2, #grupo do grupo[i][1] = I.t(grupo[i][1]) end
-    end
-  end
-  toolpalette.register(menu)
+  })
 end
-H.al_cambiar_idioma = registrar_menu
 
 function on.construction()
   local w, h = tamano()
@@ -109,7 +99,6 @@ function on.resize(w, h)
 end
 
 function on.paint(gc)
-  if I.en then gc = I.gc(gc) end     -- traduce lo que entra a pantalla
   P.pintar(gc, H)
   D.pintar(gc)
 end
@@ -176,7 +165,7 @@ function on.save()
   local t = ED.exportar()
   t.cfg = { rejilla = V.rejilla, snap_i = V.snap_i, grilla_on = V.grilla_on, tool = H.tool_prev or H.tool, s = V.s, ox = V.ox, oy = V.oy,
             unidades = U.actual, def_real = Res.def_real and true or false, auto = V.auto and true or false,
-            metodo = Mem.id_metodo(), tema = T.oscuro and "oscuro" or "claro", idioma = I.en and "en" or "es" }
+            metodo = Mem.id_metodo(), tema = T.oscuro and "oscuro" or "claro" }
   return t
 end
 
@@ -190,8 +179,6 @@ function on.restore(t)
   if H.dialogo_inicio and D.activo() == H.dialogo_inicio and (#ED.m.nodos > 0 or ED.m.grilla) then D.cerrar() end
   local c = t.cfg
   T.poner(type(c) == "table" and c.tema == "oscuro")     -- un documento sin tema abre en claro
-  local en = type(c) == "table" and c.idioma == "en"      -- y sin idioma, en espanol
-  if en ~= I.en then I.poner(en); registrar_menu() end
   if type(c) == "table" then
     if type(c.unidades) == "string" then U.set(c.unidades) end
     if type(c.def_real) == "boolean" then Res.def_real = c.def_real end
