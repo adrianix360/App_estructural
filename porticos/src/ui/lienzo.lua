@@ -45,7 +45,7 @@ local function ajustar(c, m, x, y, w, h, iz, de, ar, ab)
 end
 function Z.encuadrar()
   local e = Z.v.ejes
-  ajustar(Z.cam, E.m, Z.x0, Z.y0, Z.w, Z.h, e and 50 or 34, 36, e and 46 or 34, 30)
+  ajustar(Z.cam, E.m, Z.x0, Z.y0, Z.w, Z.h, e and 56 or 44, 54, 63, 30)
 end
 function Z.zoom(k)
   local cx, cy = Z.x0 + Z.w / 2, Z.y0 + Z.h / 2
@@ -392,6 +392,9 @@ local function curva(gc, m, k, pts, esc, sg, ray, g)
     local h = v * esc * sg
     return cam.ox + cam.s * (a.x + c * x) - s * h, cam.oy - cam.s * (a.y + s * x) - c * h
   end
+  local alto = 0
+  for i = 1, #pts do alto = max(alto, abs(pts[i][2])) end
+  if alto * esc < 0.4 then return q end
   if ray then
     local x0, x1 = pts[1][1], pts[#pts][1]
     local n = max(1, floor((x1 - x0) * cam.s / 5))
@@ -543,12 +546,6 @@ local function deformada(gc, m, an, est, f, op)
     poli(gc, t)
   end
   gc:setPen("thin", "smooth")
-  if op.val and e.b then
-    local b = an.barras[e.b]
-    local a = m.nudos[b.i]
-    local px, py = P(a.x + b.c * e.x, a.y + b.s * e.x)
-    font(gc, 7); texto(gc, "máx " .. U.txt("desp", e.max), px + 6, py + 10, true)
-  end
 end
 
 local function reacciones(gc, m, an, est)
@@ -657,7 +654,7 @@ function Z.pintar(gc)
   local m, r = E.m, Z.r
   ocupado = {}
   col(gc, 255, 255, 255); gc:fillRect(Z.x0, Z.y0, Z.w, Z.h)
-  if Z.v.ejes then rejilla(gc) end
+  if Z.v.ejes and not r then rejilla(gc) end
   local tenue = r and (r.que == "def")
   estructura(gc, m, { sel = not r and E.sel, tenue = tenue, sin_nudos = r and r.que ~= "def" })
   if not r then
@@ -693,11 +690,12 @@ function Z.figura(gc, m, x, y, w, h, op)
   elseif op.que then diagrama(gc, m, op.an, op.est, op.que, 0.75, { val = true, ray = true }) end
   if op.gdl then
     font(gc, 7)
-    for n, d in pairs(op.gdl) do
+    for n = 1, #m.nudos do
+      local d = op.gdl[n] or {}
       local px, py = P(m.nudos[n].x, m.nudos[n].y)
       local a = m.nudos[n].ap and (m.nudos[n].ang or 0) * pi / 180 or 0
       local cx, sx = math.cos(a), math.sin(a)
-      for q = 1, 3 do
+      for q = 1, #d do
         if d[q] <= op.libres then col(gc, 0, 105, 230) else col(gc, 215, 30, 30) end
         if q == 1 then flecha(gc, px, py, px + 15 * cx, py - 15 * sx, 4); texto(gc, tostring(d[1]), px + 16 * cx, py - 16 * sx - 8)
         elseif q == 2 then flecha(gc, px, py, px - 15 * sx, py - 15 * cx, 4); texto(gc, tostring(d[2]), px - 16 * sx + 3, py - 17 * cx - 6)

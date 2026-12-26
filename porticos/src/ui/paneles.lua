@@ -102,7 +102,7 @@ local function form_sec(i, forma)
   elseif forma == "circ" or forma == "tubo" then lg("h", "Diámetro"); if forma == "tubo" then lg("tw", "Espesor") end
   else
     lg("b", "Ancho b"); lg("h", "Altura h")
-    if forma ~= "rect" then lg("tf", "Esp. de ala"); lg("tw", "Esp. de alma") end
+    if forma ~= "rect" then lg("tf", "Ala"); lg("tw", "Alma") end
     c[#c + 1] = { id = "g", etq = "Girada 90°", tipo = "opcion", opciones = { "no", "sí" }, valor = o.gir and 2 or 1 }
   end
   local function armar(v)
@@ -187,7 +187,7 @@ local function form_combo(i)
 end
 function Pn.combos() lista("Combinaciones", E.m.combos, form_combo, form_combo) end
 function Pn.generar()
-  D.form({ titulo = "Generar combinaciones (reemplaza)", campos = { { id = "n", etq = "Norma", tipo = "opcion", opciones = { "Costa Rica 2010", "ASCE 7-22" }, valor = 1 }, { id = "f", etq = "Factor de CT con CS o V", valor = 0.5, min = 0, max = 1 } },
+  D.form({ titulo = "Generar combinaciones (reemplaza)", campos = { { id = "n", etq = "Norma", tipo = "opcion", opciones = { "Costa Rica 2010", "ASCE 7-22" }, valor = 1 }, { id = "f", etq = "f1 (CT con CS/V)", valor = 0.5, min = 0, max = 1 } },
     aceptar = function(v)
       local r = M.generar_combos(E.m, v.n == 1 and "CR" or "ASCE", v.f)
       if #r == 0 then return "Asigne el tipo de cada caso (Casos de carga)" end
@@ -217,7 +217,7 @@ local function escribir_ejes(t)
 end
 function Pn.ejes()
   D.form({ titulo = "Ejes y rejilla", campos = { { id = "x", etq = "Vanos (3x5 4)", tipo = "texto", valor = escribir_ejes(E.m.ejes.x), largo = 40 }, { id = "y", etq = "Alturas (4 2x3)", tipo = "texto", valor = escribir_ejes(E.m.ejes.y), largo = 40 },
-    { id = "p", etq = et("Paso de la rejilla", "long"), valor = K("long", E.m.paso), min = 1e-3 } }, aceptar = function(v)
+    { id = "p", etq = et("Rejilla cada", "long"), valor = K("long", E.m.paso), min = 1e-3 } }, aceptar = function(v)
       local x, y = leer_ejes(v.x), leer_ejes(v.y)
       if not x or not y then return "Escriba las separaciones: 3x5 4" end
       aplicar(function() E.m.ejes, E.m.paso = { x = x, y = y }, In("long", v.p) end)
@@ -226,15 +226,15 @@ function Pn.ejes()
 end
 
 function Pn.opciones()
-  D.form({ titulo = "Opciones de análisis", campos = { { id = "c", etq = "Deformación por cortante", tipo = "opcion", opciones = { "no", "sí" }, valor = E.m.op.cort and 2 or 1 },
-    { id = "s", etq = "Signo de M en columnas", tipo = "opcion", opciones = { "SAP2000", "de libro" }, valor = E.m.op.sap and 1 or 2 } }, aceptar = function(v)
+  D.form({ titulo = "Opciones de análisis", campos = { { id = "c", etq = "Def. por cortante", tipo = "opcion", opciones = { "no", "sí" }, valor = E.m.op.cort and 2 or 1 },
+    { id = "s", etq = "M en columnas", tipo = "opcion", opciones = { "SAP2000", "de libro" }, valor = E.m.op.sap and 1 or 2 } }, aceptar = function(v)
       aplicar(function() E.m.op.cort, E.m.op.sap = v.c == 2, v.s == 1 end)
     end })
 end
 function Pn.pdelta(H)
   local c = { { id = "on", etq = "P-Delta", tipo = "opcion", opciones = { "no", "sí" }, valor = E.m.op.pd.on and 2 or 1 } }
   for k = 1, #E.m.casos do c[k + 1] = { id = k, etq = "Factor de " .. E.m.casos[k].nom, valor = E.m.op.pd.f[k] or 0 } end
-  c[#c + 1] = { id = "cr", etq = "Calcular carga crítica", tipo = "opcion", opciones = { "no", "sí" }, valor = 1 }
+  c[#c + 1] = { id = "cr", etq = "Ver carga crítica", tipo = "opcion", opciones = { "no", "sí" }, valor = 1 }
   D.form({ titulo = "Segundo orden (cargas que dan el axial)", campos = c, aceptar = function(v)
     local f = {}
     for k = 1, #E.m.casos do f[k] = v[k] end
@@ -273,7 +273,7 @@ function Pn.tablas(c)
       end
       if #b.filas > 0 then t[#t + 1] = "Resortes, en sus propios ejes:"; t[#t + 1] = b end
       local e = 1e-9 * max(A.escala(an, est), 1)
-      t[#t + 1] = "Suma de reacciones: ΣRx = " .. num(abs(s[1]) < e and 0 or K("fuerza", s[1])) .. "   ΣRy = " .. num(abs(s[2]) < e and 0 or K("fuerza", s[2]))
+      t[#t + 1] = "Suma de reacciones: ΣRx = " .. num(abs(s[1]) < e and 0 or K("fuerza", s[1])) .. ";  ΣRy = " .. num(abs(s[2]) < e and 0 or K("fuerza", s[2]))
       return t
     end },
     { nom = "Nudos", bloques = function()
@@ -422,20 +422,20 @@ function Pn.nudo(n, c)
     { nom = "Nudo", bloques = function()
       local u, o = A.desp(an, est, n), m.nudos[n]
       local t = { "Posición: " .. U.len(o.x, 5) .. ", " .. U.len(o.y, 5) .. " " .. U.lu,
-        { t = "Desplazamientos" }, "ux = " .. num(K("desp", u[1])) .. " " .. U.etiqueta("desp") .. "   uy = " .. num(K("desp", u[2])) .. " " .. U.etiqueta("desp"),
+        { t = "Desplazamientos" }, "ux = " .. num(K("desp", u[1])) .. " " .. U.etiqueta("desp") .. ";  uy = " .. num(K("desp", u[2])) .. " " .. U.etiqueta("desp"),
         "giro = " .. num(K("giro", u[3])) .. " " .. U.etiqueta("giro") }
       local r = A.reacciones(an, est)[n]
       if r then
         t[#t + 1] = { t = "Reacción" }
-        t[#t + 1] = "Rx = " .. num(K("fuerza", r[1])) .. "   Ry = " .. num(K("fuerza", r[2])) .. " " .. U.etiqueta("fuerza")
+        t[#t + 1] = "Rx = " .. num(K("fuerza", r[1])) .. ";  Ry = " .. num(K("fuerza", r[2])) .. " " .. U.etiqueta("fuerza")
         t[#t + 1] = "M = " .. num(K("momento", r[3])) .. " " .. U.etiqueta("momento")
-        if (o.ang or 0) ~= 0 then t[#t + 1] = "Apoyo a " .. num(o.ang) .. "°:  Rx' = " .. num(K("fuerza", r.l[1])) .. "   Ry' = " .. num(K("fuerza", r.l[2])) end
+        if (o.ang or 0) ~= 0 then t[#t + 1] = "Apoyo a " .. num(o.ang) .. "°:  Rx' = " .. num(K("fuerza", r.l[1])) .. ";  Ry' = " .. num(K("fuerza", r.l[2])) end
       end
       for _, q in ipairs(A.resortes(an, est)) do
         if q.n == n then
           t[#t + 1] = { t = "Resorte" }
-          t[#t + 1] = "k1 = " .. num(K("rig", o.kr[1])) .. "   k2 = " .. num(K("rig", o.kr[2])) .. " " .. U.etiqueta("rig") .. "   kθ = " .. num(K("rigrot", o.kr[3])) .. " " .. U.etiqueta("rigrot")
-          t[#t + 1] = "Fx = " .. num(K("fuerza", q[1])) .. "   Fy = " .. num(K("fuerza", q[2])) .. "   M = " .. num(K("momento", q[3]))
+          t[#t + 1] = "k1 = " .. num(K("rig", o.kr[1])) .. ";  k2 = " .. num(K("rig", o.kr[2])) .. " " .. U.etiqueta("rig") .. ";  kθ = " .. num(K("rigrot", o.kr[3])) .. " " .. U.etiqueta("rigrot")
+          t[#t + 1] = "Fx = " .. num(K("fuerza", q[1])) .. ";  Fy = " .. num(K("fuerza", q[2])) .. ";  M = " .. num(K("momento", q[3]))
         end
       end
       local a = { cab = { "Barra", "Fx", "Fy", "M" }, filas = {} }
@@ -528,10 +528,10 @@ local function form_tren(i)
     c[2] = { id = "ej", etq = et("Ejes P1 P2..", "fuerza"), tipo = "texto", valor = escribe(o.ej, "fuerza"), largo = 60 }
     c[3] = { id = "d", etq = et("Distancias", "long"), tipo = "texto", valor = escribe(o.d, "long"), largo = 60 }
   end
-  c[#c + 1] = { id = "w", etq = et("Carga de carril", "dist"), valor = K("dist", o.w), min = 0 }
+  c[#c + 1] = { id = "w", etq = et("Carril", "dist"), valor = K("dist", o.w), min = 0 }
   c[#c + 1] = { id = "im", etq = "Impacto en ejes (%)", valor = o.im * 100, min = 0, max = 200 }
   if o.hl then c[#c + 1] = { id = "pm", etq = "Presencia múltiple", valor = o.pm or 1, min = 0.1, max = 2 } end
-  c[#c + 1] = { id = "g", etq = "Factor de distribución", valor = o.g or 1, min = 0.01 }
+  c[#c + 1] = { id = "g", etq = "Distribución", valor = o.g or 1, min = 0.01 }
   D.form({ titulo = o.hl and "Vehículo HL-93" or "Tren de cargas", campos = c, aceptar = function(v)
     local n = { nom = v.nom, hl = o.hl, w = In("dist", v.w), im = v.im / 100, pm = v.pm, g = v.g }
     if not o.hl then
@@ -607,7 +607,7 @@ function Pn.tabla_li(r)
       end
     end
     return { "Máximo η = " .. num(fe * li.max) .. " en s = " .. U.len(li.smax, 4) .. " " .. U.lu, "Mínimo η = " .. num(fe * li.min) .. " en s = " .. U.len(li.smin, 4) .. " " .. U.lu,
-      "Área positiva = " .. num(fe * ul * li.Ap) .. "   Área negativa = " .. num(fe * ul * li.An), "s: distancia recorrida; x: desde el inicio de la barra.", a }
+      "Área positiva = " .. num(fe * ul * li.Ap) .. ";  Área negativa = " .. num(fe * ul * li.An), "s: distancia recorrida; x: desde el inicio de la barra.", a }
   end } } })
 end
 

@@ -150,8 +150,10 @@ function M.partir_barra(m, k, a, n)
             local s0, s1 = w0 + (w1 - w0) * q / 16, w0 + (w1 - w0) * (q + 1) / 16
             local function tr(x0, x1)
               local en2 = x0 >= a - 1e-9
+              -- el trapecio conserva la resultante (Simpson) del pedazo de curva
+              local c = (4 * f((x0 + x1) / 2 - w0) - 2 * f(x0 - w0) - 2 * f(x1 - w0)) / 6
               nuevas[#nuevas + 1] = { c = w.c, b = en2 and k2 or k, t = "w", dir = w.dir, ang = w.ang, proy = w.proy, a = x0 - (en2 and a or 0), z = x1 - (en2 and a or 0),
-                w1 = f(x0 - w0), w2 = f(x1 - w0) }
+                w1 = f(x0 - w0) + c, w2 = f(x1 - w0) + c }
             end
             if s0 < a - 1e-9 and s1 > a + 1e-9 then tr(s0, a); tr(a, s1) else tr(s0, s1) end
           end

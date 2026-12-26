@@ -284,11 +284,11 @@ function H.carga_nudo()
         end)
       end
       if i == 1 then
-        D.form({ titulo = "Carga en nudo (reemplaza)", campos = { caso_op(), { id = "x", etq = et("Fx (+ derecha)", "fuerza"), valor = K("fuerza", f[1]) }, { id = "y", etq = et("Fy (+ arriba)", "fuerza"), valor = K("fuerza", f[2]) }, { id = "m", etq = et("M (+ antihorario)", "momento"), valor = K("momento", f[3]) } },
+        D.form({ titulo = "Carga en nudo (reemplaza)", campos = { caso_op(), { id = "x", etq = et("Fx (+ derecha)", "fuerza"), valor = K("fuerza", f[1]) }, { id = "y", etq = et("Fy (+ arriba)", "fuerza"), valor = K("fuerza", f[2]) }, { id = "m", etq = et("M antihorario", "momento"), valor = K("momento", f[3]) } },
           aceptar = function(v) poner(v.c, In("fuerza", v.x), In("fuerza", v.y), In("momento", v.m)) end })
       elseif i == 2 then
         local p = sqrt(f[1] ^ 2 + f[2] ^ 2)
-        D.form({ titulo = "P y ángulo desde +X", campos = { caso_op(), { id = "p", etq = et("P", "fuerza"), valor = K("fuerza", p) }, { id = "a", etq = "Ángulo (°)", valor = p > 0 and math.atan2(f[2], f[1]) * 180 / math.pi or -90 }, { id = "m", etq = et("M (+ antihorario)", "momento"), valor = K("momento", f[3]) } },
+        D.form({ titulo = "P y ángulo desde +X", campos = { caso_op(), { id = "p", etq = et("P", "fuerza"), valor = K("fuerza", p) }, { id = "a", etq = "Ángulo (°)", valor = p > 0 and math.atan2(f[2], f[1]) * 180 / math.pi or -90 }, { id = "m", etq = et("M antihorario", "momento"), valor = K("momento", f[3]) } },
           aceptar = function(v) local a = v.a * math.pi / 180; local q = In("fuerza", v.p); local x, y = q * math.cos(a), q * math.sin(a); if abs(x) < 1e-12 * abs(q) then x = 0 end; if abs(y) < 1e-12 * abs(q) then y = 0 end; poner(v.c, x, y, In("momento", v.m)) end })
       else poner(Z.caso, 0, 0, 0) end
     end })
@@ -332,7 +332,7 @@ function H.carga_barra()
           agregar(l, v.c, { t = "P", p = In("fuerza", v.p), a = a, dir = DIR[v.d], ang = v.d == 6 and v.ang or nil })
         end })
       elseif i == 4 then
-        D.form({ titulo = "Momento en la barra", campos = { caso_op(), { id = "m", etq = et("M (+ antihorario)", "momento"), valor = U.defecto("momento") }, { id = "a", etq = et("En x =", "long"), valor = K("long", L / 2), min = 0 } }, aceptar = function(v)
+        D.form({ titulo = "Momento en la barra", campos = { caso_op(), { id = "m", etq = et("M antihorario", "momento"), valor = U.defecto("momento") }, { id = "a", etq = et("En x =", "long"), valor = K("long", L / 2), min = 0 } }, aceptar = function(v)
           local a = In("long", v.a)
           if a > L + 1e-6 then return "x debe ser <= " .. U.len(L, 4) end
           agregar(l, v.c, { t = "M", m = In("momento", v.m), a = a })
@@ -421,7 +421,7 @@ function H.liberaciones()
       for i, p in ipairs(pend) do
         local u = p[2] == 3 and "rigrot" or "rig"
         local ant = o[p[1] == 1 and "li" or "lj"]
-        f[i] = { id = i, etq = "k " .. N[p[2]]:lower() .. (p[1] == 1 and " inicio" or " fin") .. " (" .. U.etiqueta(u) .. ")", valor = K(u, ant and ant[p[2]] and ant[p[2]] > 0 and ant[p[2]] or 10000), min = 1e-9 }
+        f[i] = { id = i, etq = ({ "kN", "kV", "kM" })[p[2]] .. (p[1] == 1 and " inicio" or " fin") .. " (" .. U.etiqueta(u) .. ")", valor = K(u, ant and ant[p[2]] and ant[p[2]] > 0 and ant[p[2]] or 10000), min = 1e-9 }
       end
       D.form({ titulo = "Rigidez de los extremos", campos = f, aceptar = function(w)
         for i, p in ipairs(pend) do res[p[1]][p[2]] = In(p[2] == 3 and "rigrot" or "rig", w[i]) end
@@ -521,7 +521,7 @@ local function en(id, e, v, a, b) return { id = id, etq = e, valor = v, min = a,
 local function ds(id, e, v) return { id = id, etq = et(e, "dist"), valor = K("dist", v) } end
 local AP = { "empotrado", "articulado" }
 H.plantillas = {
-  { "Pórtico", function() return { en("nv", "Vanos", 2, 1, 8), en("np", "Pisos", 2, 1, 10), lg("l", "Luz", 6), lg("h1", "Altura piso 1", 3.5), lg("h", "Otros pisos", 3), ds("w", "w en vigas", 20), { id = "f", etq = et("F lateral", "fuerza"), valor = K("fuerza", 0) }, { id = "ap", etq = "Bases", tipo = "opcion", opciones = AP } } end,
+  { "Pórtico", function() return { en("nv", "Vanos", 2, 1, 8), en("np", "Pisos", 2, 1, 10), lg("l", "Luz", 6), lg("h1", "Piso 1", 3.5), lg("h", "Demás", 3), ds("w", "w", 20), { id = "f", etq = et("F lat.", "fuerza"), valor = K("fuerza", 0) }, { id = "ap", etq = "Bases", tipo = "opcion", opciones = AP } } end,
     function(v) return M.portico({ nv = floor(v.nv), np = floor(v.np), l = In("long", v.l), h1 = In("long", v.h1), h = In("long", v.h), w = In("dist", v.w), f = In("fuerza", v.f), ap = v.ap }) end },
   { "Viga continua", function() return { en("nv", "Vanos", 3, 1, 10), lg("l", "Luz", 5), ds("w", "w", 10), { id = "ap", etq = "Izquierda", tipo = "opcion", opciones = { "empotrado", "articulado", "rodillo" }, valor = 2 } } end,
     function(v) return M.viga({ nv = floor(v.nv), l = In("long", v.l), w = In("dist", v.w), ap = v.ap }) end },
@@ -530,9 +530,9 @@ H.plantillas = {
       if v.n % 2 ~= 0 then return "Use un número par de paneles" end
       return M.armadura({ tipo = ({ "pratt", "howe", "warren" })[v.t], n = v.n, l = In("long", v.l), h = In("long", v.h), p = In("fuerza", v.p) })
     end },
-  { "Nave a dos aguas", function() return { lg("l", "Luz", 15), lg("h", "Columna", 5), lg("f", "Flecha", 2), ds("w", "w techo", 6), ds("v", "Viento", 4), { id = "ap", etq = "Bases", tipo = "opcion", opciones = AP } } end,
+  { "Nave a dos aguas", function() return { lg("l", "Luz", 15), lg("h", "Columna", 5), lg("f", "Flecha", 2), ds("w", "w", 6), ds("v", "Viento", 4), { id = "ap", etq = "Bases", tipo = "opcion", opciones = AP } } end,
     function(v) return M.nave({ l = In("long", v.l), h = In("long", v.h), f = In("long", v.f), w = In("dist", v.w), v = In("dist", v.v), ap = v.ap }) end },
-  { "Puente continuo", function() return { en("n", "Vanos", 3, 1, 5), lg("a", "Luz extrema", 20), lg("b", "Luz interior", 25) } end,
+  { "Puente continuo", function() return { en("n", "Vanos", 3, 1, 5), lg("a", "L ext.", 20), lg("b", "L int.", 25) } end,
     function(v) local l = {}; for i = 1, floor(v.n) do l[i] = In("long", (i == 1 or i == floor(v.n)) and v.a or v.b) end return M.puente({ l = l }) end },
   { "Viga con tirantes (mixta)", function() return { lg("l", "Largo", 8), lg("h", "Altura", 3), ds("w", "w", 10) } end,
     function(v) return M.mixto({ l = In("long", v.l), h = In("long", v.h), w = In("dist", v.w) }) end },
@@ -652,6 +652,8 @@ local function titulo()
     local e, u = Z.maximo(E.an, E.est(r.c), r.que), Z.CANT[r.que]
     return s .. " (" .. U.etiqueta(u) .. ")", "máx " .. U.num(K(u, e.max), 5) .. (e.bmax and " (B" .. e.bmax .. ")" or "") .. "   mín " .. U.num(K(u, e.min), 5) .. (e.bmin and " (B" .. e.bmin .. ")" or "")
   end
+  local d = r.que == "def" and E.an and E.est(r.c).def
+  if d and d.b then return s, "desplazamiento máximo " .. U.txt("desp", d.max) .. " en B" .. d.b .. ", x = " .. U.len(d.x, 4) .. " " .. U.lu end
   return s .. (r.que == "reac" and " (" .. U.etiqueta("fuerza") .. ", " .. U.etiqueta("momento") .. ")" or "")
 end
 

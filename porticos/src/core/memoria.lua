@@ -186,7 +186,7 @@ function R.capitulos(an, est, u, nom, F)
     return t
   end)
   c("k' local", function()
-    local t = { { t = "Rigidez en ejes locales k'" }, "a = EA/L   b = 12EI/L³   c = 6EI/L²   d = 4EI/L   e = 2EI/L", UK }
+    local t = { { t = "Rigidez en ejes locales k'" }, "a = EA/L,  b = 12EI/L³,  c = 6EI/L²,  d = 4EI/L,  e = 2EI/L", UK }
     for k = 1, #an.barras do
       local b = an.barras[k]
       t[#t + 1] = { t = "Barra " .. k }
@@ -359,7 +359,7 @@ function R.capitulos(an, est, u, nom, F)
           t[#t + 1] = { t = "Nudo " .. r.n .. ", ejes a " .. n4(o.ka or 0) .. "°" }
           t[#t + 1] = "k' = diag( " .. n4(o.kr[1] * u.f / u.l) .. ", " .. n4(o.kr[2] * u.f / u.l) .. ", " .. n4(o.kr[3] * u.f * u.l) .. " )"
           t[#t + 1] = { mat = conv(A.k_apoyo(o), u), f = { "ux", "uy", "θ" }, c = { "ux", "uy", "θ" }, nom = "k" }
-          t[#t + 1] = "Fuerza sobre el nudo:  Fx = " .. n4(r[1] * u.f) .. "   Fy = " .. n4(r[2] * u.f) .. "   M = " .. n4(r[3] * u.f * u.l)
+          t[#t + 1] = "Fuerza sobre el nudo:  Fx = " .. n4(r[1] * u.f) .. ",  Fy = " .. n4(r[2] * u.f) .. ",  M = " .. n4(r[3] * u.f * u.l)
           t[#t + 1] = "En sus ejes:  " .. n4(r.l[1] * u.f) .. "   " .. n4(r.l[2] * u.f)
         else
           t[#t + 1] = { t = "Entre N" .. r.i .. " y N" .. r.j }
