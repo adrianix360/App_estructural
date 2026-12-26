@@ -29,17 +29,17 @@ Toque una imagen para ir al detalle.
 </tr>
 </table>
 
-| App | Curso o tema | Carpeta | Tamaño | Probada en |
-|---|---|---|---|---|
-| [App Estructural v2](#app-estructural-v2) | Análisis estructural 2D | [`v2/`](v2) | 313 KB | Calculadora real |
-| [App Modal 3D](#app-modal-3d) | Dinámica y sismo | [`modal3d/`](modal3d) | 94 KB | Calculadora real |
-| [App Pórticos](#app-pórticos) | Análisis estructural 2D | [`porticos/`](porticos) | 83 KB | Calculadora real |
-| [App Suelos](#app-suelos) | Mecánica de Suelos I | [`suelos/`](suelos) | 66 KB | Simulador |
-| [App Suelos II](#app-suelos-ii) | Mecánica de Suelos II | [`suelos2/`](suelos2) | 87 KB | Simulador |
-| [App Fluidos I](#app-fluidos-i) | Mecánica de Fluidos I | [`fluidos1/`](fluidos1) | 88 KB | Simulador |
-| [App Fluidos II](#app-fluidos-ii) | Hidráulica de tuberías | [`fluidos2/`](fluidos2) | 103 KB | Simulador |
-| [App Canales](#app-canales) | Hidráulica de canales | [`canales/`](canales) | 72 KB | Simulador |
-| [App Irrigaciones](#app-irrigaciones) | Riego y obras hidráulicas | [`irrigaciones/`](irrigaciones) | 76 KB | Simulador |
+| App | Curso o tema | Descargar | Tamaño | Probada en | Código |
+|---|---|---|---|---|---|
+| [App Estructural v2](#app-estructural-v2) | Análisis estructural 2D | [`App_Estructural_v2.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Estructural_v2.tns) | 313 KB | Calculadora real | [`v2/`](v2) |
+| [App Modal 3D](#app-modal-3d) | Dinámica y sismo | [`App_Modal_3D.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Modal_3D.tns) | 94 KB | Calculadora real | [`modal3d/`](modal3d) |
+| [App Pórticos](#app-pórticos) | Análisis estructural 2D | [`App_Porticos.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Porticos.tns) | 83 KB | Calculadora real | [`porticos/`](porticos) |
+| [App Suelos](#app-suelos) | Mecánica de Suelos I | [`App_Suelos.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Suelos.tns) | 66 KB | Simulador | [`suelos/`](suelos) |
+| [App Suelos II](#app-suelos-ii) | Mecánica de Suelos II | [`App_Suelos_II.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Suelos_II.tns) | 87 KB | Simulador | [`suelos2/`](suelos2) |
+| [App Fluidos I](#app-fluidos-i) | Mecánica de Fluidos I | [`App_Fluidos_I.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Fluidos_I.tns) | 88 KB | Simulador | [`fluidos1/`](fluidos1) |
+| [App Fluidos II](#app-fluidos-ii) | Hidráulica de tuberías | [`App_Fluidos_II.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Fluidos_II.tns) | 103 KB | Simulador | [`fluidos2/`](fluidos2) |
+| [App Canales](#app-canales) | Hidráulica de canales | [`App_Canales.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Canales.tns) | 72 KB | Simulador | [`canales/`](canales) |
+| [App Irrigaciones](#app-irrigaciones) | Riego y obras hidráulicas | [`App_Irrigaciones.tns`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Irrigaciones.tns) | 76 KB | Simulador | [`irrigaciones/`](irrigaciones) |
 
 «Simulador» quiere decir que pasó todas sus pruebas en una computadora que imita la calculadora, y que falta revisarla en una
 real. Lo pendiente está en el `PENDIENTES.md` de cada carpeta. Las capturas de esta página también salen del simulador.
@@ -48,8 +48,7 @@ real. Lo pendiente está en el `PENDIENTES.md` de cada carpeta. Las capturas de 
 
 Cada app es un archivo `.tns` independiente: se instalan solo las que hagan falta.
 
-1. Consiga el `.tns`. En [Releases](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/releases) está por ahora solo la Estructural v1.1; las demás se generan desde el
-   código, como se explica en [Desarrollo](#desarrollo).
+1. Descargue el `.tns` desde la tabla de arriba. Todos están en la carpeta [`descargas/`](descargas).
 2. Conecte la calculadora y envíe el archivo con **TI-Nspire Computer Link** o **Student Software**, o desde Chrome en
    [nspireconnect.ti.com](https://nspireconnect.ti.com).
 3. Ábralo en *Mis documentos*. Para conservar lo que se escriba, guarde el documento con `ctrl` + `S`.
@@ -78,7 +77,7 @@ Vigas, pórticos y cerchas en 2D. Se dibuja la estructura con el touchpad y la a
 |:---:|:---:|:---:|
 | ![Diagrama de momento](v2/docs/img/02_momento.png) | ![Hardy Cross paso a paso](v2/docs/img/03_cross.png) | ![Línea de influencia](v2/docs/img/04_influencia.png) |
 
-[Guía completa](v2/README.md) · [Pendientes](v2/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Estructural_v2.tns) · [Guía completa](v2/README.md) · [Pendientes](v2/PENDIENTES.md)
 
 ### App Modal 3D
 
@@ -92,7 +91,7 @@ Estructuras 2D y 3D con barras, losas y muros: fuerzas, modos de vibración y re
 |:---:|:---:|:---:|
 | ![Primer modo de un edificio](modal3d/docs/img/11_edificio_modo.png) | ![Derivas por piso](modal3d/docs/img/32_derivas.png) | ![Respuesta en el tiempo](modal3d/docs/img/39_th.png) |
 
-[Guía completa](modal3d/README.md) · [Pendientes](modal3d/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Modal_3D.tns) · [Guía completa](modal3d/README.md) · [Pendientes](modal3d/PENDIENTES.md)
 
 ### App Pórticos
 
@@ -106,7 +105,7 @@ Pórticos, vigas y armaduras planas por el método de la rigidez, con el procedi
 |:---:|:---:|:---:|
 | ![Diagrama de momento](porticos/docs/img/02_momento.png) | ![Rigidez paso a paso](porticos/docs/img/05_rigidez.png) | ![Carga móvil](porticos/docs/img/06_carga_movil.png) |
 
-[Guía completa](porticos/README.md) · [Pendientes](porticos/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Porticos.tns) · [Guía completa](porticos/README.md) · [Pendientes](porticos/PENDIENTES.md)
 
 ### App Suelos
 
@@ -120,7 +119,7 @@ Los cálculos de Mecánica de Suelos I, en 25 módulos, desde el contenido de hu
 |:---:|:---:|:---:|
 | ![Relaciones de fases](suelos/docs/img/02_fases.png) | ![Curva granulométrica](suelos/docs/img/03_curva.png) | ![Proctor](suelos/docs/img/04_proctor.png) |
 
-[Guía completa](suelos/README.md) · [Pendientes](suelos/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Suelos.tns) · [Guía completa](suelos/README.md) · [Pendientes](suelos/PENDIENTES.md)
 
 ### App Suelos II
 
@@ -134,7 +133,7 @@ Los temas de Mecánica de Suelos II, en 20 módulos, con un dibujo del problema 
 |:---:|:---:|:---:|
 | ![Talud por dovelas](suelos2/docs/img/03_dovelas.png) | ![Isócronas](suelos2/docs/img/04_isocronas.png) | ![Ensayo triaxial](suelos2/docs/img/05_triaxial.png) |
 
-[Guía completa](suelos2/README.md) · [Pendientes](suelos2/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Suelos_II.tns) · [Guía completa](suelos2/README.md) · [Pendientes](suelos2/PENDIENTES.md)
 
 ### App Fluidos I
 
@@ -148,7 +147,7 @@ Mecánica de Fluidos I en 40 módulos, con figura a escala y 129 ejemplos resuel
 |:---:|:---:|:---:|
 | ![Compuerta inclinada](fluidos1/docs/img/02_compuerta.png) | ![Presa de gravedad](fluidos1/docs/img/05_presa.png) | ![Memoria de cálculo](fluidos1/docs/img/04_memoria.png) |
 
-[Guía completa](fluidos1/README.md) · [Pendientes](fluidos1/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Fluidos_I.tns) · [Guía completa](fluidos1/README.md) · [Pendientes](fluidos1/PENDIENTES.md)
 
 ### App Fluidos II
 
@@ -162,7 +161,7 @@ El sistema se dibuja con tanques, tubos, bombas, turbinas y válvulas, y la app 
 |:---:|:---:|:---:|
 | ![Red de tuberías](fluidos2/docs/img/01_red.png) | ![Líneas de energía y piezométrica](fluidos2/docs/img/03_perfil.png) | ![Balance de energía](fluidos2/docs/img/05_cascada.png) |
 
-[Guía completa](fluidos2/README.md) · [Pendientes](fluidos2/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Fluidos_II.tns) · [Guía completa](fluidos2/README.md) · [Pendientes](fluidos2/PENDIENTES.md)
 
 ### App Canales
 
@@ -176,7 +175,7 @@ Hidráulica de canales con 15 formas de sección, incluida la natural por puntos
 |:---:|:---:|:---:|
 | ![Secciones](canales/docs/img/02_galeria.png) | ![Energía específica](canales/docs/img/04_energia.png) | ![Resalto hidráulico](canales/docs/img/05_resalto.png) |
 
-[Guía completa](canales/README.md) · [Pendientes](canales/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Canales.tns) · [Guía completa](canales/README.md) · [Pendientes](canales/PENDIENTES.md)
 
 ### App Irrigaciones
 
@@ -190,7 +189,7 @@ Del agua que necesita el cultivo a las obras que la llevan, en 21 módulos que a
 |:---:|:---:|:---:|
 | ![Bocatoma de barraje fijo](irrigaciones/docs/img/03_bocatoma.png) | ![Presión en un lateral de aspersión](irrigaciones/docs/img/04_aspersion.png) | ![Memoria de cálculo](irrigaciones/docs/img/06_memoria.png) |
 
-[Guía completa](irrigaciones/README.md) · [Pendientes](irrigaciones/PENDIENTES.md)
+[Descargar](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/App_Irrigaciones.tns) · [Guía completa](irrigaciones/README.md) · [Pendientes](irrigaciones/PENDIENTES.md)
 
 ## Estructural v1.1
 
@@ -214,7 +213,7 @@ Las apps están escritas en Lua. Cada carpeta se compila y se prueba por separad
 | `tools/` | compilación y capturas |
 | `docs/` | arquitectura e imágenes |
 
-Para generar un `.tns` hacen falta Python 3, `luac` 5.1 y [Luna](https://github.com/ndless-nspire/Luna). Por ejemplo, en Linux:
+Para generar un `.tns` desde el código hacen falta Python 3, `luac` 5.1 y [Luna](https://github.com/ndless-nspire/Luna). Por ejemplo, en Linux:
 
 ```bash
 sudo apt-get install -y lua5.1
