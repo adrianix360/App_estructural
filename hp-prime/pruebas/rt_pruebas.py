@@ -13,4 +13,12 @@ def _sale(c=0, *_):
 L.print = lambda *a: print(*[L.s(x) for x in a])
 L.os_exit = _sale
 L.os_getenv = L.nada
+
+
+def _carga(s):
+    s = s.replace("return ", "").replace("^", "**").replace("math.", "L.math_")
+    return lambda *_: eval(s, {"L": L})
+
+
+L.p_loadstring = _carga
 __import__(sys.argv[1])

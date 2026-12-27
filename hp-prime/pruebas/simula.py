@@ -1,6 +1,6 @@
 """Corre la app empaquetada en MicroPython con una HP Prime de mentira y guarda imágenes de la pantalla.
 
-  python3 pruebas/simula.py guion.py carpeta_de_imagenes      (MICROPYTHON = ruta del ejecutable)
+  python3 pruebas/simula.py app guion.py carpeta_de_imagenes      (MICROPYTHON = ruta del ejecutable)
 La letra es DejaVu Sans, ajustada al ancho medido de la letra de la Prime ("abc" con letra 2 = 19 px).
 """
 import ast
@@ -24,8 +24,13 @@ def color(c):
 def dibuja(ops):
     im = Image.new("RGB", (320, 240), "white")
     d = ImageDraw.Draw(im)
+    franja = Image.new("RGB", (320, 48))
     for o in ops:
-        if o[0] == "r":
+        if o[0] == "g":
+            franja.paste(im.crop(o[5:9]), o[1:3])
+        elif o[0] == "p":
+            im.paste(franja.crop(o[5:9]), o[1:3])
+        elif o[0] == "r":
             _, x, y, w, h, b, f = o
             if w and h:
                 d.rectangle([x, y, x + w - 1, y + h - 1], fill=color(f))
@@ -40,9 +45,9 @@ def dibuja(ops):
 
 
 def main():
-    guion, sale = sys.argv[1:3]
+    quien, guion, sale = sys.argv[1:4]
     mp = os.environ.get("MICROPYTHON", "micropython")
-    app = os.path.join(AQUI, "..", "build", "app")
+    app = os.path.join(AQUI, "..", "build", quien, "app")
     os.makedirs(sale, exist_ok=True)
     with tempfile.TemporaryDirectory() as t:
         for f in os.listdir(app):
@@ -52,7 +57,7 @@ def main():
         letras = "".join(chr(i) for i in range(32, 127)) + "".join(sorted({c for f in os.listdir(app) if f.endswith(".py") for c in open(os.path.join(app, f), encoding="utf-8").read() if ord(c) > 126}))
         with open(os.path.join(t, "anchos.py"), "w", encoding="utf-8") as f:
             f.write("ANCHOS = %r\n" % {k: {c: round(l.getlength(c), 3) for c in letras} for k, l in LETRA.items()})
-        for f in sys.argv[3:]:
+        for f in sys.argv[4:]:
             shutil.copy(f, t)
         r = subprocess.run([mp, "-X", "heapsize=" + os.environ.get("HEAP", "4m"), "main.py"], cwd=t, capture_output=True, text=True, timeout=60)
         print(r.stdout[-3000:], r.stderr[-3000:])

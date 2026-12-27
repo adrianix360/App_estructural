@@ -1,24 +1,22 @@
-APP FLUIDOS II PARA HP PRIME - VERSIÓN DE PRUEBA
+APP {MAYUS} PARA HP PRIME - VERSIÓN DE PRUEBA
 Autor: Adrián Castro Ramírez
 
-Redes de tuberías (Colebrook, Swamee-Jain, Haaland, Hazen-Williams, Manning),
-Hardy Cross, Cornish, gradiente, perfil con líneas de energía y 16 herramientas
-(factor de fricción, bombeo, golpe de ariete, canales...).
+{INTRO}
 
 Es la misma app de la TI-Nspire, traducida. Los cálculos se compararon con la
-original y con EPANET, pero todavía NO se ha probado en una HP Prime real.
-Para eso es esta prueba.
+original, pero todavía NO se ha probado en una HP Prime real.
+Las pruebas en calculadora son justo lo que falta.
 
 
 1. INSTALAR (unos minutos)
 
-   a. Descomprima el .zip. Queda la carpeta "Fluidos II.hpappdir".
+   a. Descomprima el .zip. Queda la carpeta "{APP}.hpappdir".
       No la abra ni le cambie el nombre.
    b. Conecte la calculadora por USB, encendida, y abra HP Connectivity Kit.
-   c. Arrastre la carpeta "Fluidos II.hpappdir" completa y suéltela sobre el
+   c. Arrastre la carpeta "{APP}.hpappdir" completa y suéltela sobre el
       nombre de su calculadora en la ventana del Connectivity Kit.
       (Copiarla dentro de Documentos no funciona.)
-   d. En la calculadora: tecla Apps y toque "Fluidos II".
+   d. En la calculadora: tecla Apps y toque "{APP}".
 
    Necesita un firmware que traiga la app Python (si en Apps aparece "Python",
    sirve). También se puede probar antes en el
@@ -27,8 +25,7 @@ Para eso es esta prueba.
 
 2. USAR
 
-   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
-     Tab, Herram. (las 16 herramientas), Salir y Calcular.
+{USAR}
    - Letras: pulse ALPHA y luego la tecla que lleva esa letra impresa.
      Las teclas de la A a la P funcionan sin ALPHA cuando no se escribe un número.
    - En los números se pueden escribir cuentas: (1+2)*10, raíz y pi con Shift.
@@ -40,26 +37,15 @@ Para eso es esta prueba.
 3. QUÉ PROBAR
 
    A. ¿Abre? ¿Cuántos segundos tarda "Cargando..."?
-   B. Pulse 0 (Ejemplos) y elija el 2, "Tres tanques y un nudo". Toque Calcular.
-      Debe dar: tubo 1 = 220.1 L/s, tubo 2 = 32.35 L/s, tubo 3 = 187.8 L/s
-      y H = 66.345 m en el nudo.
-   C. Con esos resultados, toque Menú, Análisis: Procedimiento, Tablas y Perfil.
-      ¿Se leen bien los textos? ¿Alguno sale cortado, encimado o con cuadritos?
-   D. Ejemplo 4 (red de dos mallas): Menú, Análisis, Hardy Cross.
-      ¿Las iteraciones se muestran como usted las enseña?
-   E. Haga un caso propio: K pone un tanque, B dibuja un tubo entre dos puntos,
-      D pone una descarga. Toque el elemento y Enter para cambiar sus datos.
-   F. Herram., Tuberías, Factor de fricción: Q = 50 L/s, D = 200 mm,
-      rugosidad 0.045 mm, agua a 20 °C. Debe dar f = 0.016343 y Re = 317193.
-   G. Salga, vuelva a entrar: ¿sigue ahí el sistema que dibujó?
-   H. ¿Responden bien las teclas y el dedo? ¿Algo se siente lento?
+{PROBAR}
+   Y en todo: ¿Responden bien las teclas y el dedo? ¿Algo se siente lento?
 
 
 4. SI ALGO FALLA
 
    Anote o tome foto del mensaje y diga qué estaba haciendo. La app deja el
    detalle en el archivo error.txt: en el Connectivity Kit, dentro de la app
-   Fluidos II de su calculadora.
+   {APP} de su calculadora.
    Si dice "memoria" o "MemoryError": con la app elegida, Shift y Plot permite
    subir el valor Heap (viene en 4096).
    Si la app quedara trabada, pulse ON. Si no responde, el botón de reinicio de

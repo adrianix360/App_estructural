@@ -369,8 +369,9 @@ def recorre(n, f):
 
 class Proyecto:
     """Análisis de todos los módulos juntos."""
-    def __init__(self, arboles):
-        self.campos, self.raros, self.clases = {}, set(), {}
+    def __init__(self, arboles, pruebas=()):
+        self.pruebas = pruebas
+        self.campos, self.raros, self.clases, self.heredadas = {}, set(), {}, {}
         self.multi = {}
         metas = []
         def ve(n):
@@ -388,8 +389,8 @@ class Proyecto:
                 if s.k == "asig" and s.ts[0].k == "indice" and s.ts[0].i.k == "cad" and s.ts[0].i.v == "__index": metas.append((a, s.ts[0].o.v))
         for a, c in metas:
             for s in a.cuerpo:
-                if s.k == "asig" and s.ts[0].k == "indice" and s.ts[0].o.k == "var" and s.ts[0].o.v is c and s.es[0].k == "func" and s.es[0].metodo:
-                    self.clases[s.ts[0].i.v] = c.nom
+                if s.k == "asig" and s.ts[0].k == "indice" and s.ts[0].o.k == "var" and s.ts[0].o.v is c and s.es[0].k == "func":
+                    (self.clases if s.es[0].metodo else self.heredadas)[s.ts[0].i.v] = c
 
     def campo(self, nom, e):
         if e is None: self.raros.add(nom)
@@ -449,7 +450,7 @@ NATIVOS = {"clipRect", "drawArc", "drawLine", "drawPolyLine", "drawRect", "drawS
 # patrones escritos sobre bytes UTF-8, que aquí se vuelven operaciones sobre letras
 PATRONES = {
     "[^\x80-\xbf][\x80-\xbf]*$": "quita_ultima", "[%z\x01-\x7f\xc2-\xf4][\x80-\xbf]*$": "quita_ultima",
-    "^.[\x80-\xbf]*": "quita_primera", "[^\x80-\xbf]": "letras", "[%z\x01-\x7f\xc2-\xf4][\x80-\xbf]*": "letras",
+    "^.[\x80-\xbf]*": "quita_primera", "^[%z\x01-\x7f\xc2-\xf4][\x80-\xbf]*": "quita_primera", "[^\x80-\xbf]": "letras", "[%z\x01-\x7f\xc2-\xf4][\x80-\xbf]*": "letras",
 }
 RESERVADAS = set("""False None True and as assert async await break class continue def del elif else except finally for from global
  if import in is lambda nonlocal not or pass raise return try while with print exec
@@ -458,7 +459,8 @@ RESERVADAS = set("""False None True and as assert async await break class contin
 
 # ------------------------------------------------------------------ generador
 class Generador:
-    def __init__(self, arbol, proy, nombre):
+    def __init__(self, arbol, proy, nombre, lazos=None):
+        self.lazos = lazos or {}                     # {(módulo, variable): "guarda" o "libre"}, revisado a mano
         self.p, self.nombre, self.arbol = proy, nombre, arbol
         self.sal, self.sang, self.pre = [], 0, []
         self.cuenta = 0
@@ -568,8 +570,11 @@ class Generador:
         return e.v.py
     def x_global(self, e):
         n = e.nom
-        if n in ("tostring", "tonumber", "type", "pcall", "error", "select", "unpack", "setmetatable", "assert", "print"): return "L." + {"assert": "_assert", "type": "tipo", "tostring": "s", "tonumber": "num", "select": "elige"}.get(n, n)
-        if n in ("platform", "timer", "document", "toolpalette", "on", "cursor", "clipboard"): return "N." + n
+        if n in ("tostring", "tonumber", "type", "pcall", "error", "select", "unpack", "setmetatable", "assert", "print", "next"): return "L." + {"next": "siguiente", "assert": "_assert", "type": "tipo", "tostring": "s", "tonumber": "num", "select": "elige"}.get(n, n)
+        if n in ("platform", "timer", "document", "toolpalette", "on", "cursor", "clipboard", "var"): return "N." + n
+        if n == "require": return "L.pide"
+        if n == "math": return "L.MATH"
+        if n in ("loadstring", "io", "arg", "package") and self.nombre in self.p.pruebas: return "L.p_" + n     # en rt_pruebas.py
         self.aviso(e, "global desconocido: " + n)
 
     def x_indice(self, e):
@@ -653,6 +658,9 @@ class Generador:
             if f.nom == "tostring": return "L.s(%s)" % self.e(e.a[0])
         A = ", ".join(self.arg(e.a))
         if f.k == "indice" and f.o.k != "global" or f.k == "indice" and f.o.nom not in ("math", "string", "table", "coroutine", "os"):
+            c = self.p.heredadas.get(f.i.v) if f.i.k == "cad" and f.o.k == "var" else None
+            if c and f.o.v is not c and f.o.v.fun is not self.arbol:          # función de la clase llamada con un punto
+                return '%s["__mt"]["%s"](%s)' % (self.var(f.o), f.i.v, A)
             return "%s[%s](%s)" % (self.e(f.o), self.e(f.i), A)
         if f.k == "func": return "(%s)(%s)" % (self.e(f), A)
         return "%s(%s)" % (self.e(f), A)
@@ -687,7 +695,9 @@ class Generador:
         r = []
         for v in sorted(f.libres, key=lambda v: v.nom):
             if v.fun is self.fun and v.lazo and v is not propio:
-                if v.asig_capt or any(p > f.pos for p in v.pos): self.aviso(f, "una función del lazo comparte la variable '%s', que cambia después" % v.nom)
+                q = self.lazos.get((self.nombre, v.nom))
+                if q == "libre": continue             # la función no sobrevive a la vuelta: comparte la variable
+                if not q and (v.asig_capt or any(p > f.pos for p in v.pos)): self.aviso(f, "una función del lazo comparte la variable '%s', que cambia después" % v.nom)
                 r.append(v)
         return r
 
@@ -795,6 +805,7 @@ class Generador:
     def destino(self, t):
         if t.k == "var": return self.var(t)
         if t.k == "indice": return "%s[%s]" % (self.e(t.o), self.e(t.i))
+        if t.k == "global" and t.nom == "_": return "_"            # valor que no interesa
         self.aviso(t, "no se puede asignar a " + t.k)
 
     def s_asig(self, s):
@@ -917,8 +928,8 @@ def cadena(s):
     return "".join(out) + '"'
 
 
-def traducir(fuentes):
+def traducir(fuentes, lazos=None, pruebas=()):
     """fuentes: {nombre con puntos: código Lua}. Devuelve {nombre de archivo sin .py: código Python}."""
     arb = {n: Analizador(s, n).programa() for n, s in fuentes.items()}
-    p = Proyecto(arb)
-    return {n.replace(".", "_"): Generador(a, p, n).todo() for n, a in arb.items()}
+    p = Proyecto(arb, pruebas)
+    return {n.replace(".", "_"): Generador(a, p, n, lazos).todo() for n, a in arb.items()}

@@ -5,6 +5,8 @@ import math
 huge = float("inf")
 nan = huge - huge
 math_huge, math_pi = huge, math.pi
+MATH = {}                                    # "math" como tabla: sin math.evalStr (en la Prime no hay CAS desde Python)
+math_evalStr = math_getEvalSettings = math_setEvalSettings = None
 
 
 class Error(Exception):
@@ -142,6 +144,17 @@ def ii(x):
         i += 1
 
 
+def siguiente(x, k=None):
+    """next(t [, k])"""
+    ya = k is None
+    for q in x:
+        if ya and x[q] is not None and q != "__mt":
+            return q, x[q]
+        if q == k:
+            ya = True
+    return None
+
+
 def pk(x):
     nu, ot = [], []
     for k in x:
@@ -236,6 +249,12 @@ def unpack(x, i=1, j=None):
 
 
 def setmetatable(x, m):
+    b = m.get("__index")
+    if b is not None and b is not m:         # un solo objeto que hereda de b: lo suyo tapa lo heredado
+        m = dict(b)
+        for k in x:
+            if type(k) is str:
+                m[k] = x[k]
     x["__mt"] = m
     return x
 
@@ -298,6 +317,10 @@ def math_ceil(x):
 
 def math_rad(x):
     return x * (math.pi / 180)
+
+
+def math_deg(x):
+    return x * (180 / math.pi)
 
 
 def math_sqrt(x):
@@ -617,75 +640,132 @@ def _cumple(c, p, i, f):
     return not si
 
 
-def _va(x, i, p, j, cap):
-    """Compara x desde i con p desde j. Devuelve dónde termina o None."""
-    np, nx = len(p), len(x)
+_prog = {}                                   # patrón -> partes, para no volver a leerlo
+
+
+def _compila(p):
+    """Partes del patrón: (qué, letras ya vistas, texto): qué es "(", ")", "$", "f" o la repetición: "", "?", "*", "+", "-"."""
+    r, j, np = [], 1 if p[:1] == "^" else 0, len(p)
     while j < np:
         c = p[j]
-        if c == "(":
+        if c == "(" or c == ")" or c == "$" and j + 1 == np:
+            r.append((c, None, None))
+            j += 1
+        elif c == "%" and p[j + 1] == "f":
+            f = _fin(p, j + 2)
+            r.append(("f", {}, p[j + 2:f]))
+            j = f
+        else:
+            f = _fin(p, j)
+            m = p[f] if f < np and p[f] in "?*+-" else ""
+            r.append((m, {}, p[j:f]))
+            j = f + len(m)
+    if len(_prog) > 60:
+        _prog.clear()
+    _prog[p] = r
+    return r
+
+
+def _va(x, i, P, j, cap):
+    """Compara x desde i con las partes P desde j. Devuelve dónde termina o None."""
+    np, nx = len(P), len(x)
+    while j < np:
+        m, v_, q = P[j]
+        j += 1
+        if m == "":
+            if i >= nx:
+                return None
+            c = x[i]
+            r = v_.get(c)
+            if r is None:
+                r = v_[c] = _cumple(c, q, 0, len(q))
+            if not r:
+                return None
+            i += 1
+        elif m == "(":
             cap.append([i, None])
-            r = _va(x, i, p, j + 1, cap)
+            r = _va(x, i, P, j, cap)
             if r is None:
                 cap.pop()
             return r
-        if c == ")":
+        elif m == ")":
             for q in reversed(cap):
                 if q[1] is None:
                     break
             q[1] = i
-            r = _va(x, i, p, j + 1, cap)
+            r = _va(x, i, P, j, cap)
             if r is None:
                 q[1] = None
             return r
-        if c == "$" and j + 1 == np:
+        elif m == "$":
             return i if i == nx else None
-        f = _fin(p, j)
-        m = p[f] if f < np else ""
-        if m == "?":
-            if i < nx and _cumple(x[i], p, j, f):
-                r = _va(x, i + 1, p, f + 1, cap)
-                if r is not None:
-                    return r
-            j = f + 1
-            continue
-        if m == "*" or m == "+":
-            k = i
-            while k < nx and _cumple(x[k], p, j, f):
+        elif m == "f":                       # frontera: la letra de antes no cumple y la siguiente sí
+            a, b = x[i - 1] if i else "\0", x[i] if i < nx else "\0"
+            if _cumple(a, q, 0, len(q)) or not _cumple(b, q, 0, len(q)):
+                return None
+        else:
+            k, t_ = i, 1 if m == "?" else nx
+            while k < nx and (m != "-" or k == i):
+                if k - i >= t_:
+                    break
+                c = x[k]
+                r = v_.get(c)
+                if r is None:
+                    r = v_[c] = _cumple(c, q, 0, len(q))
+                if not r:
+                    break
                 k += 1
-            a = i + (1 if m == "+" else 0)
+            if m == "-":
+                while True:
+                    r = _va(x, i, P, j, cap)
+                    if r is not None:
+                        return r
+                    if i < nx and _cumple(x[i], q, 0, len(q)):
+                        i += 1
+                    else:
+                        return None
+            a = i + 1 if m == "+" else i
             while k >= a:
-                r = _va(x, k, p, f + 1, cap)
+                r = _va(x, k, P, j, cap)
                 if r is not None:
                     return r
                 k -= 1
             return None
-        if m == "-":
-            while True:
-                r = _va(x, i, p, f + 1, cap)
-                if r is not None:
-                    return r
-                if i < nx and _cumple(x[i], p, j, f):
-                    i += 1
-                else:
-                    return None
-        if i >= nx or not _cumple(x[i], p, j, f):
-            return None
-        i += 1
-        j = f
     return i
+
+
+# patrones que solo pueden aparecer si el texto tiene esto
+_PIDE = {"%s%s+": "  ", "%s%s+%(": "  ", "([;,:])%s%s+": "  ", "%.$": ".", "%s*@%s*": "@", "%*": "*"}
 
 
 def _busca(x, p, i):
     """(inicio, fin, capturas) de la primera coincidencia desde i, o None"""
-    an = p[:1] == "^"
-    j = 1 if an else 0
-    while i <= len(x):
+    q = _PIDE.get(p)
+    if q and q not in x:
+        return None
+    P = _prog.get(p) or _compila(p)
+    if p[:1] == "^":
         cap = []
-        f = _va(x, i, p, j, cap)
+        f = _va(x, i, P, 0, cap)
+        return None if f is None else (i, f, [x[a:b] for a, b in cap])
+    m, v_, q = P[0] if P else ("$", None, None)
+    nx = len(x)
+    while i <= nx:
+        if m == "" or m == "+":              # la primera letra decide si vale la pena comparar
+            while i < nx:
+                c = x[i]
+                r = v_.get(c)
+                if r is None:
+                    r = v_[c] = _cumple(c, q, 0, len(q))
+                if r:
+                    break
+                i += 1
+            if i >= nx:
+                return None
+        cap = []
+        f = _va(x, i, P, 0, cap)
         if f is not None:
             return i, f, [x[a:b] for a, b in cap]
-        if an:
-            return None
         i += 1
     return None
 
@@ -724,6 +804,9 @@ def s_gsub(x, p, por, veces=None):
         f = _RAP.get(p)
         if f:
             return f(x)
+    r = _PIDE.get(p)
+    if r and r not in x:
+        return x
     r, i, k = [], 0, 0
     while i <= len(x) and (veces is None or k < veces):
         q = _busca(x, p, i)

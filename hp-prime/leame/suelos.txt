@@ -1,0 +1,14 @@
+Mecánica de Suelos I: 25 módulos con datos, resultados, gráfico y memoria paso
+a paso (fases, granulometría, límites, SUCS y AASHTO, Proctor, agua, esfuerzos).
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab, Ejemplo o Guía, Salir y Resolver. En Datos, toque una casilla y escriba.
+   - En el gráfico, deslice el dedo para leer la curva; + y - acercan.
+---
+   B. Fases del suelo, Contenido de humedad: Tara 20, Tara+húm. 120, Tara+seco 100.
+      Toque Resolver. Debe dar w = 25 %.
+   C. Granulometría, Tamizado y curva: toque Ejemplo y elija el 1.
+      Debe dar D10 = 0.148, D30 = 2, D60 = 10.1, Cu = 68.2 y Cc = 2.68.
+   D. Con ese ejemplo, pase con Tab por Resultados, Gráfico y Memoria.
+      ¿Se leen bien los textos? ¿Alguno sale cortado, encimado o con cuadritos?
+   E. Salga, vuelva a entrar: ¿siguen ahí los datos que escribió?

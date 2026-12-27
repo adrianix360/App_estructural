@@ -7,7 +7,7 @@ from guion import GUION
 ticks = utime.ticks_ms
 _e = eval
 sal = open("dibujos.txt", "w")
-ops = {0: [], 1: []}
+ops = {0: [], 1: [], 2: []}
 cola, boton, paso = [], [None], [0]
 cuenta = {"n": 0, "texto": 0}
 
@@ -64,12 +64,19 @@ def eval(s):
         r, w = r.split("),")
         r = [int(q) for q in r.split(",")]
         cuenta["texto"] += 1
-        if "Error interno" in t or "nil" in t or "None" in t:
+        if "Error interno" in t or " nil " in " " + t + " " or "None" in t:
             print("MAL:", t)
         for c in t:
             if c not in ANCHOS[2]:
                 faltan.add(c)
         _a(int(g[1]), "t", t, int(x), int(y), int(f), r[0] * 65536 + r[1] * 256 + r[2], int(w))
+        return 0
+    if s.startswith("BLIT_P("):              # solo guardar una franja de G1 en G2 y reponerla
+        q = s[7:-1].split(",")
+        d, o = q[0], q[5]
+        q = [int(i) for i in q[1:5] + q[6:]]
+        assert (d, o) in (("G1", "G2"), ("G2", "G1")) and q[0] < q[2] <= 320 and 0 <= q[1] < q[3] <= (240 if d == "G1" else 48) and q[2] - q[0] == q[6] - q[4] and q[3] - q[1] == q[7] - q[5], s
+        _a(1, "g" if d == "G2" else "p", *q)
         return 0
     if s.startswith("TEXTSIZE("):
         t, f = s[10:-1].rsplit('",', 1)

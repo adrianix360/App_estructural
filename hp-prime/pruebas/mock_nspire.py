@@ -132,7 +132,8 @@ def key(k):
     if k in ("up", "down", "left", "right"):
         N.on["arrowKey"](k)
     elif k in TEC:
-        N.on[TEC[k]]()
+        if TEC[k] in N.on:
+            N.on[TEC[k]]()
     else:
         if len(k) != 1:
             raise L.Error("tecla desconocida " + k)

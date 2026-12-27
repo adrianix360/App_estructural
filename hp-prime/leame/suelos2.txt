@@ -1,0 +1,14 @@
+Mecánica de Suelos II: incremento de esfuerzos, consolidación, resistencia,
+empujes y muros, taludes, zapatas y pilotes, con gráficos y memoria.
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab, Guía, Salir y Calcular. En Datos, toque una casilla y escriba. Dentro
+     de una tabla, el botón Fila + agrega un renglón.
+   - En los gráficos, deslice el dedo para moverlos; + y - acercan.
+---
+   B. Consolidación, Ensayo edométrico: toque Calcular. Debe dar Cc = 0.2658,
+      Cr = 0.03322 y un esfuerzo de preconsolidación de 178.4 kPa.
+   C. Pase con Tab por Resultados, Gráficos y Memoria.
+      ¿Se leen bien los textos? ¿Alguno sale cortado, encimado o con cuadritos?
+   D. Taludes: calcule un ejemplo. Es de lo más lento de la app: ¿cuánto tarda?
+   E. Salga, vuelva a entrar: ¿siguen ahí los datos que escribió?

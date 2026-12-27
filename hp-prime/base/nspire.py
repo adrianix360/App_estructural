@@ -52,7 +52,15 @@ def _menu(m):
     E.menu = m
 
 
+def _lista(nom):
+    """var.recall: las listas t, sa y ag de la TI son aquí L1, L2 y L1 de la calculadora."""
+    import hpprime
+    x = hpprime.eval({"t": "L1", "sa": "L2", "ag": "L1"}[nom])
+    return {i + 1: x[i] for i in range(len(x))}
+
+
 on = {}
+var = {"recall": _lista}
 platform = {"window": Ventana()}
 timer = {"start": _inicia, "stop": _para, "getMilliSecCounter": ticks}
 document = {"markChanged": _cambio}

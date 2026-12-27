@@ -42,6 +42,14 @@ def texto(s, x, y, f, c, w=320):
     hp.eval('TEXTOUT_P("' + _esc(s) + '",G1,' + str(x) + ',' + str(y) + ',' + str(f) + ',RGB(' + str(c >> 16) + ',' + str((c >> 8) & 255) + ',' + str(c & 255) + '),' + str(w) + ')')
 
 
+def _copia(d, x, y, sx, o, sy, sy2, w):
+    """Copia un rectángulo de ancho w del dibujo o al d."""
+    try:
+        hp.eval("BLIT_P(G%d,%d,%d,%d,%d,G%d,%d,%d,%d,%d)" % (d, x, y, x + w, y + sy2 - sy, o, sx, sy, sx + w, sy2))
+    except Exception:
+        pass                                 # sin esto solo se ve una letra asomada
+
+
 class GC:
     def __init__(self, w, h):
         self.w, self.h = w, h
@@ -84,9 +92,19 @@ class GC:
             if not s:
                 return
         w = self.x1 - x
+        # la letra que se asoma del recorte: se guarda esa franja y se repone encima
+        z = y + ALTURA[f] + 3
+        a = (y, self.y0, 0) if y < self.y0 else None
+        b = (self.y1, z, 24) if z > self.y1 and self.y1 < self.h else None
+        if a or b:
+            w = min(w, ancho(s, f) + 2)
+            for q in (a, b):
+                q and _copia(2, 0, q[2], x, G, max(0, q[0]), q[1], w)
         texto(s, x, y, f, self.c, w)
         if self.negrita and w > 1:
             texto(s, x + 1, y, f, self.c, w - 1)
+        for q in (a, b):
+            q and _copia(G, x, max(0, q[0]), 0, 2, q[2], q[2] + q[1] - max(0, q[0]), w)
 
     def fillRect(self, x, y, w, h):
         x, y = int(x), int(y)
@@ -226,6 +244,7 @@ class GC:
 
 def prepara():
     hp.dimgrob(G, ANCHO, ALTO, 0xFFFFFF)
+    hp.dimgrob(2, ANCHO, 48, 0xFFFFFF)
 
 
 def muestra():

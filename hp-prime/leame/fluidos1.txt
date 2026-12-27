@@ -1,0 +1,15 @@
+Mecánica de Fluidos I: propiedades, manometría, fuerzas sobre superficies y
+compuertas, presas, flotación, equilibrio relativo, Bernoulli y cantidad de
+movimiento, con figura a escala y memoria paso a paso.
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab, Ejemplo o Guía, Salir y Resolver. En Datos, toque una casilla y escriba.
+   - En "Hallar" se elige qué dato buscar; la app lo encuentra por iteración.
+---
+   B. Superficies planas, Compuerta inclinada: toque Ejemplo y elija el 1.
+      Toque Resolver. Debe dar F = 79.081 kN y hcp = 2.4 m.
+   C. Pase con Tab por Resultados, Figura y Memoria.
+      ¿Se leen bien los textos? ¿Alguno sale cortado, encimado o con cuadritos?
+   D. En ese módulo, Ejemplo 6 (nivel para una fuerza dada): debe dar ys = 2.3587 m.
+      ¿Cuánto tarda? Es una búsqueda y es de lo más lento de la app.
+   E. Salga, vuelva a entrar: ¿siguen ahí los datos que escribió?

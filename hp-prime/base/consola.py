@@ -23,7 +23,7 @@ ESC, ENTER, DEL, ALPHA, MAYUS, MENU = 4, 30, 19, 36, 41, 13
 SALIR = (0, 5, 10)                           # Apps, Home, CAS
 REPITE = (2, 12, 7, 8, 19)
 
-D = W = H = A = Z = I = None                 # módulos de la app
+D = I = F = None                             # diálogos e inicio de la app; F: perfil.py, lo propio de cada app
 
 
 class S:                                     # estado del teclado y del dedo
@@ -102,7 +102,7 @@ def numeros():
         if d["kind"] != "form":
             return False
         return d["campos"][d["idx"]].get("tipo") != "texto"
-    return H["modo"] == "herr" and A.get("mod") is not None and A.get("tab") == 1
+    return F.numeros()
 
 
 def pulsa(k):
@@ -129,7 +129,7 @@ def pulsa(k):
     elif k == DEL:
         on["backspaceKey"]()
     elif k == MENU:
-        on["contextMenu"]()
+        _menu()
     elif k in SALIR:
         S.fin = True
     elif k == 11 or k == 9:                  # Num, View
@@ -147,6 +147,8 @@ def pulsa(k):
                 c = ")" if S.paren > 0 else "("
             else:
                 c = CUENTAS.get(k) or CIFRAS.get(k)
+                if k == 31 and D["activo"]() is None and not F.escribiendo():
+                    return                   # la E de un número va después de una cifra; sola sería el atajo "ejemplo"
         else:
             c = CIFRAS.get(k)
         if c is None:
@@ -165,17 +167,40 @@ def pulsa(k):
 
 def _guia():
     if D["activo"]() is None:
-        (A["guia"] if H["modo"] == "herr" else H["guia"])()
+        F.guia()
         E.pintar = True
+
+
+def _menu():
+    """La tecla menu de la TI: el menú propio de la app o, si no tiene, el del documento en dos listas."""
+    if "contextMenu" in N.on:
+        N.on["contextMenu"]()
+        return
+    if D["activo"]() is not None or not E.menu:
+        return
+    M = [E.menu[i] for i in range(1, L.n(E.menu) + 1)]
+    if len(M) == 1:
+        _submenu(M[0])
+    else:
+        D["menu"]({"titulo": "Menú", "items": _tabla([m[1] for m in M]), "ancho": 250, "elegir": lambda i, *_: _submenu(M[i - 1])})
+    E.pintar = True
+
+
+def _tabla(a):
+    return {i + 1: a[i] for i in range(len(a))}
+
+
+def _submenu(m):
+    P = [m[i] for i in range(2, L.n(m) + 1) if type(m[i]) is dict]
+    D["menu"]({"titulo": m[1], "items": _tabla([p[1] for p in P]), "ancho": 300, "elegir": lambda i, *_: P[i - 1][2]()})
+    E.pintar = True
 
 
 # ---------------------------------------------------------------- barra de abajo
 def botones():
     if D["activo"]() is not None:
         return ("Esc", "", "Campo", "", "", "Enter")
-    if H["modo"] == "herr":
-        return ("Esc", "Red", "Tab", "Guía", "Salir", "Calcular" if A.get("mod") is not None else "Abrir")
-    return ("Esc", "Menú", "Tab", "Herram.", "Salir", "Calcular")
+    return F.botones()
 
 
 def toca_barra(x):
@@ -184,24 +209,17 @@ def toca_barra(x):
     if b == "Esc":
         pulsa(ESC)
     elif b == "Menú":
-        on["contextMenu"]()
+        _menu()
     elif b == "Tab" or b == "Campo":
         on["tabKey"]()
-    elif b == "Enter" or b == "Abrir":
+    elif b == "Enter":
         on["enterKey"]()
-    elif b == "Herram.":
-        H["modulos"]()
-    elif b == "Red":
-        A["cerrar"]()
     elif b == "Guía":
         _guia()
     elif b == "Salir":
         S.fin = True
-    elif b == "Calcular":
-        if H["modo"] == "herr":
-            A["calcular"](2)
-        elif E.periodo is None:
-            H["calcular"]()
+    else:
+        F.toca(b)
     E.pintar = True
 
 
@@ -253,19 +271,7 @@ def _arrastra(x, y):
     u, v = S.ult
     if I.get("activa"):
         return
-    if D["activo"]() is None and H["modo"] != "herr":
-        if W["activo"]() is None or W["activo"]() is False:
-            if H.get("menu") is None and (H["tool"] == "sel" or Z.get("r")):
-                Z["mover"](x - u, y - v)
-                S.ult = (x, y)
-                E.pintar = True
-            else:
-                N.on["mouseMove"](x, y)
-                S.ult = (x, y)
-            return
-    elif D["activo"]() is None and A.get("tab") == 3:
-        z = A["est"][A["mod"]["id"]]["z"]
-        z["dx"], z["dy"] = z["dx"] + x - u, z["dy"] + y - v
+    if D["activo"]() is None and F.arrastra(x, y, u, v):
         S.ult = (x, y)
         E.pintar = True
         return
@@ -280,7 +286,7 @@ def toque():
         if S.dedo is not None:
             x, y = S.ult if S.movio else S.dedo
             tocar = not S.movio
-            if S.movio and D["activo"]() is None and H["modo"] != "herr" and H["tool"] != "sel" and not Z.get("r"):
+            if S.movio and S.dedo[1] < 240 - BARRA and not I.get("activa") and D["activo"]() is None and F.suelta():
                 tocar = True                 # el trazo termina donde se levanta el dedo
             S.dedo = None
             if tocar:
@@ -296,6 +302,8 @@ def toque():
         S.dedo = S.ult = d
         S.movio = False
     elif S.movio or abs(d[0] - S.dedo[0]) + abs(d[1] - S.dedo[1]) > 9:
+        if not S.movio and S.dedo[1] < 240 - BARRA and not I.get("activa") and D["activo"]() is None:
+            F.empieza(S.dedo[0], S.dedo[1])
         S.movio = True
         if S.dedo[1] < 240 - BARRA:
             _arrastra(min(d[0], 319), min(d[1], E.alto - 1))
@@ -406,10 +414,10 @@ def paso():
 
 
 def abre():
-    global D, W, H, A, Z, I
+    global D, I, F
     import main_app                          # conecta los eventos
-    D, W, H, A = L.pide("ui.dialogo"), L.pide("ui.visor"), L.pide("ui.herramientas"), L.pide("ui.app")
-    Z, I = L.pide("ui.lienzo"), L.pide("ui.inicio")
+    import perfil
+    D, I, F = L.pide("ui.dialogo"), L.pide("ui.inicio"), perfil
     L.aliento = aliento
     S.gc = P.GC(E.ancho, E.alto)
     N.on["construction"]()

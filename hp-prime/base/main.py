@@ -1,7 +1,8 @@
-# App Fluidos II para HP Prime. Autor: Adrián Castro Ramírez.
-# Traducida de la versión para TI-Nspire (carpeta hp-prime del repositorio).
+# Arranque de la app en la HP Prime. Autor: Adrián Castro Ramírez.
+# La app está traducida de la versión para TI-Nspire (carpeta hp-prime del repositorio).
 import gc
 import hpprime as hp
+from info import NOMBRE, PRECARGA            # los escribe construir.py
 
 
 def _ev(s, d=None):
@@ -22,10 +23,9 @@ def _avance(i, n):
 
 def _arranca():
     hp.fillrect(0, 0, 0, 320, 240, 0xFFFFFF, 0xFFFFFF)
-    _ev('TEXTOUT_P("App Fluidos II",G0,96,96,4,RGB(20,20,20),200)')
+    _ev('TEXTOUT_P("' + NOMBRE + '",G0,96,96,4,RGB(20,20,20),200)')
     _ev('TEXTOUT_P("Cargando...",G0,128,126,2,RGB(90,90,110),200)')
-    L = ("lua_rt", "nspire", "pantalla", "core_modulos", "core_red", "core_metodo", "core_diseno", "ui_graf",
-         "ui_dialogo", "ui_paneles", "ui_herramientas", "ui_app")
+    L = ("lua_rt", "nspire", "pantalla") + PRECARGA
     for i in range(len(L)):
         _avance(i, len(L))
         __import__(L[i])
@@ -71,5 +71,5 @@ finally:
     if _sep is not None:
         _ev("HSeparator:=%d" % int(_sep))
     hp.fillrect(0, 0, 0, 320, 240, 0xFFFFFF, 0xFFFFFF)
-    _ev('TEXTOUT_P("App Fluidos II cerrada.",G0,90,100,2,RGB(20,20,20),270)')
+    _ev('TEXTOUT_P("' + NOMBRE + ' cerrada.",G0,90,100,2,RGB(20,20,20),270)')
     _ev('TEXTOUT_P("Pulse Apps para volver a la lista de aplicaciones.",G0,16,120,2,RGB(90,90,110),300)')
