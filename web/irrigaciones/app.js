@@ -29,7 +29,7 @@ const DIB = {
   DI4: agua('M0 26H84V80H0Z', AG) + agua('M92 68Q104 72 200 72V80H92Z', AG) + lleno('M84 8H92V62H84Z', GO) + linea('M0 82H200', INK, 3.5) + linea('M0 26H84M92 64Q106 71 200 72', AZ, 3) + flecha(102, 76, 136, 76) + linea('M88 8V2M78 3H98', INK, 4) + mata(172, 70, 0.8),
 };
 const HERO = `<svg viewBox="0 0 420 190" aria-hidden="true"><path d="M0 132Q26 122 52 132T104 132T156 132T208 132T260 132T312 132T364 132T420 132V190H0Z" fill="#c9a878"/><path d="M0 158H420V190H0Z" fill="#a9824e"/>${[40, 92, 144, 276, 328, 380].map((x) => mata(x, 134, 1.5)).join('')}<path d="M210 134V52" stroke="#17212b" stroke-width="7"/><path d="M196 52H224" stroke="#17212b" stroke-width="9" stroke-linecap="round"/><g class="riego" fill="none" stroke="#1f7fae" stroke-width="4" stroke-dasharray="3 11" stroke-linecap="round"><path d="M196 48Q120 -20 26 78"/><path d="M198 46Q150 0 90 78"/><path d="M224 48Q300 -20 394 78"/><path d="M222 46Q270 0 330 78"/></g></svg>`;
-const NOM = { b: 'Ancho del fondo', z: 'Talud (horizontal/vertical)', n: 'n de Manning', p: 'Pendiente del fondo' };
+const NOM = { b: 'Ancho del fondo', t: 'Talud (horizontal/vertical)', n: 'n de Manning', p: 'Pendiente del fondo' };
 // «Canal arriba: base b» se muestra en su grupo como «Ancho del fondo»
 const arregla = (s) => {
   const m = /^(Canal[^:]*): (base b|talud z|n|pendiente)$/.exec(s);
