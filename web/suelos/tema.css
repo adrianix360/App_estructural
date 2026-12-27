@@ -1,0 +1,3 @@
+:root { --acento: #95591f; --acento-osc: #6d3f14; --acento-cl: #f7ecdd; --acento-2: #ddb988; --fondo: #f5f3f0; }
+.granos circle { animation: cae .7s cubic-bezier(.3, .1, .4, 1.3) backwards; } .granos circle:nth-child(3n) { animation-delay: .12s; } .granos circle:nth-child(3n + 1) { animation-delay: .24s; }
+@keyframes cae { from { transform: translateY(-60px); opacity: 0; } }

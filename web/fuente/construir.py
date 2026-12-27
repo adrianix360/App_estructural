@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Arma los motores de la versión web a partir del código Lua de las apps, que no se modifica.
+
+Uso: python3 -I web/fuente/construir.py [carpeta con node_modules/wasmoon-lua5.1 y esbuild]
+Sin la carpeta solo rehace los motor.json; con ella rehace también comun/lua51.js (intérprete de Lua, licencia MIT)."""
+import base64, json, os, shutil, subprocess, sys
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.dirname(AQUI)
+REPO = os.path.dirname(WEB)
+# app web -> carpeta de la app, módulos de pantalla que también hacen falta
+APPS = {
+    "canales": ("canales", ["ui/unidades", "ui/graf", "ui/vistas", "ui/tema", "ui/dialogo"]),
+    "suelos": ("suelos", []),
+    "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"]),
+}
+# cambios mínimos en archivos de dibujo: (archivo, antes, después)
+AJUSTES = {
+    ("canales", "ui/graf"): [("return floor(max(-LIM, min(LIM, v)) + 0.5)", "return max(-LIM, min(LIM, v))")],  # sin redondear a pixeles
+    ("estructural", "ui/memoria"): [("\nreturn M\n", """
+-- acceso para la página web
+M.web = {
+  metodo = function(i) local met = cargar(M.METODOS[i]); local si, por = aplica(met); return met, si, por end,
+  opciones = lista_opciones,
+  fijar = function(id, v)
+    local o
+    for _, q in ipairs(lista_opciones()) do if q.id == id then o = q end end
+    if v and o and o.tipo == "num" then v = { (o.factor and v / o.factor or v) / LG.f, largo = true } end
+    fijar_opcion(id, v)
+  end,
+}
+return M
+""")],
+}
+
+
+def leer(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
+def motor(app):
+    carpeta, ui = APPS[app]
+    src = os.path.join(REPO, carpeta, "src")
+    mods = list(ui)
+    for d in sorted(os.listdir(src)):
+        if d != "ui" and os.path.isdir(os.path.join(src, d)):
+            mods += sorted(d + "/" + f[:-4] for f in os.listdir(os.path.join(src, d)) if f.endswith(".lua"))
+    out = [leer(os.path.join(AQUI, "comun.lua"))]
+    previo = os.path.join(AQUI, "previo-" + app + ".lua")
+    if os.path.exists(previo):
+        out.append(leer(previo))
+    for m in mods:
+        t = leer(os.path.join(src, m + ".lua"))
+        for a, b in AJUSTES.get((app, m), []):
+            assert t.count(a) == 1, (app, m, a)
+            t = t.replace(a, b)
+        out.append('package.preload["%s"] = function(...)\n%s\nend' % (m.replace("/", "."), t))
+    out.append("do\n" + leer(os.path.join(AQUI, "puente-" + app + ".lua")) + "\nend")
+    with open(os.path.join(WEB, app, "motor.json"), "w", encoding="utf-8") as f:
+        json.dump({"lua": "\n".join(out)}, f, ensure_ascii=False)
+    print(app, len(mods), "módulos")
+
+
+def interprete(npm):
+    pk = os.path.join(npm, "node_modules", "wasmoon-lua5.1")
+    js = leer(os.path.join(pk, "dist", "index.mjs"))
+    clave = "b = await La(b);"
+    assert js.count(clave) == 1
+    js = js.replace(clave, "b = await WebAssembly.instantiate(WASM, b);")  # el .wasm va dentro del .js
+    with open(os.path.join(pk, "dist", "liblua5.1.wasm"), "rb") as f:
+        b64 = base64.b64encode(f.read()).decode()
+    tmp = os.path.join(npm, "lua_web.mjs")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write('const WASM = Uint8Array.from(atob("' + b64 + '"), (c) => c.charCodeAt(0));\n' + js)
+    subprocess.run([os.path.join(npm, "node_modules", ".bin", "esbuild"), tmp, "--bundle", "--format=esm", "--minify", "--target=es2020", "--log-level=error",
+                    "--external:module", "--external:node:*", "--outfile=" + os.path.join(WEB, "comun", "lua51.js")], check=True)
+    shutil.copy(os.path.join(pk, "LICENSE"), os.path.join(WEB, "comun", "LICENCIA-wasmoon.txt"))
+
+
+if __name__ == "__main__":
+    for a in APPS:
+        if os.path.exists(os.path.join(AQUI, "puente-" + a + ".lua")):
+            motor(a)
+    if len(sys.argv) > 1:
+        interprete(os.path.abspath(sys.argv[1]))
