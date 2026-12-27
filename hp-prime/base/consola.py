@@ -1,0 +1,435 @@
+# consola.py - Teclado, pantalla táctil, barra de abajo, guardado y ciclo principal en la HP Prime.
+import gc
+import hpprime as hp
+import lua_rt as L
+import nspire as N
+import pantalla as P
+
+E = N.E
+BARRA = 20                                   # alto de la barra táctil de abajo
+E.ancho, E.alto = 320, 240 - BARRA
+
+# ---------------------------------------------------------------- teclado
+# código de tecla -> letra impresa en la tecla (con ALPHA)
+LETRAS = {14: "a", 15: "b", 16: "c", 17: "d", 18: "e", 20: "f", 21: "g", 22: "h", 23: "i", 24: "j", 25: "k", 26: "l",
+          27: "m", 28: "n", 29: "o", 31: "p", 32: "q", 33: "r", 34: "s", 35: "t", 37: "u", 38: "v", 39: "w", 40: "x",
+          42: "y", 43: "z", 49: " "}
+CIFRAS = {32: "7", 33: "8", 34: "9", 35: "/", 37: "4", 38: "5", 39: "6", 40: "*", 42: "1", 43: "2", 44: "3", 45: "-",
+          47: "0", 48: ".", 49: " ", 50: "+"}
+CUENTAS = {20: "^", 26: "\u00b2", 27: "-", 29: ",", 31: "e"}       # solo donde se escriben números
+SHIFT = {26: "\u221a(", 44: "\u03c0", 28: ")"}
+FLECHA = {2: "up", 12: "down", 7: "left", 8: "right"}
+ESC, ENTER, DEL, ALPHA, MAYUS, MENU = 4, 30, 19, 36, 41, 13
+SALIR = (0, 5, 10)                           # Apps, Home, CAS
+REPITE = (2, 12, 7, 8, 19)
+
+D = W = H = A = Z = I = None                 # módulos de la app
+
+
+class S:                                     # estado del teclado y del dedo
+    alpha = shift = False
+    antes = 0
+    visto = {}
+    rep, t_rep = -1, 0
+    dedo = None                              # (x, y) al tocar
+    ult = None
+    movio = False
+    paren = 0
+    t_cambio = 0
+    fin = False
+    gc = None
+    t_pinta = 0
+
+
+def _gk():
+    try:
+        return int(hp.eval("GETKEY"))
+    except Exception:
+        return -1
+
+
+def teclas():
+    """Códigos de las teclas pulsadas desde la última vez, con repetición de flechas y borrar."""
+    r, t = [], N.ticks()
+    v = S.visto
+    k = _gk()
+    while k >= 0 and len(r) < 12:
+        if t - v.get(k, -1000) > 160 or v.get(-1 - k) == 1:     # la misma pulsación no se cuenta por las dos vías
+            r.append(k)
+            v[k], v[-1 - k] = t, 1
+        k = _gk()
+    m = hp.keyboard()
+    n = m & ~S.antes
+    S.antes = m
+    k = 0
+    while n:
+        if n & 1:
+            if k not in r and (t - v.get(k, -1000) > 160 or v.get(-1 - k) == 2):
+                r.append(k)
+                v[k], v[-1 - k] = t, 2
+            if k in REPITE:
+                S.rep, S.t_rep = k, t + 400
+        n >>= 1
+        k += 1
+    if S.rep >= 0:
+        if not m & (1 << S.rep):
+            S.rep = -1
+        elif t >= S.t_rep:
+            r.append(S.rep)
+            S.t_rep = t + 90
+    return r
+
+
+def dedo():
+    """(x, y) si se está tocando la pantalla, o None"""
+    try:
+        m = hp.eval("MOUSE")
+        f = m[0]
+        if type(f) is not list:
+            f = m
+        if len(f) >= 2 and f[0] >= 0 and f[1] >= 0:
+            return int(f[0]), int(f[1])
+    except Exception:
+        pass
+    return None
+
+
+# ---------------------------------------------------------------- qué hay en pantalla
+def numeros():
+    """¿Se escriben números? (campo de un diálogo o datos de una herramienta)"""
+    d = D["activo"]()
+    if d is not None:
+        if d["kind"] != "form":
+            return False
+        return d["campos"][d["idx"]].get("tipo") != "texto"
+    return H["modo"] == "herr" and A.get("mod") is not None and A.get("tab") == 1
+
+
+def pulsa(k):
+    on = N.on
+    if I.get("activa"):
+        on["escapeKey"]()
+        return
+    if k == ALPHA:
+        S.alpha = not S.alpha
+        return
+    if k == MAYUS:
+        S.shift = not S.shift
+        return
+    al, sh = S.alpha, S.shift
+    S.alpha = S.shift = False
+    if k == ESC:
+        S.paren = 0
+        on["escapeKey"]()
+    elif k == ENTER:
+        S.paren = 0
+        on["enterKey"]()
+    elif k in FLECHA:
+        on["arrowKey"](FLECHA[k])
+    elif k == DEL:
+        on["backspaceKey"]()
+    elif k == MENU:
+        on["contextMenu"]()
+    elif k in SALIR:
+        S.fin = True
+    elif k == 11 or k == 9:                  # Num, View
+        on["tabKey"]()
+    elif k == 3:                             # Help
+        _guia()
+    else:
+        c = None
+        if al:
+            c = LETRAS.get(k)
+        elif sh:
+            c = SHIFT.get(k)
+        elif numeros():
+            if k == 28:                      # la tecla ( ) abre o cierra según lo que falte
+                c = ")" if S.paren > 0 else "("
+            else:
+                c = CUENTAS.get(k) or CIFRAS.get(k)
+        else:
+            c = CIFRAS.get(k)
+        if c is None:
+            c = LETRAS.get(k)
+        if c:
+            if c[-1] == "(":
+                S.paren += 1
+            elif c == ")":
+                S.paren = max(0, S.paren - 1)
+            d = D["activo"]()
+            if al and d is not None and d["kind"] == "form" and not numeros():
+                c = c.upper()                # nombres
+            on["charIn"](c)
+
+
+def _guia():
+    if D["activo"]() is None:
+        (A["guia"] if H["modo"] == "herr" else H["guia"])()
+        E.pintar = True
+
+
+# ---------------------------------------------------------------- barra de abajo
+def botones():
+    if D["activo"]() is not None:
+        return ("Esc", "", "Campo", "", "", "Enter")
+    if H["modo"] == "herr":
+        return ("Esc", "Red", "Tab", "Guía", "Salir", "Calcular" if A.get("mod") is not None else "Abrir")
+    return ("Esc", "Menú", "Tab", "Herram.", "Salir", "Calcular")
+
+
+def toca_barra(x):
+    b = botones()[min(5, x * 6 // 320)]
+    on = N.on
+    if b == "Esc":
+        pulsa(ESC)
+    elif b == "Menú":
+        on["contextMenu"]()
+    elif b == "Tab" or b == "Campo":
+        on["tabKey"]()
+    elif b == "Enter" or b == "Abrir":
+        on["enterKey"]()
+    elif b == "Herram.":
+        H["modulos"]()
+    elif b == "Red":
+        A["cerrar"]()
+    elif b == "Guía":
+        _guia()
+    elif b == "Salir":
+        S.fin = True
+    elif b == "Calcular":
+        if H["modo"] == "herr":
+            A["calcular"](2)
+        elif E.periodo is None:
+            H["calcular"]()
+    E.pintar = True
+
+
+def pinta_barra():
+    y = 240 - BARRA
+    hp.fillrect(P.G, 0, y, 320, BARRA, 0x1E2430, 0x1E2430)
+    B = botones()
+    if S.alpha or S.shift:
+        B = (("ALPHA" if S.alpha else "SHIFT"),) + B[1:]
+    for i in range(6):
+        s = B[i]
+        x = i * 320 // 6
+        if s:
+            c = 0xE07A00 if i == 0 and (S.alpha or S.shift) else 0x0A5AA8 if i == 5 else 0x3A4456
+            hp.fillrect(P.G, x + 1, y + 1, 51, BARRA - 2, c, c)
+            P.texto(s, x + 1 + max(1, (51 - P.ancho(s, 1)) // 2), y + 5, 1, 0xFFFFFF, 50)
+
+
+# ---------------------------------------------------------------- pintar
+def pinta():
+    E.pintar = False
+    g = S.gc
+    g.reinicia()
+    N.on["paint"](g)
+    pinta_barra()
+    P.muestra()
+    S.t_pinta = N.ticks()
+
+
+def aliento():
+    """Durante un cálculo largo: muestra el avance y atiende ESC."""
+    esc = False
+    for k in teclas():
+        if k == ESC:
+            esc = True
+    d = dedo()
+    if d and d[1] >= 240 - BARRA and d[0] < 54:
+        esc = True
+    if esc:
+        N.on["escapeKey"]()
+        raise L.Cancelado()
+    if N.ticks() - S.t_pinta > 700:
+        pinta()
+
+
+# ---------------------------------------------------------------- dedo
+def _arrastra(x, y):
+    """Mueve el dibujo o la lista mientras el dedo se arrastra."""
+    u, v = S.ult
+    if I.get("activa"):
+        return
+    if D["activo"]() is None and H["modo"] != "herr":
+        if W["activo"]() is None or W["activo"]() is False:
+            if H.get("menu") is None and (H["tool"] == "sel" or Z.get("r")):
+                Z["mover"](x - u, y - v)
+                S.ult = (x, y)
+                E.pintar = True
+            else:
+                N.on["mouseMove"](x, y)
+                S.ult = (x, y)
+            return
+    elif D["activo"]() is None and A.get("tab") == 3:
+        z = A["est"][A["mod"]["id"]]["z"]
+        z["dx"], z["dy"] = z["dx"] + x - u, z["dy"] + y - v
+        S.ult = (x, y)
+        E.pintar = True
+        return
+    if abs(y - v) >= 14:
+        N.on["arrowKey"]("up" if y > v else "down")
+        S.ult = (x, y)
+
+
+def toque():
+    d = dedo()
+    if d is None:
+        if S.dedo is not None:
+            x, y = S.ult if S.movio else S.dedo
+            tocar = not S.movio
+            if S.movio and D["activo"]() is None and H["modo"] != "herr" and H["tool"] != "sel" and not Z.get("r"):
+                tocar = True                 # el trazo termina donde se levanta el dedo
+            S.dedo = None
+            if tocar:
+                if I.get("activa"):
+                    N.on["escapeKey"]()
+                elif y >= 240 - BARRA:
+                    toca_barra(x)
+                else:
+                    N.on["mouseMove"](x, y)
+                    N.on["mouseDown"](x, y)
+        return False
+    if S.dedo is None:
+        S.dedo = S.ult = d
+        S.movio = False
+    elif S.movio or abs(d[0] - S.dedo[0]) + abs(d[1] - S.dedo[1]) > 9:
+        S.movio = True
+        if S.dedo[1] < 240 - BARRA:
+            _arrastra(min(d[0], 319), min(d[1], E.alto - 1))
+    return True
+
+
+# ---------------------------------------------------------------- guardado
+# Dos archivos por turno: si la calculadora se apaga a medio guardar, queda el anterior.
+def _txt(x, f):
+    q = type(x)
+    if q is dict:
+        f.write("{")
+        for k in x:
+            if x[k] is not None:
+                _txt(k, f)
+                f.write(":")
+                _txt(x[k], f)
+                f.write(",")
+        f.write("}")
+    elif q is float:
+        f.write("H" if x == L.huge else "-H" if x == -L.huge else "None" if x != x else "%.17g" % x)
+    elif q is str:
+        f.write('"' + x.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"')
+    else:
+        f.write(str(x))
+
+
+def _lee(i):
+    try:
+        with open("datos%d.txt" % i, "r") as f:
+            s = f.read()
+        if not s.endswith("#fin"):
+            return None
+        return eval(s[:-4], {"H": L.huge})
+    except Exception:
+        return None
+
+
+class _G:
+    n = 0
+
+
+def guarda():
+    E.cambios = False
+    try:
+        x = N.on["save"]()
+        with open("datos%d.txt" % (_G.n % 2), "w") as f:
+            _txt({"n": _G.n, "d": x}, f)
+            f.write("#fin")
+        _G.n += 1
+        return True
+    except Exception as e:
+        print("No se pudo guardar:", e)
+        return False
+
+
+def recupera():
+    a = [x for x in (_lee(0), _lee(1)) if x]
+    if not a:
+        return
+    x = a[0] if len(a) == 1 or a[0]["n"] > a[1]["n"] else a[1]
+    _G.n = x["n"] + 1
+    try:
+        N.on["restore"](x["d"])
+    except Exception as e:
+        print("No se pudo leer lo guardado:", e)
+
+
+# ---------------------------------------------------------------- ciclo principal
+def fallo(e):
+    """Un error de la app no la cierra: se avisa y se sigue."""
+    try:
+        import sys
+        with open("error.txt", "w") as f:
+            sys.print_exception(e, f)
+    except Exception:
+        pass
+    try:
+        D["aviso"]("Error interno: " + str(e) + ". Anote qué estaba haciendo.", "Aviso")
+        E.pintar = True
+    except Exception:
+        pass
+
+
+def paso():
+    """Una vuelta: teclas, dedo, temporizador y dibujo. Devuelve si hubo actividad."""
+    act = False
+    for k in teclas():
+        act = True
+        E.pintar = True
+        pulsa(k)
+        if S.fin:
+            return True
+    if toque():
+        act = True
+    if S.fin:
+        return True
+    if E.pintar:
+        pinta()
+        act = True
+    if E.periodo is not None and N.ticks() >= E.proximo:
+        E.proximo = N.ticks() + int(E.periodo * 1000)
+        N.on["timer"]()
+        if E.pintar:
+            pinta()
+        act = True
+    return act
+
+
+def abre():
+    global D, W, H, A, Z, I
+    import main_app                          # conecta los eventos
+    D, W, H, A = L.pide("ui.dialogo"), L.pide("ui.visor"), L.pide("ui.herramientas"), L.pide("ui.app")
+    Z, I = L.pide("ui.lienzo"), L.pide("ui.inicio")
+    L.aliento = aliento
+    S.gc = P.GC(E.ancho, E.alto)
+    N.on["construction"]()
+    recupera()
+    E.cambios = False
+
+
+def corre():
+    ocio = N.ticks()
+    while not S.fin:
+        try:
+            if paso():
+                ocio = N.ticks()
+            else:
+                t = N.ticks() - ocio
+                if E.cambios and t > 4000:
+                    guarda()
+                    gc.collect()
+                hp.eval("WAIT(0.05)" if t > 1500 else "WAIT(0.02)")
+        except KeyboardInterrupt:            # tecla ON
+            S.fin = True
+        except Exception as e:
+            fallo(e)
+    guarda()
