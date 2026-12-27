@@ -68,7 +68,7 @@
 
   function htmlHub() {
     var hoy = SRS.hoy();
-    var res = SRS.colaRepaso(todos(), leer, hoy, Datos.indice.examen);
+    var res = SRS.colaRepaso(todos(), leer, hoy, Datos.proximaFecha());
     var dom = Datos.normas.filter(function (n) { return NL.dominada(leer(NL.claveE(n.id))); }).length;
     var total = Datos.normas.length;
     var html = UI.barraMeta() +
@@ -198,7 +198,7 @@
       var clave = NL.claveF(d.id);
       var n = Datos.normaPorId[d.id];
       var reg = NL.registrar(leer(clave), "f", d.ok, {
-        id: clave, hoy: SRS.hoy(), examen: Datos.indice.examen, verificar: !!n.verificar, ahora: Date.now(),
+        id: clave, hoy: SRS.hoy(), examen: Datos.proximaFecha(), verificar: !!n.verificar, ahora: Date.now(),
         conf: !d.ok && d.resp && Datos.normaPorId[d.resp] ? d.resp : null
       });
       Store.guardarNorma(clave, reg);
@@ -404,7 +404,7 @@
     s.resp = resp;
     s.fase = "respondida";
     var reg = NL.registrar(leer(it.id), it.tipo, ok, {
-      id: it.id, hoy: SRS.hoy(), examen: Datos.indice.examen, verificar: it.verificar, ahora: Date.now(), conf: conf
+      id: it.id, hoy: SRS.hoy(), examen: Datos.proximaFecha(), verificar: it.verificar, ahora: Date.now(), conf: conf
     });
     Store.guardarNorma(it.id, reg);
     UI.registrarTiempo(s.inicio);
@@ -530,7 +530,7 @@
         } else if (acc === "lista") {
           s.vista = "lista"; render(vista); window.scrollTo(0, 0);
         } else if (acc === "repaso") {
-          nuevaCola(SRS.colaRepaso(todos(), leer, hoy, Datos.indice.examen).ids.slice(), "repaso de hoy");
+          nuevaCola(SRS.colaRepaso(todos(), leer, hoy, Datos.proximaFecha()).ids.slice(), "repaso de hoy");
           render(vista); window.scrollTo(0, 0);
         } else if (acc === "nuevas") {
           nuevaCola(SRS.masNuevos(todos(), leer, MAS_NUEVAS, []), "nuevas");

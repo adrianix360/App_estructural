@@ -77,8 +77,9 @@
       try { id = +window.localStorage.getItem(CLAVE_EXAMEN); } catch (e) { id = 0; }
     }
     if (D.examenes.some(function (x) { return x.id === id; })) return id;
-    // Por defecto, el examen más próximo en el calendario: el último de la lista (el II).
-    return D.examenes[D.examenes.length - 1].id;
+    // Por defecto, el de la fecha más cercana; sin fechas, el primero.
+    var p = Fechas.proximo();
+    return p ? p.id : D.examenes[0].id;
   }
 
   function enExamen(lista, temas) {
@@ -132,7 +133,8 @@
   D.examen = function () {
     return D.examenes.filter(function (x) { return x.id === D.examenId; })[0] || D.examenes[0];
   };
-  D.fechaExamen = function () { return D.examen().fecha; };
+  D.fechaExamen = function () { return Fechas.leer(D.examenId); };  // la que puso el estudiante, o null
+  D.proximaFecha = function () { var p = Fechas.proximo(); return p && p.fecha; };
   // Preguntas y temas del Simulacro: el II examen es acumulativo (incluye los temas del I).
   D.preguntasSimulacro = function () { return enExamen(D.todasPreguntas, D.examen().simulacro); };
   D.temasSimulacro = function () {

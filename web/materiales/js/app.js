@@ -20,8 +20,8 @@
         "<p>El contenido se basa en el material del curso IC-0604 Materiales de Construcción (UCR). " +
         "Los ítems marcados «⚠ Verificar» deben confirmarse con el profesor.</p></div>" +
         '<div class="tarjeta-info tarjeta-info--separada">' +
-        "<p>Prepara la teoría de los exámenes parciales: I examen (sábado 17 de octubre de 2026, temas 1, 2 y 3) y " +
-        "II examen (miércoles 2 de diciembre de 2026, temas 4 y 8 más lo anterior).</p>" +
+        "<p>Prepara la teoría de los exámenes parciales: I examen (temas 1, 2 y 3) y " +
+        "II examen (temas 4 y 8 más lo anterior).</p>" +
         "<p>Examen seleccionado: " + UI.esc(Datos.examen().titulo) + ".</p>" +
         "<p>Contenido: " + Datos.tarjetas.length + " tarjetas, " + Datos.preguntas.length + " preguntas y " +
         Datos.glosario.length + " términos de glosario.</p>" +
@@ -64,6 +64,7 @@
     // Normas no depende del examen: ahí el selector no se muestra.
     var sel = document.getElementById("selector-examen");
     if (sel && Datos.examenes.length > 1) sel.hidden = (r === "normas");
+    dibujarFechas(r);
     try {
       pantalla.mostrar(vista);
     } catch (e) {
@@ -71,6 +72,19 @@
       if (window.console) console.error(e);
     }
     if (enfocar) { window.scrollTo(0, 0); vista.focus({ preventScroll: true }); }
+  }
+
+  // Fechas de los exámenes: al cambiar una, se vuelve a armar el repaso con el reparto nuevo.
+  function dibujarFechas(r) {
+    var caja = document.getElementById("caja-fechas");
+    caja.hidden = ["estudiar", "practicar", "progreso"].indexOf(r) < 0;
+    if (caja.hidden) return;
+    Fechas.dibujar(caja, function (id) {
+      Datos.seleccionar(Datos.examenId);
+      mostrar(false);
+      var campo = document.getElementById("fecha-" + id);
+      if (campo) campo.focus();
+    });
   }
 
   // Selector «Examen 1 / Examen 2»: filtra Estudiar, Practicar, Simulacro y Buscar.

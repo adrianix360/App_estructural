@@ -165,8 +165,11 @@
       var r = normalizar(leer(it.id));
       if (!r) { nuevos.push(it.id); return; }
       if (r.visto === hoy) vistosHoy++;
+      // Si la fecha del examen se puso después de calificar, igual le toca su repaso final.
+      var vence = r.vence, tope = diaFinal(it.id, examen);
+      if (tope && vence > tope && r.t > 1e12 && diaDe(new Date(r.t)) < tope) vence = tope;
       if (r.caja === 0) fallados.push({ id: it.id, t: r.t || 0 });
-      else if (r.vence <= hoy) vencidos.push({ id: it.id, vence: r.vence, caja: r.caja });
+      else if (vence <= hoy) vencidos.push({ id: it.id, vence: vence, caja: r.caja });
     });
     fallados.sort(function (a, b) { return a.t - b.t; });
     vencidos.sort(function (a, b) {
@@ -177,6 +180,11 @@
       fallados = barajar(fallados, rnd);
       vencidos = barajar(vencidos, rnd);
       nuevos = barajar(nuevos, rnd);
+    }
+    if (examen && rnd) {                    // con fecha, lo nuevo va tema por tema, barajado dentro de cada uno
+      var tema = {};
+      items.forEach(function (it) { tema[it.id] = it.tema || 0; });
+      nuevos.sort(function (a, b) { return tema[a] - tema[b]; });
     }
     var tomados = nuevos.slice(0, cuota);
     return {

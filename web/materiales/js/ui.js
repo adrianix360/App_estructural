@@ -247,9 +247,8 @@
   function resumenRepaso(res, conVerificar, nombres) {
     var hoy = SRS.hoy();
     var examen = Datos.fechaExamen();
-    var faltan = SRS.diferencia(hoy, examen);
-    var cuando = faltan > 1 ? "faltan " + faltan + " días para el examen" :
-      faltan === 1 ? "mañana es el examen" : faltan === 0 ? "hoy es el examen" : "el examen ya pasó";
+    var faltan = examen ? SRS.diferencia(hoy, examen) : 0;
+    var cuando = !examen ? "" : faltan > 1 ? "faltan " + faltan + " días para el examen" : faltan === 1 ? "mañana es el examen" : "hoy es el examen";
     var chips = [
       res.fallados + " " + nombres.fallados,
       res.vencidos + " " + nombres.vencidos,
@@ -257,7 +256,7 @@
     ];
     return '<section class="repaso" aria-label="Repaso de hoy">' +
       '<p class="repaso__fecha"><strong>' + esc(fechaLarga(hoy).replace(/^./, function (c) { return c.toUpperCase(); })) +
-      "</strong> · " + esc(cuando) + "</p>" +
+      "</strong>" + (cuando ? " · " + esc(cuando) : "") + "</p>" +
       '<div class="chips">' + chips.map(function (c, i) {
         return '<span class="chip' + (i === 0 && res.fallados ? " chip--fallado" : "") + '">' + esc(c) + "</span>";
       }).join("") +
