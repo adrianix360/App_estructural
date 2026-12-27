@@ -91,5 +91,6 @@ for p in sys.argv[1:]:
     print("%s: %d trazos, %d con diferencias, %d no son solo redondeo" % (p.split("/")[-1], len(A), dif, len(raras)))
     for z in raras[:20]:
         print("   ", *z, sep=" | ")
-    mal += len(raras) > max(20, len(A) // 1000)          # empates: dos barras con el mismo máximo, por ejemplo
+    # hasta 3 por mil: empates al redondear y párrafos que cortan distinto (Lua mide "é" como dos letras)
+    mal += len(raras) > max(20, len(A) // 300)
 sys.exit(1 if mal else 0)

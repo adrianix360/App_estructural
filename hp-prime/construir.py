@@ -63,11 +63,16 @@ def orden(F):
     return [n.replace(".", "_") for n in r if n != "main_app"]
 
 
+def carpeta(C):
+    """Nombre de la carpeta en la calculadora: sin tildes, por si el Connectivity Kit no las acepta."""
+    return C["nombre"].replace("ó", "o")
+
+
 def leame(C):
     """El LEAME.txt del paquete: la parte común con la descripción, el uso y las pruebas de la app."""
     P = lee(os.path.join(AQUI, "leame", C["icono"] + ".txt")).split("\n---\n")
     s = lee(os.path.join(AQUI, "leame", "comun.txt"))
-    for k, v in (("INTRO", P[0]), ("USAR", P[1]), ("PROBAR", P[2].rstrip()), ("MAYUS", C["nombre"].upper()), ("APP", C["nombre"])):
+    for k, v in (("INTRO", P[0]), ("USAR", P[1]), ("PROBAR", P[2].rstrip()), ("MAYUS", C["nombre"].upper()), ("APP", carpeta(C))):
         s = s.replace("{%s}" % k, v)
     return s
 
@@ -82,8 +87,8 @@ def empaca(app, C):
     if b.count(viejo) != 1:
         sys.exit("la plantilla python.hpapp cambió")
     b = b.replace(viejo, struct.pack("<5I", 0x00890686, HEAP, 0, PILA, 0))
-    NOMBRE = C["nombre"]
-    paquete = NOMBRE.replace(" ", "_").replace("ó", "o") + "_HP_Prime.zip"
+    NOMBRE = carpeta(C)
+    paquete = NOMBRE.replace(" ", "_") + "_HP_Prime.zip"
     d = NOMBRE + ".hpappdir/"
     z = zipfile.ZipFile(os.path.join(AQUI, "build", paquete), "w", zipfile.ZIP_DEFLATED)
 
@@ -134,6 +139,8 @@ def arma(n, pruebas):
         F = fuentes(n, False)
         for t in C["pruebas"]:
             F[t] = lee(os.path.join(d, t + ".lua")) + "\nreturn true\n"
+            for p, a, b in C.get("en_pruebas", ()):
+                F[t] = F[t].replace(a, b) if p == t else F[t]
         for t in C["apoyo"]:
             F[t.split("/")[-1]] = entero(d, lee(os.path.join(d, t + ".lua")))
         P = traducir(F, C.get("lazos"), [t.split("/")[-1] for t in C["pruebas"] + C["apoyo"]])

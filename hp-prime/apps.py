@@ -90,6 +90,8 @@ APPS = {
              "test_timoshenko", "test_tresmom", "test_ui", "test_unidades", "test_variable", "test_viga", "test_virtual",
              "test_voladizo",
         ),
+        # Lua va byte por byte y ahí no reconoce el "·": sin esto, Python toma por unidades la fuerza N7 de "0.8·N7" y la m de "m·θ"
+        "en_pruebas": (("test_unidades", "[ ·/%[])([%a°²³4]+)", "[ /%[])([%a°²³4·]+)"),),
         "apoyo": ("casos_cercha", "casos_nudos", "casos_portico"),
         "ajustes": (
             DIALOGO, ("core.plantillas", 'val:sub(1, 3) == ', 'val:sub(1, 1) == '),
