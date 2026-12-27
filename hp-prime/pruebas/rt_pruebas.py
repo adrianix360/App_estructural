@@ -21,4 +21,18 @@ def _carga(s):
 
 
 L.p_loadstring = _carga
+
+
+class _Archivo:
+    def __init__(self, p):
+        self.f = open(p)
+
+    def read(self, *_):
+        return self.f.read()
+
+    def close(self, *_):
+        self.f.close()
+
+
+L.p_io = {"open": lambda p, *_: _Archivo(p)}
 __import__(sys.argv[1])

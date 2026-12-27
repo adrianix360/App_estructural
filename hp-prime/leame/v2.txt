@@ -1,0 +1,11 @@
+Vigas, marcos y cerchas en 2D: se dibuja la estructura con el dedo y la app da
+reacciones, diagramas N, V y M, deformada y la memoria paso a paso por más de
+veinte métodos (rigidez, pendiente-deflexión, Hardy Cross, fuerzas, nudos...).
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab (en Memoria: Método), Guía, Salir y Resolver.
+   - Con la herramienta de barra, toque los dos extremos. Con la de apoyo o la de
+     carga, toque el nodo o la barra.
+   - Deslice el dedo para mover el dibujo, o para subir y bajar en la memoria.
+---
+   B. x

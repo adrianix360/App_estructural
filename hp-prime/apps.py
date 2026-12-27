@@ -12,6 +12,7 @@ DIALOGO = ("ui.dialogo", "(#c > 1 or c:byte() >= 32)", "(c:byte() >= 32)")
 HOJA = ("ui.app", '(#c > 1 or c:find("[%d%.,', '(c:byte() > 127 or c:find("[%d%.,')
 ALFA = '"Letras: pulse ALPHA y luego la tecla que", "   la lleva impresa. También puede tocar", "   los botones de la pantalla."'
 ALFA_FICHAS = 'p("Letras: pulse ALPHA y luego la tecla que la lleva impresa, o use el botón Menú"); '
+AYUDA_TALLER = ("ui.herramientas", 'H.AYUDA = {', "H.AYUDA = { " + ALFA + ', "",')
 CASO = ("ui.app", "Caso guardado. Guarde el documento (ctrl S) para conservarlo.", "Caso guardado.")
 PRUEBA = ", versión de prueba para HP Prime."
 
@@ -58,5 +59,40 @@ APPS = {
         "pruebas": ("test_calculo", "test_inicio", "test_ui"), "apoyo": ("util",),
         "ajustes": (DIALOGO,),
         "textos": (("ui.app", 'p("Letras: E ejemplo', ALFA_FICHAS + 'p("Letras: E ejemplo'),),
+    },
+    "porticos": {
+        "nombre": "Pórticos", "perfil": "taller",
+        "pruebas": ("test_nucleo", "test_ref", "test_inicio", "test_ui"), "apoyo": ("util", "casos"),
+        "ajustes": (DIALOGO,),
+        "textos": (("ui.herramientas", ". Guarde también el documento (ctrl S)", ""), AYUDA_TALLER),
+        "lazos": {("core.expr", "v"): "guarda"},
+    },
+    "modal3d": {
+        "nombre": "Modal 3D", "perfil": "taller",
+        "pruebas": ("test_nucleo", "test_norma", "test_sismo", "test_ref", "test_inicio", "test_ui"), "apoyo": ("util", "casos"),
+        "ajustes": (DIALOGO,),
+        "textos": (("ui.herramientas", ". Guarde también el documento (ctrl S)", ""), AYUDA_TALLER,
+                   ("ui.paneles", "Defina en este problema las listas t y sa, del mismo tamaño (T en segundos, Sa en g).", "Guarde en la calculadora la lista L1 con T en segundos y la L2 con Sa en g, del mismo tamaño."),
+                   ("ui.paneles", "No hay una lista ag en este problema", "Falta la lista L1 con el registro"),
+                   ("ui.paneles", '"Leer la lista ag..."', '"Leer la lista L1..."'), ("ui.paneles", "La lista ag tiene", "La lista L1 tiene"),
+                   ("ui.paneles", 'nom = "lista ag"', 'nom = "lista L1"'), ("ui.paneles", "Leer de listas t y sa", "Leer de listas L1 y L2"),
+                   ("ui.paneles", "numéricas y t creciente", "numéricas y T creciente")),
+    },
+    "v2": {
+        "nombre": "Estructural", "perfil": "v2",
+        "pruebas": (
+             "test_apoyos", "test_aprvert", "test_areamom", "test_buscar", "test_cargas", "test_castdef",
+             "test_castigliano", "test_conjugada", "test_cortante", "test_cross", "test_dobleint", "test_energia",
+             "test_estab", "test_fuerzas", "test_grilla", "test_henneberg", "test_holgura", "test_influencia",
+             "test_inicio", "test_json", "test_kani", "test_letras", "test_macaulay", "test_memoria", "test_nudos",
+             "test_nudoscer", "test_pendiente", "test_plantillas", "test_portal", "test_propiedades", "test_ref",
+             "test_resultados", "test_rigidez", "test_ritter", "test_seccion", "test_solver", "test_takabeya", "test_tema",
+             "test_timoshenko", "test_tresmom", "test_ui", "test_unidades", "test_variable", "test_viga", "test_virtual",
+             "test_voladizo",
+        ),
+        "apoyo": ("casos_cercha", "casos_nudos", "casos_portico"),
+        "ajustes": (DIALOGO,),
+        "textos": (("ui.herramientas", 'local AYUDA = {', "local AYUDA = { " + ALFA + ', "",'),),
+        "lazos": {("core.variable", v): "libre" for v in ("sA", "sF", "sI", "sh")},
     },
 }

@@ -132,8 +132,11 @@ def arma(n, pruebas):
         escribe(d, P)
         for f in ("lua_rt.py", "nspire.py"):
             shutil.copy(os.path.join(AQUI, "base", f), d)
-        for f in ("mock_nspire.py", "rt_pruebas.py"):
+        for f in ("mock_nspire.py", "rt_pruebas.py", "json.py"):
             shutil.copy(os.path.join(AQUI, "pruebas", f), d)
+        ref = os.path.join(AQUI, "..", n, "tests", "ref")
+        if os.path.isdir(ref):
+            shutil.copytree(ref, os.path.join(d, "tests", "ref"))
         with open(os.path.join(d, "modulos.txt"), "w") as f:
             f.write(",".join(n.replace(".", "_") for n in F))
 

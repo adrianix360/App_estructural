@@ -650,13 +650,19 @@ class Generador:
         elif L and self.p.e_multi(L[-1]): P[-1] = "*L.v(%s)" % self.crudo(L[-1])
         return P
 
+    @staticmethod
+    def una(f):
+        """¿Función de math de un solo número? Python no acepta los valores que sobran."""
+        if f.k == "var" and len(f.v.asig) == 1 and f.v.asig[0] is not None: f = f.v.asig[0]
+        return f.k == "indice" and f.o.k == "global" and f.o.nom == "math" and f.i.v not in ("max", "min", "fmod", "atan2", "pow")
+
     def x_llama(self, e):
         f = e.f
         if f.k == "global":
             if f.nom == "require": return "L.pide(%s)" % self.e(e.a[0])
             if f.nom == "dofile": return 'L.pide("%s")' % re.split(r"[/.]", e.a[0].v)[-2]     # solo en las pruebas
             if f.nom == "tostring": return "L.s(%s)" % self.e(e.a[0])
-        A = ", ".join(self.arg(e.a))
+        A = self.e(e.a[0]) if e.a and self.una(f) else ", ".join(self.arg(e.a))
         if f.k == "indice" and f.o.k != "global" or f.k == "indice" and f.o.nom not in ("math", "string", "table", "coroutine", "os"):
             c = self.p.heredadas.get(f.i.v) if f.i.k == "cad" and f.o.k == "var" else None
             if c and f.o.v is not c and f.o.v.fun is not self.arbol:          # función de la clase llamada con un punto

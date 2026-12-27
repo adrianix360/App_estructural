@@ -1,6 +1,9 @@
 # Doble de prueba del módulo hpprime: ejecuta un guion de toques y teclas y anota lo dibujado.
 # Lo usa pruebas/simula.py, que convierte lo anotado en imágenes.
+import gc
+import sys
 import utime
+import lua_rt
 from anchos import ANCHOS
 from guion import GUION
 
@@ -83,8 +86,10 @@ def eval(s):
         return [_w(t.replace('\\"', '"').replace("\\\\", "\\"), int(f)), 12]
     if s == "GETKEY":
         vacias[0] = 0 if cola else vacias[0] + 1
-        if vacias[0] > 5000:
-            _fin()
+        if vacias[0] > 40:                   # con una animación la app no descansa: el guion sigue igual
+            vacias[0] = 0
+            if not _ocupada():
+                _sigue()
         return cola.pop(0) if cola else -1
     if s == "MOUSE":
         b = boton[0]
@@ -98,6 +103,12 @@ def eval(s):
     if s in ("HSeparator", "TDim"):
         return 0
     return 0
+
+
+def _ocupada():
+    """La app está en un cálculo largo: el guion espera a que termine."""
+    m = sys.modules.get("ui_estado")
+    return m is not None and lua_rt.pide("ui.estado").get("tarea") is not None
 
 
 def _fin():
@@ -130,6 +141,8 @@ def _sigue():
         utime.sleep_ms(g[1])
         GUION.insert(paso[0], ("nada",))
     elif g[0] == "foto":
+        gc.collect()
+        print("foto", g[1], gc.mem_alloc() // 1024, "KB", len(ops[0]), len(ops[1]), cuenta["n"])
         sal.write("(%r, [" % g[1])
         for o in ops[0]:
             sal.write("%r," % (o,))

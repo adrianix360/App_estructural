@@ -5,6 +5,7 @@ residuos de cálculo del orden de 1e-7 y el color de tubos con el mismo valor (e
 """
 import re
 import sys
+from collections import Counter
 
 NUM = re.compile(r"-?\d+\.?\d*(?:e-?\d+)?")
 
@@ -12,6 +13,8 @@ NUM = re.compile(r"-?\d+\.?\d*(?:e-?\d+)?")
 def iguales(a, b):
     if a == b:
         return True
+    if a.startswith("drawPolyLine") and b.startswith("drawPolyLine"):       # puntos repetidos
+        a, b = (re.sub(r"(-?\d+,-?\d+)(,\1)+(?=[,\]])", r"\1", x) for x in (a, b))
     if a.startswith("setColorRGB") and b.startswith("setColorRGB"):
         return True
     if NUM.sub("#", a) != NUM.sub("#", b):
@@ -39,15 +42,49 @@ def agrupa(L):
     return [r for t in sorted(g) for r in g[t]]
 
 
+def nada(x):
+    """¿Un trazo de largo cero? Sale o no según la última cifra del punto donde el diagrama cruza el eje."""
+    n = NUM.findall(x)
+    return x.startswith("draw") and not x.startswith("drawS") and len(set(zip(n[::2], n[1::2]))) == 1
+
+
+def pantallas(L):
+    r = [[]]
+    for x in L:
+        if x == "== pantalla":
+            r.append([])
+        r[-1].append(x)
+    return r
+
+
 mal = 0
 for p in sys.argv[1:]:
     A, B = (open(p + e, encoding="utf-8").read().split("\n") for e in (".lua.txt", ".py.txt"))
     if sum(a != b for a, b in zip(A, B)) > len(A) // 10:
         A, B = agrupa(A), agrupa(B)
-    dif = [i for i in range(max(len(A), len(B))) if i >= len(A) or i >= len(B) or A[i] != B[i]]
-    raras = [i for i in dif if i >= len(A) or i >= len(B) or not iguales(A[i], B[i])]
-    print("%s: %d trazos, %d con diferencias, %d no son solo redondeo" % (p.split("/")[-1], len(A), len(dif), len(raras)))
-    for i in raras[:20]:
-        print("   ", A[i:i + 1], B[i:i + 1])
-    mal += len(raras) > 20
+    X, Y = pantallas(A), pantallas(B)
+    dif, raras = 0, []
+    for i in range(max(len(X), len(Y))):
+        a, b = (Q[i] if i < len(Q) else [] for Q in (X, Y))
+        if a == b:
+            continue
+        q = [(x, y) for x, y in zip(a, b) if x != y]
+        if len(a) == len(b) and all(iguales(*z) for z in q):
+            dif += len(q)
+        else:                                # un trazo de más corre a los demás: se emparejan los que sobran
+            ca, cb = Counter(a), Counter(b)
+            u, v = list((ca - cb).elements()), list((cb - ca).elements())
+            dif += max(len(u), len(v))
+            for x in u:
+                y = next((y for y in v if iguales(x, y)), None)
+                if y is None:
+                    raras.append((x, ""))
+                else:
+                    v.remove(y)
+            raras += [("", y) for y in v]
+    raras = [z for z in raras if not nada(z[0] or z[1]) and not (z[0] or z[1]).startswith("setColorRGB")]
+    print("%s: %d trazos, %d con diferencias, %d no son solo redondeo" % (p.split("/")[-1], len(A), dif, len(raras)))
+    for z in raras[:20]:
+        print("   ", *z, sep=" | ")
+    mal += len(raras) > max(20, len(A) // 1000)          # empates: dos barras con el mismo máximo, por ejemplo
 sys.exit(1 if mal else 0)

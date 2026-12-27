@@ -297,6 +297,8 @@ def toque():
                 else:
                     N.on["mouseMove"](x, y)
                     N.on["mouseDown"](x, y)
+                    if "mouseUp" in N.on:
+                        N.on["mouseUp"](x, y)
         return False
     if S.dedo is None:
         S.dedo = S.ult = d
@@ -413,11 +415,30 @@ def paso():
     return act
 
 
+def _parte(texto):
+    """Los renglones de las guías se escribieron para la letra de la TI: los que aquí no caben se parten."""
+    def g(tit=None, lineas=None, *_):
+        r = {}
+        for s in L.iv(lineas):
+            while P.ancho(s, 2) > 266:
+                i = len(s) - 1
+                while i > 8 and (s[i] != " " or P.ancho(s[:i], 2) > 266):
+                    i -= 1
+                if i <= 8:
+                    break
+                r[len(r) + 1] = s[:i]
+                s = "   " + s[i:].strip()
+            r[len(r) + 1] = s
+        return texto(tit, r)
+    return g
+
+
 def abre():
     global D, I, F
     import main_app                          # conecta los eventos
     import perfil
     D, I, F = L.pide("ui.dialogo"), L.pide("ui.inicio"), perfil
+    D["texto"] = _parte(D["texto"])
     L.aliento = aliento
     S.gc = P.GC(E.ancho, E.alto)
     N.on["construction"]()
@@ -427,6 +448,10 @@ def abre():
 
 def corre():
     ocio = N.ticks()
+    try:                                     # limpia seguido: si no, la memoria queda en pedazos pequeños
+        gc.threshold(400000)
+    except Exception:
+        pass
     while not S.fin:
         try:
             if paso():

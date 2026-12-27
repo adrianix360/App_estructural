@@ -59,7 +59,8 @@ def main():
             f.write("ANCHOS = %r\n" % {k: {c: round(l.getlength(c), 3) for c in letras} for k, l in LETRA.items()})
         for f in sys.argv[4:]:
             shutil.copy(f, t)
-        r = subprocess.run([mp, "-X", "heapsize=" + os.environ.get("HEAP", "4m"), "main.py"], cwd=t, capture_output=True, text=True, timeout=60)
+        # Aquí cada palabra ocupa 8 bytes y en la G2, 4: los 4 MB de la calculadora equivalen a 8 MB.
+        r = subprocess.run([mp, "-X", "heapsize=" + os.environ.get("HEAP", "8m"), "main.py"], cwd=t, capture_output=True, text=True, timeout=100)
         print(r.stdout[-3000:], r.stderr[-3000:])
         p = os.path.join(t, "error.txt")
         if os.path.exists(p):

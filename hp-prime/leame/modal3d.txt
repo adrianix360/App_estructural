@@ -1,0 +1,16 @@
+Estructuras en 3D: análisis estático, modos de vibración, sismo espectral con el
+Código Sísmico de Costa Rica 2010, rigidez lateral y tiempo-historia.
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab, Guía, Salir y Calcular.
+   - Deslice el dedo para girar la estructura; los botones + y - acercan y alejan.
+   - Los registros se leen de la lista L1 de la calculadora, y los espectros
+     propios, de L1 (T) y L2 (Sa/g).
+---
+   B. Menú, Archivo, Plantillas, Edificio de marcos, Aceptar con lo que trae.
+      Toque Calcular. ¿Cuánto tarda? Debe dar |u| máx 3.431 mm.
+   C. Menú, Análisis, Modos de vibración. El modo 1 debe dar T = 0.6161 s.
+      ¿Cuánto tarda? Es el cálculo más pesado de todas las apps.
+   D. Toque los botones N, V y M de la derecha y gire el edificio con el dedo.
+      ¿Se mueve con soltura o a saltos?
+   E. Salga, vuelva a entrar: ¿sigue ahí la estructura?

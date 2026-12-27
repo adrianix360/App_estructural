@@ -175,9 +175,9 @@ def screen_text(*_):
 
 
 def has_text(s, *_):
-    for a, c, f in ops:
-        if a[0] == "drawString" and s in a[1]:
-            return True
+    for t in screen_text().values():
+        if s in t["text"]:
+            return True, t
     return False
 
 
