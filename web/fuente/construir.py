@@ -8,15 +8,17 @@ import base64, json, os, shutil, subprocess, sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.dirname(AQUI)
 REPO = os.path.dirname(WEB)
-# app web -> carpeta de la app, módulos de pantalla que también hacen falta
+# app web -> carpeta de la app, módulos de pantalla que también hacen falta, puente y nombre
+REG = ["ui/unidades", "ui/graf", "ui/tema"]
 APPS = {
-    "canales": ("canales", ["ui/unidades", "ui/graf", "ui/vistas", "ui/tema", "ui/dialogo"]),
-    "suelos": ("suelos", []),
-    "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"]),
+    "canales": ("canales", REG + ["ui/vistas", "ui/dialogo"], "reg", "Canales"),
+    "suelos2": ("suelos2", REG, "reg", "Suelos II"),
+    "suelos": ("suelos", [], "suelos", "Suelos"),
+    "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"], "estructural", "Estructural"),
 }
 # cambios mínimos en archivos de dibujo: (archivo, antes, después)
 AJUSTES = {
-    ("canales", "ui/graf"): [("return floor(max(-LIM, min(LIM, v)) + 0.5)", "return max(-LIM, min(LIM, v))")],  # sin redondear a pixeles
+    **{(a, "ui/graf"): [("return floor(max(-LIM, min(LIM, v)) + 0.5)", "return max(-LIM, min(LIM, v))")] for a in ("canales", "suelos2", "fluidos2")},  # sin redondear a pixeles
     ("estructural", "ui/memoria"): [("\nreturn M\n", """
 -- acceso para la página web
 M.web = {
@@ -40,7 +42,7 @@ def leer(p):
 
 
 def motor(app):
-    carpeta, ui = APPS[app]
+    carpeta, ui, puente, nombre = APPS[app]
     src = os.path.join(REPO, carpeta, "src")
     mods = list(ui)
     for d in sorted(os.listdir(src)):
@@ -56,7 +58,8 @@ def motor(app):
             assert t.count(a) == 1, (app, m, a)
             t = t.replace(a, b)
         out.append('package.preload["%s"] = function(...)\n%s\nend' % (m.replace("/", "."), t))
-    out.append("do\n" + leer(os.path.join(AQUI, "puente-" + app + ".lua")) + "\nend")
+    out.append('APP = { id = "%s", nom = "%s" }' % (app, nombre))
+    out.append("do\n" + leer(os.path.join(AQUI, "puente-" + puente + ".lua")) + "\nend")
     with open(os.path.join(WEB, app, "motor.json"), "w", encoding="utf-8") as f:
         json.dump({"lua": "\n".join(out)}, f, ensure_ascii=False)
     print(app, len(mods), "módulos")
@@ -80,7 +83,6 @@ def interprete(npm):
 
 if __name__ == "__main__":
     for a in APPS:
-        if os.path.exists(os.path.join(AQUI, "puente-" + a + ".lua")):
-            motor(a)
+        motor(a)
     if len(sys.argv) > 1:
         interprete(os.path.abspath(sys.argv[1]))

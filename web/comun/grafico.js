@@ -20,11 +20,11 @@ export function graficoXY(o, { alto, mini } = {}) {
   caja.append(svg);
   const lee = !mini && h('div.lectura', { 'aria-live': 'off' }, 'Toque la curva o pase el cursor para leer valores');
   if (lee) caja.append(lee);
-  const fx = (v) => (o.logx ? Math.log10(Math.max(v, 1e-12)) : v);
+  const fx = (v) => (o.logx ? Math.log10(Math.max(v, 1e-12)) : v), fy = (v) => (o.logy ? Math.log10(Math.max(v, 1e-12)) : v);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const q of o.s) if (!q.fuera) q.x.forEach((v, i) => { const a = fx(v), b = q.y[i]; if (v === null || b === null) return; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); });
+  for (const q of o.s) if (!q.fuera) q.x.forEach((v, i) => { if (v === null || q.y[i] === null) return; const a = fx(v), b = fy(q.y[i]); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); });
   if (o.x0 !== undefined) x0 = fx(o.x0); if (o.x1 !== undefined) x1 = fx(o.x1);
-  if (o.y0 !== undefined) y0 = o.y0; if (o.y1 !== undefined) y1 = o.y1;
+  if (o.y0 !== undefined) y0 = fy(o.y0); if (o.y1 !== undefined) y1 = fy(o.y1);
   if (!(x1 - x0 > 1e-12)) { x0 = (Number.isFinite(x0) ? x0 : 0) - 0.5; x1 = x0 + 1; }
   if (!(y1 - y0 > 1e-12)) { y0 = (Number.isFinite(y0) ? y0 : 0) - 0.5; y1 = y0 + 1; }
   const ty = 0.05 * (y1 - y0);
@@ -37,12 +37,12 @@ export function graficoXY(o, { alto, mini } = {}) {
     svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
     const F = 13;
     const py = paso(y1 - y0, Math.max(3, Math.min(7, H / 55))), ny = [];
-    for (let k = Math.ceil(y0 / py - 1e-9); k <= y1 / py + 1e-9; k++) ny.push(k * py);
+    if (o.logy) { const m = y1 - y0 < 1.3 ? [1, 1.5, 2, 3, 4, 5, 7] : y1 - y0 < 2.6 ? [1, 2, 5] : [1]; for (let d = Math.floor(y0); d <= y1; d++) for (const k of m) { const v = k * 10 ** d; if (Math.log10(v) >= y0 - 1e-9 && Math.log10(v) <= y1 + 1e-9) ny.push(v); } if (!ny.length) ny.push(10 ** y0, 10 ** y1); } else for (let k = Math.ceil(y0 / py - 1e-9); k <= y1 / py + 1e-9; k++) ny.push(k * py);
     const est = o.estratos && o.estratos.length ? 64 : 0;
     const mi = mini ? 6 : Math.max(...ny.map((v) => medir(num(v, 3), F))) + 12 + est;
     L = mi; R = W - (mini ? 6 : 14); T = mini ? 6 : 26; B = H - (mini ? 6 : 42);
     X = (v) => L + (fx(v) - x0) / (x1 - x0) * (R - L);
-    Y = (v) => (o.inv ? T + (v - y0) / (y1 - y0) * (B - T) : B - (v - y0) / (y1 - y0) * (B - T));
+    Y = (v) => (o.inv ? T + (fy(v) - y0) / (y1 - y0) * (B - T) : B - (fy(v) - y0) / (y1 - y0) * (B - T));
     const id = 'c' + ++cuenta;
     const def = s('defs', {}); const cp = s('clipPath', { id }); cp.append(s('rect', { x: L, y: T, width: R - L, height: B - T })); def.append(cp); svg.append(def);
     const reja = s('g', { class: 'reja' }), txt = s('g', { class: 'ejes' });

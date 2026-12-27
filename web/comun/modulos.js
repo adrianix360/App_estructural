@@ -21,6 +21,8 @@ export async function iniciar(cfg) {
   const INI = api('inicio');
   const NOM = {};
   INI.fam.forEach((f) => f.mods.forEach((m) => { NOM[m.id] = { ...m, ...(cfg.modulos[m.id] || {}), fam: f.nom }; }));
+  const FAM = [];                                                        // familias con el mismo nombre se muestran juntas
+  INI.fam.forEach((f) => { const nom = cfg.familias?.[f.nom] || f.nom, q = FAM.find((x) => x[0] === nom); if (q) q[1].push(...f.mods); else FAM.push([nom, [...f.mods]]); });
   let tg;
   const guardar = () => { clearTimeout(tg); tg = setTimeout(() => memoria.poner(CLAVE, { d: api('guardar'), rec: recientes }), 400); };
   addEventListener('pagehide', () => memoria.poner(CLAVE, { d: api('guardar'), rec: recientes }));
@@ -45,7 +47,7 @@ export async function iniciar(cfg) {
     const cuerpo = h('div');
     const todo = () => cuerpo.replaceChildren(
       ...(recientes.length ? [h('section', null, h('h2', null, 'Seguir donde quedó'), h('div.rejilla', null, recientes.slice(0, 3).filter((i) => NOM[i]).map(tarjeta)))] : []),
-      ...INI.fam.map((f) => h('section', null, h('h2', null, cfg.familias?.[f.nom] || f.nom), h('div.rejilla', null, f.mods.map((m) => tarjeta(m.id))))));
+      ...FAM.map(([nom, mods]) => h('section', null, h('h2', null, nom), h('div.rejilla', null, mods.map((m) => tarjeta(m.id))))));
     const q = h('input', { type: 'search', placeholder: cfg.busca, 'aria-label': 'Buscar un cálculo', autocomplete: 'off', oninput: () => {
       const t = llano(q.value.trim());
       if (!t) return todo();
@@ -102,7 +104,7 @@ export async function iniciar(cfg) {
     }
 
     // --- formulario
-    const def = (c) => { const t = cfg.textos[c.etq]; return t ? (Array.isArray(t) ? { etq: t[0], ayuda: t[1] ?? c.desc } : { etq: t, ayuda: c.desc }) : { etq: c.etq, ayuda: c.desc }; };
+    const def = (c) => { const t = info.textos?.[c.etq] ?? cfg.textos[c.etq]; return t ? (Array.isArray(t) ? { etq: t[0], ayuda: t[1] ?? c.desc } : { etq: t, ayuda: c.desc }) : { etq: c.etq, ayuda: c.desc }; };
     const opc = (o) => (o.map ? o.map((x) => cfg.opciones?.[x] || x) : o);
     const huella = (F) => F.map((c) => c.id + c.tipo + (c.ops ? c.ops.length : '') + (c.u || '') + (c.cols ? c.cols.map((q) => q.etq + q.u).join() + '#' + c.filas.length : '')).join('|');
 
@@ -172,14 +174,17 @@ export async function iniciar(cfg) {
         f.c.map((x, j) => {
           const clave = `${c.id}/${i + 1}/${x.id}`, n = `${def({ etq: c.cols[j].etq }).etq}, ${f.etq || (c.fila || 'fila') + ' ' + (i + 1)}`;
           if (x.tipo === 'op') return h('td', null, h('select', { 'aria-label': n, 'data-clave': clave, onchange: (e) => { api('poner', id, clave, e.target.selectedIndex + 1); refrescar(); } }, x.ops.map((o, k) => h('option', { selected: k === x.v - 1 }, o))));
+          if (x.no) return h('td.no', { 'aria-label': n + ': no se usa' }, '–');
           const inp = entrada(x, clave, n); if (err[clave]) { inp.setAttribute('aria-invalid', 'true'); inp.title = err[clave]; }
-          return h('td', null, inp);
+          return h('td', null, inp, x.u && !c.cols[j].u && h('small', null, x.u));
         }),
         quita && h('td.q', null, h('button.redondo', { type: 'button', 'aria-label': `Quitar ${c.fila || 'fila'} ${i + 1}`, disabled: c.filas.length <= c.min, onclick: () => { for (const k in err) if (k.startsWith(c.id + '/')) delete err[k]; api('fila', id, c.id, 'menos', i + 1); refrescar(true); } }, icono('x', 18))))));
       return h('div.campo.tabla', null, h('span.etq', null, etq), ayuda && h('p.ayuda', null, ayuda),
-        h('div.rueda', null, h('table', null, h('thead', null, h('tr', null, h('th', null, c.fijas ? c.fila : ''), c.cols.map((q) => h('th', null, h('span', { html: mate(def({ etq: q.etq }).etq) }), q.u && h('small', null, q.u))), quita && h('th', null, h('span.vh', null, 'Quitar')))), cuerpo)),
+        h('div.rueda', null, h('table', null, h('thead', null, h('tr', null, h('th', null, c.fijas ? c.fila : ''), c.cols.map((q) => h('th', null, h('span', { html: mate(cfg.colCorta ? q.etq : def({ etq: q.etq }).etq) }), q.u && h('small', null, q.u))), quita && h('th', null, h('span.vh', null, 'Quitar')))), cuerpo)),
+        c.cols.some(quees) && h('details.que-es', null, h('summary', null, 'Qué va en cada columna'), h('dl', null, c.cols.filter(quees).map((q) => [h('dt', { html: mate(cfg.colCorta ? q.etq : def({ etq: q.etq }).etq) }), h('dd', null, quees(q))]).flat())),
         quita && c.filas.length < c.max && boton(`Agregar ${(c.fila || 'fila').toLowerCase()}`, 'mas', () => { api('fila', id, c.id, 'mas'); refrescar(true); const t = zForma.querySelectorAll(`input[data-clave^="${c.id}/${c.filas.length + 1}/"]`)[0]; if (t) t.focus(); }, 'btn suave'));
     }
+    const quees = (q) => { const l = cfg.colCorta ? def({ etq: q.etq }).etq.replace(/, \S+$/, '') : q.etq; return [l !== q.etq && l, q.desc].filter(Boolean).join('. '); };
     const limpio = (s) => s.replace(/\s{2,}/g, ' · ');
     function pegar(clave, t) {
       const [a, f, col] = clave.split('/');
