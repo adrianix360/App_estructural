@@ -52,6 +52,23 @@ Cada app es un archivo `.tns` independiente: se instalan solo las que hagan falt
    [nspireconnect.ti.com](https://nspireconnect.ti.com).
 3. Ábralo en *Mis documentos*. Para conservar lo que se escriba, guarde el documento con `ctrl` + `S`.
 
+### HP Prime (versión de prueba)
+
+Las nueve apps también están para la **HP Prime G2**, todavía sin comprobar en la calculadora real. Cada una es un `.zip` con sus
+instrucciones de instalación adentro. Imágenes y detalles en la [guía de la HP Prime](hp-prime/README.md).
+
+| App | Descarga |
+|---|---|
+| Estructural | [`Estructural_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Estructural_HP_Prime.zip) |
+| Modal 3D | [`Modal_3D_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Modal_3D_HP_Prime.zip) |
+| Pórticos | [`Porticos_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Porticos_HP_Prime.zip) |
+| Suelos | [`Suelos_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Suelos_HP_Prime.zip) |
+| Suelos II | [`Suelos_II_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Suelos_II_HP_Prime.zip) |
+| Fluidos I | [`Fluidos_I_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Fluidos_I_HP_Prime.zip) |
+| Fluidos II | [`Fluidos_II_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Fluidos_II_HP_Prime.zip) |
+| Canales | [`Canales_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Canales_HP_Prime.zip) |
+| Irrigaciones | [`Irrigaciones_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Irrigaciones_HP_Prime.zip) |
+
 ## Uso
 
 Al abrir sale una pantalla de inicio que se cierra sola a los 5 segundos o con `esc`. Hay dos formas de trabajo:

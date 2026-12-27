@@ -1,0 +1,20 @@
+Vigas, marcos y cerchas en 2D: se dibuja la estructura con el dedo y la app da
+reacciones, diagramas N, V y M, deformada y la memoria paso a paso por más de
+veinte métodos (rigidez, pendiente-deflexión, Hardy Cross, fuerzas, nudos...).
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab (en Memoria: Método), Guía, Salir y Resolver o Modelar.
+   - Con la herramienta de barra, toque los dos extremos. Con la de apoyo o la de
+     carga, toque el nodo o la barra.
+   - Deslice el dedo para mover el dibujo, o para subir y bajar en la memoria.
+   - Lo único que no está es "Comprobar CAS": Python no llega al CAS de la Prime.
+---
+   B. Menú, Archivo, "Ejemplo: Portal", y toque Resolver. ¿Cuánto tarda?
+      Debe dar Ry = 24.67 y 35.33 kN.
+   C. Toque M: el momento mayor debe ser 38.43 kN·m. Pase por N, V y Def, y
+      toque un punto de una barra para leer sus valores.
+   D. Toque Memoria, luego Método, y elija Hardy Cross. ¿Se leen bien las tablas?
+      ¿Cuánto tarda la primera vez que abre un método?
+   E. Menú, Archivo, Nuevo: dibuje una viga con apoyos y una carga, solo con el
+      dedo. ¿El toque cae donde usted quería?
+   F. Salga, vuelva a entrar: ¿sigue ahí la estructura?

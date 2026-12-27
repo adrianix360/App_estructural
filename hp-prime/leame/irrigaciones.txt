@@ -1,0 +1,12 @@
+Agua para riego, riego en parcela, captación, conducción y distribución: ETo,
+demanda, aspersión, goteo, bocatoma, desarenador, sifón, partidores y más.
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab, Ejemplo o Guía, Salir y Resolver. En Datos, toque una casilla y escriba.
+---
+   B. Captación, Bocatoma de barraje fijo: ya abre con el ejemplo del río de 18 m.
+      Toque Resolver. Debe dar Ho = 1.868 m y una poza de 18.03 m.
+   C. Pase con Tab por Resultados, Gráfico y Memoria.
+      ¿Se leen bien los textos? ¿Alguno sale cortado, encimado o con cuadritos?
+   D. Agua para riego, Evapotranspiración ETo: cambie un dato y resuelva.
+   E. Salga, vuelva a entrar: ¿siguen ahí los datos que escribió?

@@ -1,0 +1,19 @@
+Redes de tuberías (Colebrook, Swamee-Jain, Haaland, Hazen-Williams, Manning),
+Hardy Cross, Cornish, gradiente, perfil con líneas de energía y 16 herramientas
+(factor de fricción, bombeo, golpe de ariete, canales...).
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab, Herram. (las 16 herramientas), Salir y Calcular.
+---
+   B. Pulse 0 (Ejemplos) y elija el 2, "Tres tanques y un nudo". Toque Calcular.
+      Debe dar: tubo 1 = 220.1 L/s, tubo 2 = 32.35 L/s, tubo 3 = 187.8 L/s
+      y H = 66.345 m en el nudo.
+   C. Con esos resultados, toque Menú, Análisis: Procedimiento, Tablas y Perfil.
+      ¿Se leen bien los textos? ¿Alguno sale cortado, encimado o con cuadritos?
+   D. Ejemplo 4 (red de dos mallas): Menú, Análisis, Hardy Cross.
+      ¿Las iteraciones se muestran como usted las enseña?
+   E. Haga un caso propio: K pone un tanque, B dibuja un tubo entre dos puntos,
+      D pone una descarga. Toque el elemento y Enter para cambiar sus datos.
+   F. Herram., Tuberías, Factor de fricción: Q = 50 L/s, D = 200 mm,
+      rugosidad 0.045 mm, agua a 20 °C. Debe dar f = 0.016343 y Re = 317193.
+   G. Salga, vuelva a entrar: ¿sigue ahí el sistema que dibujó?
