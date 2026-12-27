@@ -4,7 +4,7 @@ export function h(tag, at, ...hijos) {
   const e = document.createElement(n || 'div');
   if (cl.length) e.className = cl.join(' ');
   for (const k in at || {}) {
-    const v = at[k];
+    const v = k.startsWith('aria-') && typeof at[k] === 'boolean' ? String(at[k]) : at[k];
     if (v === undefined || v === null || v === false) continue;
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k === 'html') e.innerHTML = v;
@@ -28,7 +28,7 @@ const P = {
   ampliar: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>', bien: '<path d="M5 13l4 4L19 7"/>', mal: '<path d="M7 7l10 10M17 7L7 17"/>', ojo: '<path d="M12 8v5M12 16.500v.5"/><path d="M12 3l9.5 17h-19z"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/>',
   deshacer: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5 5 0 0 1 0 10h-3"/>', rehacer: '<path d="M16 5l4 4-4 4"/><path d="M20 9H10a5 5 0 0 0 0 10h3"/>', traer: '<path d="M4 12h12M12 8l4 4-4 4M20 5v14"/>', signo: '<path d="M4 8h8M8 4v8M13 19h7M18 5L6 19"/>',
   sigue: '<path d="M9 5l7 7-7 7"/>', abajo: '<path d="M5 9l7 7 7-7"/>', mano: '<path d="M5 3l13 8-6 1.500L9 19z"/>', barra: '<path d="M6 18L18 6"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>', apoyo: '<path d="M12 5l6 10H6zM4 19h16"/>',
-  carga: '<path d="M12 3v14M7 12l5 5 5-5M5 21h14"/>', nuevo: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/>', ajustar: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/>', seccion: '<path d="M6 4h12v3h-4.500v10H18v3H6v-3h4.500V7H6z"/>', ver: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6S18 18 12 18 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/>', girar: '<path d="M19 12a7 7 0 1 1-2-5M19 4v4h-4"/>',
+  carga: '<path d="M12 3v14M7 12l5 5 5-5M5 21h14"/>', nuevo: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/>', ajustar: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/>', seccion: '<path d="M6 4h12v3h-4.500v10H18v3H6v-3h4.500V7H6z"/>', ver: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6S18 18 12 18 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/>', biela: '<path d="M7.500 16.500l9-9"/><circle cx="5.500" cy="18.500" r="2.500"/><circle cx="18.500" cy="5.500" r="2.500"/>', punto: '<circle cx="12" cy="12" r="4"/>', ventana: '<path d="M4 4h4M10.500 4h3M16 4h4v4M20 10.500v3M20 16v4h-4M13.500 20h-3M8 20H4v-4M4 13.500v-3M4 8V4"/>', resorte: '<path d="M12 2v3l5 2-10 3 10 3-10 3 5 2v2M6 21h12"/>', copiar: '<path d="M9 9h11v11H9z"/><path d="M5 15H4V4h11v1"/>', losa: '<path d="M3 14l8-7 10 3-8 7z"/><path d="M3 14v3l10 3v-3M21 10v3l-8 7"/>', tanque: '<path d="M5 5v14h14V5"/><path d="M5 11h14"/>', bomba: '<circle cx="12" cy="12" r="7"/><path d="M9 8.500l7 3.500-7 3.500z"/><path d="M2 12h3M19 12h3"/>', chorro: '<path d="M3 7h8c5 0 7 4 7 11M3 12h6c3 0 4 3 4 6"/>', mover: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>', onda: '<path d="M3 12c2-8 4-8 6 0s4 8 6 0 4-8 6 0"/>', girar: '<path d="M19 12a7 7 0 1 1-2-5M19 4v4h-4"/>',
 };
 export const icono = (n, tam = 22) => { const s = h('span.ico', { 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24" width="${tam}" height="${tam}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`; return s; };
 export const boton = (txt, ico, fn, clase = '', at = {}) => h('button' + (clase ? '.' + clase.split(' ').join('.') : ''), { type: 'button', onclick: fn, ...at }, ico && icono(ico), h('span', null, txt));

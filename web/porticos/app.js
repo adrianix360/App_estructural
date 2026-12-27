@@ -1,0 +1,49 @@
+// app.js - Pórticos: botones y textos de la app sobre la pantalla común de dibujo (comun/taller.js).
+import { iniciar } from '../comun/taller.js';
+
+const A = (n, i, g, it, x) => ({ n, i, m: [g, it], ...x });
+const es = (t, b) => (s) => !s.res && s.tool === t && !!s.sub === !!b;
+
+iniciar({
+  id: 'porticos', nom: 'Pórticos', panelTecla: true,
+  deshacer: ['Dibujar', 'Deshacer', 'Rehacer'], borrar: ['Dibujar', 'Borrar selección'], resultado: ['Mostrar', 'Momento M'], pasos: ['Analizar', 'Método paso a paso'],
+  lineas: ['barra', 'vent'],
+  herr: [
+    { n: 'Elegir', i: 'mano', m: 'sel', es: es('sel') }, { n: 'Barra', i: 'barra', m: ['Dibujar', 'Barra'], es: es('barra') },
+    { n: 'Biela', i: 'biela', m: ['Dibujar', 'Biela'], es: es('barra', true) }, { n: 'Nodo', i: 'punto', m: ['Dibujar', 'Nudo'], es: (s) => !s.res && s.tool === 'nudo' },
+    { n: 'Ventana', i: 'ventana', m: ['Dibujar', 'Seleccionar con ventana'], es: (s) => !s.res && s.tool === 'vent' },
+  ],
+  diags: [
+    { n: 'Reacciones', c: '#1f7a43', m: ['Mostrar', 'Reacciones'], es: (r) => r.que === 'reac' }, { n: 'Axial', c: '#8c32be', m: ['Mostrar', 'Axial N'], es: (r) => r.que === 'N' },
+    { n: 'Cortante', c: '#c0262d', m: ['Mostrar', 'Cortante V'], es: (r) => r.que === 'V' }, { n: 'Momento', c: '#1446e1', m: ['Mostrar', 'Momento M'], es: (r) => r.que === 'M' },
+    { n: 'Deformada', c: '#b3009a', m: ['Mostrar', 'Deformada'], es: (r) => r.que === 'def' },
+  ],
+  vacio: 'Elija Barra y arrastre de un punto a otro de la cuadrícula, o empiece con una estructura lista.',
+  pideSel: 'Toque barras o nodos para ponerles apoyos, cargas o sección. Puede elegir varios a la vez.',
+  pista: 'Toque una barra para ver sus diagramas y ecuaciones, o un nodo para ver sus desplazamientos.',
+  resumen: (s) => `${s.nn} nodos y ${s.nb} barras`,
+  cuantos: (q) => [q.n && `${q.n} nodo${q.n > 1 ? 's' : ''}`, q.b && `${q.b} barra${q.b > 1 ? 's' : ''}`].filter(Boolean).join(' y '),
+  guia: (s) => (s.tool === 'barra' ? (s.sub ? 'Biela: solo trabaja a tensión o compresión' : 'Barra: marque sus dos extremos') : s.tool === 'nudo' ? 'Toque donde va el nodo' : 'Marque dos esquinas para elegir lo que quede adentro'),
+  seleccion: (s) => [
+    ...(s.sel.n ? [A('Apoyo', 'apoyo', 'Asignar', 'Apoyo...'), A('Carga en el nodo', 'carga', 'Asignar', 'Carga en nudos...'), A('Apoyo elástico', 'resorte', 'Asignar', 'Resorte a tierra...'), A('Asentamiento', 'traer', 'Asignar', 'Asentamiento...'), A('Rótula', 'punto', 'Asignar', 'Rótula en el nudo...'), A('Mover a coordenadas', 'ajustar', 'Dibujar', 'Coordenadas exactas...')] : []),
+    ...(s.sel.n === 2 ? [A('Resorte entre los dos', 'resorte', 'Asignar', 'Resorte entre 2 nudos...')] : []),
+    ...(s.sel.b ? [A('Carga en la barra', 'carga', 'Asignar', 'Carga en barras...'), A('Sección', 'seccion', 'Asignar', 'Sección...'), A('Extremos y rótulas', 'biela', 'Asignar', 'Extremos: rótulas, bielas...'), A('Brazos rígidos', 'barra', 'Asignar', 'Brazos rígidos, EA ∞...'), A('Dividir', 'menos', 'Dibujar', 'Dividir barras...'), A('Usar como carril', 'traer', 'Definir', 'Carril = barras elegidas')] : []),
+    A('Copiar', 'copiar', 'Dibujar', 'Copiar...'), A('Borrar', 'borrar', 'Dibujar', 'Borrar selección', { pel: true }),
+  ],
+  definir: () => [
+    ['Materiales, secciones y ejes', [A('Secciones', 'seccion', 'Definir', 'Secciones...'), A('Materiales', 'datos', 'Definir', 'Materiales...'), A('Ejes y cuadrícula', 'ventana', 'Definir', 'Ejes y rejilla...'), A('Nodo por coordenadas', 'punto', 'Dibujar', 'Coordenadas exactas...')]],
+    ['Casos y combinaciones', [A('Casos de carga', 'carga', 'Definir', 'Casos de carga...'), A('Combinaciones', 'mas', 'Definir', 'Combinaciones...'), A('Generar según la norma', 'bien', 'Definir', 'Generar combinaciones...', { larga: true })]],
+    ['Opciones de análisis', [A('Cortante y signos', 'signo', 'Analizar', 'Opciones...'), A('P-Delta y pandeo', 'resultado', 'Analizar', 'P-Delta y carga crítica...'), A('Trenes de carga', 'traer', 'Definir', 'Trenes de carga...'), A('Elegir por tipo', 'mano', 'Dibujar', 'Seleccionar por tipo...')]],
+  ],
+  resultados: () => [
+    ['Tablas y procedimiento', [A('Tablas de resultados', 'pasos', 'Mostrar', 'Tablas'), A('Método de rigidez', 'pasos', 'Analizar', 'Método paso a paso'), A('Envolvente de casos', 'resultado', 'Analizar', 'Envolvente de comb....'), A('P-Delta y pandeo', 'resultado', 'Analizar', 'P-Delta y carga crítica...')], true],
+    ['Cargas móviles', [A('Línea de influencia', 'resultado', 'Analizar', 'Línea de influencia...'), A('Posición más desfavorable', 'traer', 'Analizar', 'Carga móvil...'), A('Envolvente móvil', 'resultado', 'Analizar', 'Envolvente móvil...'), A('Trenes de carga', 'datos', 'Definir', 'Trenes de carga...')]],
+  ],
+  ver: [['cargas', 'Cargas', ['Mostrar', 'Cargas']], ['ejes', 'Ejes y cotas', ['Mostrar', 'Ejes y cotas']], ['num', 'Números de nodos y barras', ['Mostrar', 'Números']], ['sec', 'Nombre de las secciones', ['Mostrar', 'Nombres de sección']], ['val', 'Valores en los diagramas', ['Mostrar', 'Valores']]],
+  nuevos: [{ n: 'Hoja en blanco', d: 'Dibuje desde cero', m: ['Archivo', 'Nuevo'], i: 'barra' }],
+  notas: ['Vanos y pisos a su medida', 'Tramos iguales con carga', 'Pratt, Howe o Warren', 'Marco con techo inclinado', 'Con carril para camiones', 'Tubos y barras a la vez', 'Apoyo inclinado, resorte y más'],
+  ayuda: ['#1. Dibuje', 'Elija Barra y arrastre de un punto a otro, o toque los dos extremos. Los puntos se ajustan a la cuadrícula y a los nodos que ya existen. Biela es una barra que solo trabaja a tensión o compresión.', 'Con dos dedos, o con la rueda del ratón, mueve y acerca el dibujo.',
+    '#2. Ponga apoyos y cargas', 'Con Elegir, toque uno o varios nodos o barras. En el panel aparecen los botones para ponerles apoyo, carga, sección o rótulas. Cada carga se guarda en el caso que indique el panel.',
+    '#3. Vea los resultados', 'En Resultados cambie entre reacciones, axial, cortante, momento y deformada, y elija el caso o la combinación. Toque una barra para leer valores en cualquier punto, o un nodo para ver sus desplazamientos.', 'Paso a paso muestra el método de rigidez completo, con sus matrices.',
+    '#Signos', 'Axial positivo es tensión. Momento positivo tensiona la cara inferior de las vigas y la izquierda de las columnas, y se dibuja del lado en tensión. Los giros positivos son antihorarios.'],
+});

@@ -131,26 +131,7 @@ function API.calcular(id)
 end
 
 -- dibujos: los gráficos x-y salen como datos para trazarlos en la página; lo demás, como lista de trazos
-local xy = G.xy
-local function hex(c) return c and string.format("#%02x%02x%02x", c[1], c[2], c[3]) end
-local function dibujar(f, d, v, w, h, chico)
-  local p = PIZARRA.nueva()
-  local g = G.nuevo(p, 0, 0, w, h); g.chico = chico
-  local o
-  function g:xy(q) o = q; o.n0 = #p.L + 1; xy(self, q); o.n1 = #p.L end
-  local ok, e = pcall(f, g, d, v)
-  if not ok then return { t = "nada", s = "No hay dibujo con estos datos.", interno = tostring(e) } end
-  if o and o.n1 >= #p.L - 1 and o.n0 <= 4 and not o.igual then
-    local s = LISTA.de()
-    local function lg(v) return v and o.ty and 10 ^ v or v end             -- con eje logarítmico, y viene en log10
-    local function lista(t) if not o.ty then return LISTA.de(t) end; local r = LISTA.de({ n = t.n }); for i, v in pairs(t) do if type(i) == "number" then r[i] = lg(v) end end; return r end
-    for i, q in ipairs(o.s) do s[i] = { x = LISTA.de(q.x), y = lista(q.y), c = hex(q.c or G.SERIES[(i - 1) % 6 + 1]), nom = q.nom, pts = q.pts, linea = q.linea, raya = q.raya, fuera = q.fuera } end
-    local M = LISTA.de()
-    for i, q in ipairs(o.marcas or {}) do M[i] = { x = q[1], y = lg(q[2]), s = q[3], c = hex(q[4] or G.ROJO) } end
-    return { t = "xy", s = s, marcas = M, x0 = o.x0, x1 = o.x1, y0 = lg(o.y0), y1 = lg(o.y1), logx = o.logx, logy = o.ty and true or nil, inv = o.inv, ex = o.ex, ey = o.ey, nx = o.nx, ny = o.ny, lee = o.lee }
-  end
-  return { t = "dib", w = w, h = h, L = p.L }
-end
+local function dibujar(f, d, v, w, h, chico) return DIBUJAR(G, f, d, v, w, h, chico) end
 function API.vista(id, k, w, h) local r = calcular(id); return dibujar(X.m[id].vistas[k][2], r.d, r.v, w, h) end
 function API.dibujo(id, w, h)
   local r = E.r[id]

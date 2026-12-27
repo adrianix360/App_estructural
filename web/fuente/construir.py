@@ -10,19 +10,30 @@ WEB = os.path.dirname(AQUI)
 REPO = os.path.dirname(WEB)
 # app web -> carpeta de la app, módulos de pantalla que también hacen falta, puente y nombre
 REG = ["ui/unidades", "ui/graf", "ui/tema"]
+TALLER = ["ui/" + m for m in ("unidades", "tema", "dialogo", "visor", "estado", "lienzo", "paneles", "herramientas")]
 APPS = {
     "canales": ("canales", REG + ["ui/vistas", "ui/dialogo"], "reg", "Canales"),
     "suelos2": ("suelos2", REG, "reg", "Suelos II"),
     "suelos": ("suelos", [], "res", "Suelos"),
     "fluidos1": ("fluidos1", ["ui/tema", "ui/figura"], "res", "Fluidos I"),
     "irrigaciones": ("irrigaciones", ["ui/tema", "ui/grafico"], "res", "Irrigaciones"),
+    "fluidos2": ("fluidos2", REG, "reg", "Fluidos II"),
+    "redes": ("fluidos2", TALLER + ["ui/graf", "ui/hoja", "ui/app"], "taller", "Redes de tuberías"),
+    "porticos": ("porticos", TALLER, "taller", "Pórticos"),
+    "modal3d": ("modal3d", TALLER + ["ui/camara"], "taller", "Modal 3D"),
     "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"], "estructural", "Estructural"),
 }
 # cambios mínimos en archivos de dibujo: (archivo, antes, después)
 AJUSTES = {
-    **{(a, "ui/graf"): [("return floor(max(-LIM, min(LIM, v)) + 0.5)", "return max(-LIM, min(LIM, v))")] for a in ("canales", "suelos2", "fluidos2")},  # sin redondear a pixeles
+    **{(a, "ui/graf"): [("return floor(max(-LIM, min(LIM, v)) + 0.5)", "return max(-LIM, min(LIM, v))")] for a in ("canales", "suelos2", "fluidos2", "redes")},  # sin redondear a pixeles
     ("fluidos1", "ui/figura"): [("return max(-3000, min(3000, floor(v + 0.5)))", "return max(-3000, min(3000, v))")],
     ("irrigaciones", "ui/grafico"): [("local function lim(v) return max(-3000, min(3000, floor(v + 0.5))) end", "local function lim(v) return max(-3000, min(3000, v)) end")],
+    **{(a, "ui/lienzo"): [("local function rd(v) return floor(v + 0.5) end", "local function rd(v) return v end")] for a in ("porticos", "redes")},
+    ("porticos", "ui/herramientas"): [("local function titulo()", "local titulo\nfunction H.titulo() return titulo() end\nfunction titulo()")],
+    ("porticos", "ui/paneles"): [("floor(318 * 0.56)", "floor(Pn.wd * 0.56)")],
+    ("redes", "ui/paneles"): [("p.pinta = function(gc, x, y, w, h) local g = G.nuevo", "p.web = fn\n  p.pinta = function(gc, x, y, w, h) local g = G.nuevo")],
+    ("modal3d", "ui/herramientas"): [("local function titulo_res()", "local titulo_res\nfunction H.titulo() return titulo_res() end\nfunction titulo_res()"), ("local function nombre_vista()", "local nombre_vista\nfunction H.nombre_vista() return nombre_vista() end\nfunction nombre_vista()")],
+    ("modal3d", "ui/camara"): [("return floor(C.ox + r * k + 0.5), floor(C.oy - up * k + 0.5), d", "return C.ox + r * k, C.oy - up * k, d")],
     ("estructural", "ui/memoria"): [("\nreturn M\n", """
 -- acceso para la página web
 M.web = {
