@@ -451,10 +451,29 @@ NATIVOS = {"clipRect", "drawArc", "drawLine", "drawPolyLine", "drawRect", "drawS
 PATRONES = {
     "[^\x80-\xbf][\x80-\xbf]*$": "quita_ultima", "[%z\x01-\x7f\xc2-\xf4][\x80-\xbf]*$": "quita_ultima",
     "^.[\x80-\xbf]*": "quita_primera", "^[%z\x01-\x7f\xc2-\xf4][\x80-\xbf]*": "quita_primera", "[^\x80-\xbf]": "letras", "[%z\x01-\x7f\xc2-\xf4][\x80-\xbf]*": "letras",
+    "\xcc[\x80-\xbf]": "p_combinado", "\xcd[\x80-\xaf]": "p_combinado",        # solo en las pruebas
 }
 RESERVADAS = set("""False None True and as assert async await break class continue def del elif else except finally for from global
  if import in is lambda nonlocal not or pass raise return try while with print exec
  range len type str int float dict list tuple min max abs L N MODULO""".split())
+
+
+def hojas(e):
+    """Todos los nodos de una expresión."""
+    yield e
+    for q in vars(e).values():
+        for x in q if isinstance(q, list) else [q]:
+            if isinstance(x, N): yield from hojas(x)
+
+
+def exacto(v):
+    """El número escrito de modo que MicroPython 1.9.4 lo lea sin error: lee 1.35 como 135 * 10**-2, y la última cifra
+    puede quedar mal; en esos casos se escribe 135/1e2."""
+    m = re.match(r"^(-?)(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$", v)
+    if not m or not (m.group(3) or m.group(4)): return v
+    n, x = int((m.group(2) + m.group(3)) or "0"), int(m.group(4) or 0) - len(m.group(3))
+    if n == 0 or n * 10.0 ** x == abs(float(v)) or not -22 <= x < 0: return v
+    return "%s%d/1e%d" % (m.group(1), n, -x) if n / float("1e%d" % -x) == abs(float(v)) else v
 
 
 # ------------------------------------------------------------------ generador
@@ -553,7 +572,9 @@ class Generador:
     def crudo(self, e):
         return getattr(self, "x_" + e.k)(e)
 
-    def x_num(self, e): return "(%s)" % e.v if e.v[0] == "-" else e.v
+    def x_num(self, e):
+        s = exacto(e.v)
+        return "(%s)" % s if s[0] == "-" or "/" in s else s
     def x_cad(self, e):
         if e.v.startswith("\0bytes:"): self.aviso(e, "patrón de bytes sin traducción: %r" % e.v)
         return cadena(e.v)
@@ -574,7 +595,7 @@ class Generador:
         if n in ("platform", "timer", "document", "toolpalette", "on", "cursor", "clipboard", "var"): return "N." + n
         if n == "require": return "L.pide"
         if n == "math": return "L.MATH"
-        if n in ("loadstring", "io", "arg", "package") and self.nombre in self.p.pruebas: return "L.p_" + n     # en rt_pruebas.py
+        if n in ("loadstring", "setfenv", "io", "arg", "package") and self.nombre in self.p.pruebas: return "L.p_" + n     # en rt_pruebas.py
         self.aviso(e, "global desconocido: " + n)
 
     def x_indice(self, e):
@@ -591,6 +612,7 @@ class Generador:
         for k, v in e.pares: P.append("%s: %s" % (self.e(k), self.e(v)))
         s = "{%s}" % ", ".join(P)
         if multi: return "L.mas(%s, %d, %s)" % (s, n, self.crudo(e.lista[-1]))
+        if self.nombre in self.p.pruebas and any(k.k == "cad" and k.v in NATIVOS for k, _ in e.pares): return "L.p_objeto(%s)" % s
         return s
 
     ARIT = {"+": "+", "-": "-", "*": "*"}
@@ -654,7 +676,7 @@ class Generador:
     def una(f):
         """¿Función de math de un solo número? Python no acepta los valores que sobran."""
         if f.k == "var" and len(f.v.asig) == 1 and f.v.asig[0] is not None: f = f.v.asig[0]
-        return f.k == "indice" and f.o.k == "global" and f.o.nom == "math" and f.i.v not in ("max", "min", "fmod", "atan2", "pow")
+        return f.k == "indice" and f.o.k == "global" and f.o.nom == "math" and f.i.v not in ("max", "min", "fmod", "atan2", "pow", "random")
 
     def x_llama(self, e):
         f = e.f
@@ -662,6 +684,7 @@ class Generador:
             if f.nom == "require": return "L.pide(%s)" % self.e(e.a[0])
             if f.nom == "dofile": return 'L.pide("%s")' % re.split(r"[/.]", e.a[0].v)[-2]     # solo en las pruebas
             if f.nom == "tostring": return "L.s(%s)" % self.e(e.a[0])
+            if f.nom == "clave": return "id(%s)" % self.e(e.a[0])          # la ponen los ajustes de apps.py
         A = self.e(e.a[0]) if e.a and self.una(f) else ", ".join(self.arg(e.a))
         if f.k == "indice" and f.o.k != "global" or f.k == "indice" and f.o.nom not in ("math", "string", "table", "coroutine", "os"):
             c = self.p.heredadas.get(f.i.v) if f.i.k == "cad" and f.o.k == "var" else None
@@ -786,6 +809,9 @@ class Generador:
     def valores(self, es, n):
         """Lista de n expresiones Python, o una sola que da un tuple de n."""
         if len(es) < n and es and (es[-1].k == "va" or self.p.e_multi(es[-1])):
+            if len(es) == 1 and es[0].k == "metodo" and es[0].m == "gsub" and n == 2:      # con la cuenta de cambios
+                if self.nombre not in self.p.pruebas: self.aviso(es[0], "la cuenta de gsub solo está en las pruebas")
+                return "L.p_gsub2(%s)" % ", ".join(self.e(x) for x in [es[0].o] + es[0].a)
             if len(es) == 1: return "L.r%s" % ("%d(%s)" % (n, self.crudo(es[0])) if n < 5 else "n(%s, %d)" % (self.crudo(es[0]), n))
             return "(%s,) + L.rn(%s, %d)" % (", ".join(self.e(x) for x in es[:-1]), self.crudo(es[-1]), n - len(es) + 1)
         P = [self.e(x) for x in es]
@@ -817,6 +843,8 @@ class Generador:
     def s_asig(self, s):
         if len(s.ts) == 1 and len(s.es) == 1:
             t, x = s.ts[0], s.es[0]
+            if t.k == "indice" and t.o.k == "global" and t.o.nom == "math" and self.nombre in self.p.pruebas:   # un CAS simulado
+                self.suelta("L.math_%s = %s" % (t.i.v, self.e(x))); return
             if x.k == "func" and x.cuerpo:
                 guarda = self.de_lazo(x)
                 if t.k == "var" and not guarda:
@@ -830,7 +858,22 @@ class Generador:
             if x.k == "bin" and x.op in self.ARIT and t.k == "var" and x.a.k == "var" and x.a.v is t.v:
                 self.suelta("%s %s= %s" % (self.var(t), x.op, pelar(self.e(x.b)))); return
         r = self.valores(s.es, len(s.ts))
-        self.suelta("%s = %s" % (", ".join(self.destino(t) for t in s.ts), r))
+        D = [self.destino(t) for t in s.ts]
+        # Lua calcula todos los índices antes de asignar; Python, uno por uno: p[#p + 1], p[#p + 2] = a, b
+        for k in range(1, len(D)):
+            t = s.ts[k]
+            if t.k != "indice": continue
+            antes = {x.v for x in s.ts[:k] if x.k == "var"}
+            def cambia(e):
+                return e.k == "var" and e.v in antes or e.k in ("largo", "indice", "llama", "metodo") or any(
+                    cambia(q) for q in vars(e).values() if isinstance(q, N))
+            if t.o.k == "var" and t.o.v in antes or t.o.k != "var" and any(x.k == "var" and x.v in antes for x in hojas(t.o)):
+                self.aviso(t, "asignación múltiple sobre una tabla que cambia en la misma línea")
+            if cambia(t.i):
+                self.cuenta += 1
+                self.suelta("_i%d = %s" % (self.cuenta, pelar(self.e(t.i))))
+                D[k] = "%s[_i%d]" % (self.e(t.o), self.cuenta)
+        self.suelta("%s = %s" % (", ".join(D), r))
 
     def s_expr(self, s): self.suelta(self.crudo(s.e))
     def s_break(self, s): self.pon("break")
@@ -893,8 +936,10 @@ class Generador:
             if len(vs) == 1: c = "for %s in L.%s(%s):" % (vs[0].py, "ii" if i else "pk", t)
             elif i and vs[0].nom == "_": c = "for %s in L.iv(%s):" % (vs[1].py, t)
             else: c = "for %s, %s in L.%s(%s):" % (vs[0].py, vs[1].py, "ip" if i else "pa", t)
-        elif len(s.es) == 1 and e.k == "metodo" and e.m == "gmatch" and len(vs) == 1:
-            r = self.crudo(e); self.bautiza(vs[0]); c = "for %s in %s:" % (vs[0].py, r)
+        elif len(s.es) == 1 and e.k == "metodo" and e.m == "gmatch" and len(vs) == max(1, self.p.capturas(e)):
+            r = self.crudo(e)
+            for v in vs: self.bautiza(v)
+            c = "for %s in %s:" % (", ".join(v.py for v in vs), r)
         else: self.aviso(s, "for con un iterador no previsto")
         self.suelta(c); self.bloque(s.cuerpo)
 

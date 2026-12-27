@@ -106,6 +106,15 @@ def empaca(app, C):
     print("build/%s: %d KB" % (paquete, os.path.getsize(z.filename) // 1024))
 
 
+def entero(d, s):
+    """Los casos que son el comienzo de otra prueba (casos_nudos.lua la carga con loadstring) se escriben completos."""
+    m = re.search(r'io\.open\("tests/([\w.]+)".*?src:find\("([^"]+)".*?\\n(return [^"]*)"', s, re.S)
+    if not m:
+        return s
+    s = lee(os.path.join(d, m.group(1))).split(m.group(2))[0]
+    return s + "\n" + re.sub(r"(\w+) = \1(, )?", lambda q: q.group() if re.search(r"local [^=\n]*\b" + q.group(1), s) else "", m.group(3))
+
+
 def arma(n, pruebas):
     C = dict(APPS[n], icono=n)
     F = fuentes(n, True)
@@ -126,7 +135,7 @@ def arma(n, pruebas):
         for t in C["pruebas"]:
             F[t] = lee(os.path.join(d, t + ".lua")) + "\nreturn true\n"
         for t in C["apoyo"]:
-            F[t.split("/")[-1]] = lee(os.path.join(d, t + ".lua"))
+            F[t.split("/")[-1]] = entero(d, lee(os.path.join(d, t + ".lua")))
         P = traducir(F, C.get("lazos"), [t.split("/")[-1] for t in C["pruebas"] + C["apoyo"]])
         d = os.path.join(AQUI, "build", n, "pruebas")
         escribe(d, P)
@@ -134,9 +143,10 @@ def arma(n, pruebas):
             shutil.copy(os.path.join(AQUI, "base", f), d)
         for f in ("mock_nspire.py", "rt_pruebas.py", "json.py"):
             shutil.copy(os.path.join(AQUI, "pruebas", f), d)
-        ref = os.path.join(AQUI, "..", n, "tests", "ref")
-        if os.path.isdir(ref):
-            shutil.copytree(ref, os.path.join(d, "tests", "ref"))
+        for f in ("ref", "casos"):
+            ref = os.path.join(AQUI, "..", n, "tests", f)
+            if os.path.isdir(ref):
+                shutil.copytree(ref, os.path.join(d, "tests", f))
         with open(os.path.join(d, "modulos.txt"), "w") as f:
             f.write(",".join(n.replace(".", "_") for n in F))
 

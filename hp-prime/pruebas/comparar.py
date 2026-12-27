@@ -57,11 +57,8 @@ def pantallas(L):
     return r
 
 
-mal = 0
-for p in sys.argv[1:]:
-    A, B = (open(p + e, encoding="utf-8").read().split("\n") for e in (".lua.txt", ".py.txt"))
-    if sum(a != b for a, b in zip(A, B)) > len(A) // 10:
-        A, B = agrupa(A), agrupa(B)
+def compara(A, B):
+    """(cuántos renglones difieren, los que no se explican por el redondeo)"""
     X, Y = pantallas(A), pantallas(B)
     dif, raras = 0, []
     for i in range(max(len(X), len(Y))):
@@ -82,7 +79,15 @@ for p in sys.argv[1:]:
                 else:
                     v.remove(y)
             raras += [("", y) for y in v]
-    raras = [z for z in raras if not nada(z[0] or z[1]) and not (z[0] or z[1]).startswith("setColorRGB")]
+    return dif, [z for z in raras if not nada(z[0] or z[1]) and not (z[0] or z[1]).startswith("setColorRGB")]
+
+
+mal = 0
+for p in sys.argv[1:]:
+    A, B = (open(p + e, encoding="utf-8").read().split("\n") for e in (".lua.txt", ".py.txt"))
+    dif, raras = compara(A, B)
+    if len(raras) > 20:                      # ¿las mismas pantallas en otro orden?
+        dif, raras = min((dif, raras), compara(agrupa(A), agrupa(B)), key=lambda z: len(z[1]))
     print("%s: %d trazos, %d con diferencias, %d no son solo redondeo" % (p.split("/")[-1], len(A), dif, len(raras)))
     for z in raras[:20]:
         print("   ", *z, sep=" | ")

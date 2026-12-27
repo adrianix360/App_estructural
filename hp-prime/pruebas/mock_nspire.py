@@ -104,6 +104,10 @@ def _inicia(p):
     mock["timer_running"], mock["timer_period"] = True, p
 
 
+def _marca():
+    mock["marked_changed"] += 1
+
+
 def _para():
     mock["timer_running"] = False
 
@@ -115,6 +119,7 @@ def load_app(ruta=None, op=None):
     N.on.clear()
     N.E.ancho, N.E.alto = W, H
     N.timer["start"], N.timer["stop"] = _inicia, _para
+    N.document["markChanged"] = _marca
     _para()
     __import__("main_app")
     f = N.on
@@ -123,9 +128,12 @@ def load_app(ruta=None, op=None):
     mock["toolpalette_menu"] = N.E.menu
     if not (op and op.get("inicio")):
         f["escapeKey"]()
+    mock["env"] = {"on": f, "require": L.pide, "collectgarbage": lambda *_: 0, "var": N.var, "document": N.document,
+                   "toolpalette": N.toolpalette, "timer": N.timer, "platform": N.platform}
+    return mock["env"]
 
 
-TEC = {"enter": "enterKey", "esc": "escapeKey", "backspace": "backspaceKey", "delete": "deleteKey", "tab": "tabKey", "menu": "contextMenu"}
+TEC = {"enter": "enterKey", "esc": "escapeKey", "backspace": "backspaceKey", "delete": "deleteKey", "escape": "escapeKey", "return": "returnKey", "tab": "tabKey", "menu": "contextMenu"}
 
 
 def key(k):
@@ -161,16 +169,17 @@ def paint(*_):
             anota(" ".join([_t(q) for q in a]))
     mock["last_ops"] = {}
     for i, (a, c, f) in enumerate(ops):
-        d = {j + 1: q for j, q in enumerate(a)}
+        d = {j + 1: {n + 1: z for n, z in enumerate(q)} if type(q) is list else q for j, q in enumerate(a)}
         d["color"], d["font"] = {1: c[0], 2: c[1], 3: c[2]}, {1: f[0], 2: f[1], 3: f[2]}
         mock["last_ops"][i + 1] = d
+    return mock["last_ops"]
 
 
 def screen_text(*_):
     r = {}
     for a, c, f in ops:
         if a[0] == "drawString":
-            r[len(r) + 1] = {"text": a[1], "x": a[2], "y": a[3], "size": f[2], "style": f[1], "w": ancho(a[1], f[1], f[2]), "h": L.math_ceil(f[2] * 4 / 3)}
+            r[len(r) + 1] = {"text": a[1], "x": a[2], "y": a[3], "size": f[2], "style": f[1], "w": ancho(a[1], f[1], f[2]), "h": L.math_ceil(f[2] * 4 / 3), "color": {1: c[0], 2: c[1], 3: c[2]}}
     return r
 
 
@@ -179,6 +188,68 @@ def has_text(s, *_):
         if s in t["text"]:
             return True, t
     return False
+
+
+def down(x, y):
+    N.on["mouseDown"](x, y)
+
+
+def up(x, y):
+    N.on["mouseUp"](x, y)
+
+
+def drag(a, b, c, d, n=4):
+    down(a, b)
+    for i in range(1, n + 1):
+        N.on["mouseMove"](L.math_floor(a + (c - a) * i / n + 0.5), L.math_floor(b + (d - b) * i / n + 0.5))
+    up(c, d)
+
+
+# math.evalStr simulado, como en v2/tests/mock_nspire.lua
+def _simult(e):
+    e = e.replace("approx(simult(", "simult(")
+    k = e[e.index("[[") + 2:]
+    ks, fs = k.split("]],[[")[:2]
+    num = lambda s: float(s.replace("*10^(", "e").replace("(", "").replace(")", ""))
+    A = [[num(x) for x in f.split(",")] for f in ks.split("][")]
+    for i, x in enumerate(fs[:fs.index("]]")].split("][")):
+        A[i].append(num(x))
+    n = len(A)
+    for k in range(n):
+        p = max(range(k, n), key=lambda r: abs(A[r][k]))
+        A[k], A[p] = A[p], A[k]
+        for r in range(n):
+            if r != k:
+                f = A[r][k] / A[k][k]
+                A[r] = [x - f * y for x, y in zip(A[r], A[k])]
+    return "[" + "".join(["[" + ("%.14g" % (A[k][n] / A[k][k])).replace("-", "\u2212") + "]" for k in range(n)]) + "]"
+
+
+def set_cas(modo=None, *_):
+    mock["cas_llamadas"] = 0
+    if not modo or modo == "off":
+        L.math_evalStr = L.MATH["evalStr"] = None
+        return
+
+    def f(e, *_):
+        mock["cas_llamadas"] += 1
+        mock["cas_ultima"] = e
+        if modo == "simult" and "simult(" in e:
+            return _simult(e)
+        if modo in ("eco", "nil"):
+            return e if modo == "eco" else None
+        if modo == "error":
+            raise L.Error("CAS simulado: fallo")
+        if e.startswith("expand("):
+            return e[7:-1]
+        if e.startswith("(") and ")|x=" in e:
+            c, v = e[1:].split(")|x=")
+            try:
+                return "%.12g" % L.p_loadstring("return " + c.replace("x", "(" + v + ")"))()
+            except Exception:
+                return None
+        return None
+    L.math_evalStr = L.MATH["evalStr"] = f
 
 
 def copia(x):
@@ -193,4 +264,7 @@ mock.update({
     "load_app": load_app, "key": key, "click": click, "move": lambda x, y: N.on["mouseMove"](x, y), "grab": grab,
     "tick": lambda *_: N.on["timer"](), "paint": paint, "screen_text": screen_text, "has_text": has_text,
     "save": lambda *_: copia(N.on["save"]()), "restore": lambda t: N.on["restore"](copia(t)), "dump_ops": lambda *_: None,
+    "render_png": lambda *_: 0, "down": down, "up": up, "drag": drag, "set_cas": set_cas, "cas_llamadas": 0, "log": {}, "vars": {},
+    "string_width": ancho, "string_height": lambda t, *_: L.math_ceil(t * 4 / 3), "cursor_shape": "default", "invalidated": 0,
+    "marked_changed": 0, "strict": True, "toolpalette_enabled": {},
 })

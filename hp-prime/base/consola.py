@@ -314,6 +314,15 @@ def toque():
 
 # ---------------------------------------------------------------- guardado
 # Dos archivos por turno: si la calculadora se apaga a medio guardar, queda el anterior.
+def _cifras(x):
+    """El número con las cifras que al leerlo dan el mismo valor (ver L._flota)."""
+    s = "%.15g" % x
+    if "." in s and "e" not in s and L._flota(s) == x:
+        k = s.find(".")
+        return "%d/%d" % (int(s[:k] + s[k + 1:]), 10 ** (len(s) - k - 1))
+    return "%.17g" % x
+
+
 def _txt(x, f):
     q = type(x)
     if q is dict:
@@ -326,7 +335,7 @@ def _txt(x, f):
                 f.write(",")
         f.write("}")
     elif q is float:
-        f.write("H" if x == L.huge else "-H" if x == -L.huge else "None" if x != x else "%.17g" % x)
+        f.write("H" if x == L.huge else "-H" if x == -L.huge else "None" if x != x else _cifras(x))
     elif q is str:
         f.write('"' + x.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"')
     else:

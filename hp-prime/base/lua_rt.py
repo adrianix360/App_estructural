@@ -385,6 +385,20 @@ def math_tanh(x):
     return 1.0 if x > 20 else -1.0 if x < -20 else (math_exp(x) - math_exp(-x)) / (math_exp(x) + math_exp(-x))
 
 
+def _flota(x):
+    """float(x) exacto: MicroPython calcula 1.35 como 135 * 10**-2, que falla en la última cifra; 135 / 100 no."""
+    r = float(x)
+    k = x.find(".")
+    if k < 0 or "e" in x or "E" in x:
+        return r
+    n_, d = x[:k] + x[k + 1:], len(x) - k - 1
+    if len(n_) > 16 or not 0 < d < 16:
+        return r
+    n_ = int(n_ if n_[-1:].isdigit() else n_ + "0")
+    q = n_ / 10 ** d
+    return -q if n_ == 0 and x[0] == "-" else q
+
+
 def num(x, base=None):
     """tonumber"""
     q = type(x)
@@ -399,7 +413,7 @@ def num(x, base=None):
     if not c or not (c[0].isdigit() or c[0] == "."):
         return None
     try:
-        r = float(x)
+        r = _flota(x)
     except ValueError:
         return None
     return int(r) if abs(r) < 1e15 and r == int(r) else r
@@ -835,6 +849,9 @@ def s_gsub(x, p, por, veces=None):
             break
     r.append(x[i:])
     return "".join(r)
+
+
+string_find, string_match, string_gsub = s_find, s_match, s_gsub
 
 
 # ---------------------------------------------------------------- corrutinas

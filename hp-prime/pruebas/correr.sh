@@ -16,7 +16,8 @@ for a in $apps; do
   python3 construir.py pruebas "$a" || exit 1
   python3 -I "../$a/tools/build.py" --no-tns >/dev/null || exit 1
   P=$(python3 -c "from apps import APPS; print(*APPS['$a']['pruebas'])")
-  for p in $P; do una "$a" "$p" & done
+  mkdir -p "../$a/build/png"                 # las de la v2 guardan ahí sus capturas
+  for p in $P; do una "$a" "$p" & while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do wait -n; done; done
   for g in pruebas/guiones/${a}_*.py; do n=$(basename "$g" .py); [ -e "$g" ] && python3 pruebas/simula.py "$a" "$g" "$t/$n" > "$t/$n.sim" 2>&1 & done
   wait
   v=pruebas/guiones/vuelve_$a.py; [ -e "$v" ] && python3 pruebas/simula.py "$a" "$v" "$t/${a}_vuelve" "$t/${a}_uso"/datos*.txt > "$t/${a}_vuelve.sim" 2>&1
