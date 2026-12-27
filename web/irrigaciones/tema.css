@@ -1,0 +1,2 @@
+:root { --acento: #3a7528; --acento-osc: #24501a; --acento-cl: #e6f2e0; --acento-2: #a5cf95; --fondo: #f2f5f0; }
+.riego { animation: riego 2.4s linear infinite; } @keyframes riego { to { stroke-dashoffset: -42; } }

@@ -100,11 +100,12 @@ export async function iniciar(cfg) {
           api('borrar', id); for (const c in err) delete err[c]; refrescar(true);
           aviso('Datos borrados', { txt: 'Deshacer', fn: () => { api('abrir', antes); refrescar(true); } });
         }, 'btn'),
-        M.traer && boton(cfg.traer(M.traer), 'traer', () => { if (api('traer', id)) { refrescar(true); aviso('Datos tomados'); } else aviso(cfg.sinTraer); }, 'btn'));
+        M.traer && boton(cfg.traer(M.traer), 'traer', () => { if (api('traer', id)) { refrescar(true); aviso('Datos tomados'); } else aviso(M.aviso || cfg.sinTraer); }, 'btn'),
+        M.ayuda && boton('Ayuda', 'info', () => dialogo({ titulo: info.nom, cuerpo: h('p', { html: mate(M.ayuda) }) }), 'btn'));
     }
 
     // --- formulario
-    const def = (c) => { const t = info.textos?.[c.etq] ?? cfg.textos[c.etq]; return t ? (Array.isArray(t) ? { etq: t[0], ayuda: t[1] ?? c.desc } : { etq: t, ayuda: c.desc }) : { etq: c.etq, ayuda: c.desc }; };
+    const def = (c) => { const t = info.textos?.[c.etq] ?? cfg.textos[c.etq] ?? cfg.arregla?.(c.etq); return t ? (Array.isArray(t) ? { etq: t[0], ayuda: t[1] ?? c.desc } : { etq: t, ayuda: c.desc }) : { etq: c.etq, ayuda: c.desc }; };
     const opc = (o) => (o.map ? o.map((x) => cfg.opciones?.[x] || x) : o);
     const huella = (F) => F.map((c) => c.id + c.tipo + (c.ops ? c.ops.length : '') + (c.u || '') + (c.cols ? c.cols.map((q) => q.etq + q.u).join() + '#' + c.filas.length : '')).join('|');
 
@@ -156,14 +157,14 @@ export async function iniciar(cfg) {
         const ops = opc(c.ops);
         const fn = (i) => { api('poner', id, c.id, i + 1); refrescar(); };
         if (c.gal) return h('div.campo.gal', null, h('span.etq', null, etq), h('button.elige-sec', { type: 'button', onclick: () => galeria(c, fn) }, h('span.fig', { html: figSeccion(c.v - 1) }), h('span.nom', null, ops[c.v - 1]), h('span.cambia', null, 'Cambiar', icono('abajo'))));
-        if (ops.length <= 3 && ops.join('').length < 46) return h('fieldset.campo', null, h('legend.etq', null, etq), h('div.segm' + (ops.join('').length > 30 ? '.col' : ''), null, ops.map((o, i) => h('button', { type: 'button', 'aria-pressed': String(i === c.v - 1), onclick: () => fn(i) }, o))), ay);
-        return h('label.campo', null, h('span.etq', null, etq), h('span.sel', null, h('select', { 'data-clave': c.id, onchange: (e) => fn(e.target.selectedIndex) }, ops.map((o, i) => h('option', { selected: i === c.v - 1 }, o))), icono('abajo')), ay);
+        if (ops.length <= 3 && ops.join('').length < 46) return h('fieldset.campo', null, h('legend.etq', null, etq), h('div.segm' + (ops.join('').length > 30 ? '.col' : ''), null, ops.map((o, i) => h('button', { type: 'button', disabled: c.no?.[i + 1], 'aria-pressed': String(i === c.v - 1), onclick: () => fn(i) }, o))), ay);
+        return h('label.campo', null, h('span.etq', null, etq), h('span.sel', null, h('select', { 'data-clave': c.id, onchange: (e) => fn(+e.target.value) }, ops.map((o, i) => (c.no?.[i + 1] ? null : h('option', { selected: i === c.v - 1, value: i }, o)))), icono('abajo')), ay);
       }
       if (c.tipo === 'tabla') return tabla(c, etq, ayuda);
       const inp = entrada(c, c.id, etq);
       const e = err[c.id];
       if (e) inp.setAttribute('aria-invalid', 'true');
-      const caja = h('div.campo.caja', null, h('label.etq', { html: mate(etq) + (c.opc && cfg.opcional(id) && !/opc/.test(etq) ? ' <i>opcional</i>' : ''), onclick: () => inp.focus() }), h('div.entrada', null, inp, signo(c, inp), c.u && h('span.uni', null, c.u)),
+      const caja = h('div.campo.caja', null, h('label.etq', { html: mate(etq) + (c.opc && cfg.opcional(id) && !/opc/.test(etq) ? ' <i>opcional</i>' : ''), onclick: () => inp.focus() }), h('div.entrada', null, inp, signo(c, inp), c.us ? h('span.uni.elige', null, h('select', { 'aria-label': `Unidad de ${etq}`, onchange: (e) => { api('unidad', id, c.id, c.us[e.target.selectedIndex]); refrescar(true); } }, c.us.map((u) => h('option', { selected: u === c.u }, u))), icono('abajo', 14)) : c.u && h('span.uni', null, c.u)),
         h('div.extra', null, h('p.error', { hidden: !e, role: 'alert' }, e || ''),
           c.valores && h('button.enlace', { type: 'button', onclick: () => valores(c, etq, inp) }, 'Ver valores usuales'), ay));
       return caja;
@@ -217,6 +218,7 @@ export async function iniciar(cfg) {
     function refrescar(rehacer) {
       clearTimeout(td); td = 0;
       M = api('modulo', id);
+      if (cfg.conEjemplo && !firma && M.vacio && !M.ej) { api('ejemplo', id, 1); M = api('modulo', id); }      // abre con un ejemplo resuelto
       const f = huella(M.campos) + M.unidades.v + (M.traer || '');
       if (rehacer || f !== firma) {
         const a = document.activeElement?.dataset?.clave, y = scrollY;

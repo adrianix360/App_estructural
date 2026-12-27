@@ -13,12 +13,16 @@ REG = ["ui/unidades", "ui/graf", "ui/tema"]
 APPS = {
     "canales": ("canales", REG + ["ui/vistas", "ui/dialogo"], "reg", "Canales"),
     "suelos2": ("suelos2", REG, "reg", "Suelos II"),
-    "suelos": ("suelos", [], "suelos", "Suelos"),
+    "suelos": ("suelos", [], "res", "Suelos"),
+    "fluidos1": ("fluidos1", ["ui/tema", "ui/figura"], "res", "Fluidos I"),
+    "irrigaciones": ("irrigaciones", ["ui/tema", "ui/grafico"], "res", "Irrigaciones"),
     "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"], "estructural", "Estructural"),
 }
 # cambios mínimos en archivos de dibujo: (archivo, antes, después)
 AJUSTES = {
     **{(a, "ui/graf"): [("return floor(max(-LIM, min(LIM, v)) + 0.5)", "return max(-LIM, min(LIM, v))")] for a in ("canales", "suelos2", "fluidos2")},  # sin redondear a pixeles
+    ("fluidos1", "ui/figura"): [("return max(-3000, min(3000, floor(v + 0.5)))", "return max(-3000, min(3000, v))")],
+    ("irrigaciones", "ui/grafico"): [("local function lim(v) return max(-3000, min(3000, floor(v + 0.5))) end", "local function lim(v) return max(-3000, min(3000, v)) end")],
     ("estructural", "ui/memoria"): [("\nreturn M\n", """
 -- acceso para la página web
 M.web = {
