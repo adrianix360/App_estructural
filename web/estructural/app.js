@@ -404,7 +404,7 @@ function pasos() {
 }
 function memoriaDe(cont, m) {
   let D; try { D = api('documento', m.i); } catch (e) { console.error(e); return meter(cont, h('p.vacio', null, 'No se pudo generar este procedimiento.')); }
-  const abre = (d, k) => { if (d.open && !d.dataset.listo) { d.dataset.listo = 1; try { d.append(bloques(api('capitulo', k + 1))); } catch (e) { console.error(m.id, k, e); d.append(h('p.vacio', null, 'No se pudo generar esta parte.')); } } };
+  const abre = (d, k) => { if (d.open && !d.dataset.listo) { d.dataset.listo = 1; try { d.append(bloques(api('capitulo', k + 1).filter((b) => b.s !== ''))); } catch (e) { console.error(m.id, k, e); d.append(h('p.vacio', null, 'No se pudo generar esta parte.')); } } };
   const caps = D.caps.map((t, k) => { const d = h('details.cap', { ontoggle: () => abre(d, k) }, h('summary', null, h('span.n', null, k + 1), h('span', null, t), icono('abajo'))); return d; });
   meter(cont, h('h2', null, m.nom), DESC[m.id] && h('p.ayuda', null, DESC[m.id]), D.ops.length > 0 && h('div.ops', null, D.ops.map((o) => opcion(m, o))), h('div.fila', null, boton('Abrir todos los pasos', 'abajo', (e) => { const ab = caps.some((c) => !c.open); caps.forEach((c) => { c.open = ab; }); e.currentTarget.querySelector('span:last-child').textContent = ab ? 'Cerrar todos' : 'Abrir todos los pasos'; }, 'btn')), caps);
   caps[0].open = true;
@@ -456,7 +456,7 @@ function imprimir() {
   if (R.estado !== 'ok') return aviso('Complete la estructura para imprimir la memoria de cálculo');
   const fig = (v, n) => { const w = 640, al = 360; return h('figure', null, h('figcaption', null, n), h('div', { html: `<svg viewBox="0 0 ${w} ${al}" class="plano">${escena(E.m, encajar(E.m, w, al, 90), { uni: U, R, vista: v, W: w, H: al, detalle: true })}</svg>` })); };
   MET = api('metodos'); const m = MET.find((x) => x.id === metodo && x.ok) || MET.find((x) => x.id === 'rigidez');
-  const D = api('documento', m.i), caps = D.caps.map((t, k) => h('section', null, h('h3', null, `${k + 1}. ${t}`), bloques(api('capitulo', k + 1))));
+  const D = api('documento', m.i), caps = D.caps.map((t, k) => h('section', null, h('h3', null, `${k + 1}. ${t}`), bloques(api('capitulo', k + 1).filter((b) => b.s !== ''))));
   document.querySelector('.hoja-imp')?.remove();
   document.body.append(h('div.hoja-imp', null, h('h1', null, 'Análisis estructural'), h('p', null, `${new Date().toLocaleDateString('es-CR', { dateStyle: 'long' })}. ${estaticidad(R)}. Unidades: ${fu}, ${lu}.`), h('div.figs', null, fig(null, 'Estructura y cargas'), fig('reac', 'Reacciones'), maxAbs(R, 'N') > 1e-9 && fig('N', `Axial (${U.fuerza.u})`), maxAbs(R, 'V') > 1e-9 && fig('V', `Cortante (${U.fuerza.u})`), maxAbs(R, 'M') > 1e-9 && fig('M', `Momento (${U.momento.u})`), fig('def', 'Deformada')), h('h2', null, `Paso a paso: ${m.nom}`), caps, h('p.firma', null, 'App elaborada por Adrián Castro Ramírez. Herramienta de estudio.')));
   setTimeout(() => print(), 80);

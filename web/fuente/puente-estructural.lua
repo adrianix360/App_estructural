@@ -196,6 +196,10 @@ function API.documento(i)
   end
   return { caps = c, ops = O }
 end
+-- los textos nombran teclas de la calculadora: aquí las opciones están arriba del procedimiento
+local function sin_teclas(s)
+  return (s:gsub("%s*Se puede comprobar con el CAS %(tecla x%)%.", ""):gsub("%(Opciones, o%)", "en las opciones de arriba"):gsub("[Ee]n Opciones %(o%)", "en las opciones de arriba"))
+end
 function API.capitulo(k)
   local L = LISTA.de()
   for i, b in ipairs(Mem.documento().caps[k].bloques()) do
@@ -204,7 +208,7 @@ function API.capitulo(k)
       for r, f in ipairs(b.m) do L[i].m[r] = LISTA.de(f) end
     elseif b.t == "tab" then L[i] = { t = "tab", cab = LISTA.de(b.cab), filas = LISTA.de(b.filas) }
     elseif b.t == "graf" then L[i] = { t = "graf", s = b.s, x = LISTA.de(b.x), y = LISTA.de(b.y), ux = b.ux, uy = b.uy, marcas = LISTA.de(b.marcas), cortes = LISTA.de(b.cortes) }
-    else L[i] = { t = (b.t == "h" or b.t == "ec" or b.t == "ok" or b.t == "mal") and b.t or "p", s = b.s } end
+    else L[i] = { t = (b.t == "h" or b.t == "ec" or b.t == "ok" or b.t == "mal") and b.t or "p", s = type(b.s) == "string" and sin_teclas(b.s) or b.s } end
   end
   return L
 end
