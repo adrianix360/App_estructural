@@ -51,7 +51,7 @@ CAMBIOS = {
     "sw.js": [('var PREFIJO = "pryecto_materiales-";', 'var PREFIJO = "apps_materiales-";'),
         ('  "fonts/figtree-latin.woff2",\n', "".join(f'  "../comun/fuentes/fira-sans-{f}-normal.woff2",\n' for f in ("latin-400", "latin-500", "latin-600", "condensed-latin-600")) + '  "../comun/icono-materiales.svg",\n'), ('  "js/ui.js",\n', '  "js/ui.js",\n  "js/fechas.js",\n')],
 }
-ESTETICA = ".web2"  # se suma a la versión de la app: cambiarla al tocar materiales.css o materiales-fechas.js, para que se renueve la copia sin conexión
+ESTETICA = ".web3"  # se suma a la versión de la app: cambiarla al tocar materiales.css o materiales-fechas.js, para que se renueve la copia sin conexión
 CSS = """
 /* enlace para volver a las apps de Ingeniería Civil */
 .barra__apps { display: inline-flex; align-items: center; gap: 2px; min-height: 48px; padding-right: 10px; color: inherit; font-weight: 600; text-decoration: none; }

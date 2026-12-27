@@ -81,6 +81,7 @@
     caja.querySelector("details").addEventListener("toggle", function () { abierto = this.open; });
     function cambio(id, dia) {
       if ((leer(id) || "") === (dia || "")) return;
+      abierto = true;                       // el aviso «toggle» llega después: sin esto, el panel podría cerrarse
       fijar(id, dia);
       alCambiar(id);
     }
