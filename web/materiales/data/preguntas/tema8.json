@@ -1,0 +1,5373 @@
+{
+ "tema": 8,
+ "titulo": "Concreto hidráulico",
+ "preguntas": [
+  {
+   "id": "p8-8A-t01",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Qué determina el ensayo de asentamiento (ASTM C143)?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La consistencia de la mezcla de concreto hidráulico"
+    },
+    {
+     "id": "b",
+     "texto": "La resistencia a compresión a los 28 días"
+    },
+    {
+     "id": "c",
+     "texto": "El contenido de aire por el método de presión"
+    },
+    {
+     "id": "d",
+     "texto": "La temperatura del concreto fresco"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "El asentamiento mide la consistencia y, de forma indirecta, indica si el diseño cumple con su cantidad de agua y con la a/c. La resistencia es del ensayo C39, el aire del C231 y la temperatura del C1064.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 28
+    },
+    {
+     "doc": "E02",
+     "pag": 11
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t02",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Qué ensayo ASTM determina el contenido de aire del concreto fresco por el método de presión?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C143"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C231"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C1064"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C39"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "C231 es el método de presión para el aire. C143 es el asentamiento, C1064 la temperatura y C39 la resistencia a compresión de cilindros. (C138 también da el aire, pero por el método gravimétrico.)",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 11
+    },
+    {
+     "doc": "E02",
+     "pag": 26
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t03",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "enunciado": "Si el asentamiento es menor que 15 mm, ¿qué advierte el manual del laboratorio?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Que el concreto puede no tener la cohesión adecuada"
+    },
+    {
+     "id": "b",
+     "texto": "Que el ensayo debe hacerse con otro cono de mayor tamaño"
+    },
+    {
+     "id": "c",
+     "texto": "Que el concreto puede no tener la plasticidad adecuada"
+    },
+    {
+     "id": "d",
+     "texto": "Que la mezcla ya inició la fragua final"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Menos de 15 mm: puede faltar plasticidad. La falta de cohesión (y un resultado poco significativo) se advierte con asentamientos mayores que 230 mm.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 28
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t04",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "enunciado": "Según Navas, un revenimiento de 3 cm a 5 cm corresponde a:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Un concreto de revenimiento normal"
+    },
+    {
+     "id": "b",
+     "texto": "Un concreto con aditivos para aumentar la fluidez"
+    },
+    {
+     "id": "c",
+     "texto": "Un concreto con exceso de agua"
+    },
+    {
+     "id": "d",
+     "texto": "Una mezcla seca"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Mezclas secas: 3 a 5 cm. Normal: 8 a 10 cm. Con aditivos de fluidez: 15 a 20 cm.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 2,
+     "impresa": "4/2"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t05",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Cuál de estas es una causa de segregación citada por Navas?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Dejar caer el concreto desde alturas considerables"
+    },
+    {
+     "id": "b",
+     "texto": "Usar un agregado con graduación continua"
+    },
+    {
+     "id": "c",
+     "texto": "Tener un tamaño máximo menor de 25 mm"
+    },
+    {
+     "id": "d",
+     "texto": "Tener un exceso de finos en la mezcla"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "La mala colocación (caída desde gran altura) segrega. Las causas son Tmáx > 25 mm y pocos finos, no un exceso de finos; la graduación continua mejora la trabajabilidad.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 5,
+     "impresa": "4/5"
+    },
+    {
+     "doc": "E17",
+     "pag": 3,
+     "impresa": "4/3"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t06",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "enunciado": "La fragua inicial del concreto se alcanza cuando la resistencia a la penetración llega a:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "0,7 MPa"
+    },
+    {
+     "id": "b",
+     "texto": "3,5 MPa"
+    },
+    {
+     "id": "c",
+     "texto": "27,6 MPa"
+    },
+    {
+     "id": "d",
+     "texto": "35 MPa"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Inicial: 3,5 MPa (500 psi). La final es de 27,6 MPa (4000 psi), aproximadamente el inicio del endurecimiento (la resistencia a compresión es de unos 0,7 MPa).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 9,
+     "impresa": "4/9"
+    },
+    {
+     "doc": "E17",
+     "pag": 10,
+     "impresa": "4/10"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t07",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Qué origina la contracción autógena?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La pérdida de agua por evaporación en la superficie"
+    },
+    {
+     "id": "b",
+     "texto": "La carbonatación de la pasta"
+    },
+    {
+     "id": "c",
+     "texto": "El consumo interno de agua durante la hidratación del cemento"
+    },
+    {
+     "id": "d",
+     "texto": "La reacción entre álcalis y agregados"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "La autógena viene del consumo interno de agua en la hidratación. La pérdida de agua por evaporación o exudación origina la contracción plástica.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 7,
+     "impresa": "4/7"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t08",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "verdadero_falso",
+   "enunciado": "Con la misma relación a/c, por cada 1 % de aire incluido la resistencia a compresión se reduce entre 2 % y 6 %.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero: es la desventaja del aire incluido citada por Navas (PCA, 2004).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 9,
+     "impresa": "4/9"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t09",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "verdadero_falso",
+   "enunciado": "Según Navas, la exudación (sangrado) solo ocurre en concretos mal diseñados.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Falso: la exudación siempre ocurre, aunque a veces es imperceptible. Se reduce con menor a/c, cementos más finos y buena graduación.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 7,
+     "impresa": "4/7"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t10",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "respuesta_corta",
+   "enunciado": "Diferencie la contracción plástica de la contracción autógena.",
+   "respuesta_modelo": "La plástica es el cambio de volumen del concreto aún plástico por pérdida de agua (exudación, formaletas, evaporación) y se ve como fisuras superficiales antes o durante el acabado. La autógena es la reducción de volumen por el consumo interno de agua en la hidratación; es significativa solo con a/c menores de 0,30 y se reduce con curado temprano de al menos 7 días.",
+   "puntos_clave": [
+    "Plástica: pérdida de agua en estado plástico (exudación, evaporación)",
+    "Plástica: fisuras superficiales antes o durante el acabado",
+    "Autógena: consumo interno de agua por hidratación",
+    "Autógena: relevante con a/c menor de 0,30; curado temprano"
+   ],
+   "explicacion": "Se evalúa que se asocie cada contracción con su causa (pérdida externa de agua frente a consumo interno) y su manifestación.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 7,
+     "impresa": "4/7"
+    },
+    {
+     "doc": "E17",
+     "pag": 8,
+     "impresa": "4/8"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-t11",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_multiple",
+   "enunciado": "Marque los efectos de una exudación excesiva (Navas):",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Sube la a/c en la superficie y se forma una capa débil y porosa"
+    },
+    {
+     "id": "b",
+     "texto": "Aumenta la porosidad por canales que no se rellenan"
+    },
+    {
+     "id": "c",
+     "texto": "Mejora la adherencia bajo las varillas"
+    },
+    {
+     "id": "d",
+     "texto": "Agrietamiento por cambios de volumen diferenciales"
+    }
+   ],
+   "correcta": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explicacion": "Correctas: capa superficial débil, mayor porosidad y agrietamiento. Falla la tercera: bajo agregados y varillas se forman bolsas de agua que disminuyen la adherencia.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 6,
+     "impresa": "4/6"
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t01",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "enunciado": "En el diseño de mezclas, el Paso 1 (asentamiento) se decide según:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La resistencia promedio requerida f'cr"
+    },
+    {
+     "id": "b",
+     "texto": "El tamaño máximo nominal del agregado"
+    },
+    {
+     "id": "c",
+     "texto": "La exposición a sulfatos"
+    },
+    {
+     "id": "d",
+     "texto": "El tipo de construcción (Cuadro 1.1)"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "El Cuadro 1.1 da el asentamiento máximo y mínimo por tipo de construcción. Las otras variables se definen en los pasos 2 y 4.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 1
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t02",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "enunciado": "El tamaño máximo nominal del agregado no debe superar, respecto del peralte de la losa:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "1/3 del espesor de la losa"
+    },
+    {
+     "id": "b",
+     "texto": "1/5 del espesor de la losa"
+    },
+    {
+     "id": "c",
+     "texto": "3/4 del espesor de la losa"
+    },
+    {
+     "id": "d",
+     "texto": "1/2 del espesor de la losa"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Para losas: Ømáx ≤ 1/3 del peralte. El 1/5 se aplica a la menor separación entre lados del encofrado y el 3/4 a la separación del refuerzo y al recubrimiento.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 1
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t03",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "enunciado": "Sin registros históricos y con f'c entre 20 y 35 MPa, la resistencia promedio requerida (ACI 318) es:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "f'c + 7,0 MPa"
+    },
+    {
+     "id": "b",
+     "texto": "f'c + 8,5 MPa"
+    },
+    {
+     "id": "c",
+     "texto": "1,10 f'c + 5,0 MPa"
+    },
+    {
+     "id": "d",
+     "texto": "f'c + 3,5 MPa"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "ACI 318: f'c < 20: +7,0; de 20 a 35: +8,5; mayor de 35: 1,10 f'c + 5,0.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 3
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t04",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "enunciado": "En exposición severa a agua de mar o sulfatos, para secciones delgadas o con menos de 5 cm de recubrimiento, la a/mc máxima es:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "0,45"
+    },
+    {
+     "id": "b",
+     "texto": "0,50"
+    },
+    {
+     "id": "c",
+     "texto": "0,40"
+    },
+    {
+     "id": "d",
+     "texto": "0,55"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "El Cuadro 4.3 da 0,40 para secciones delgadas o con menos de 5 cm de recubrimiento y 0,45 para las demás estructuras.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t05",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Qué es ACI 211.1-91?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Un método de prueba para el contenido de humedad del agregado"
+    },
+    {
+     "id": "b",
+     "texto": "Un código de construcción de concreto estructural"
+    },
+    {
+     "id": "c",
+     "texto": "Una especificación para moldes de cilindros"
+    },
+    {
+     "id": "d",
+     "texto": "Una práctica estándar para seleccionar proporciones de concreto normal, de alta densidad y masivo"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "ACI 211.1-91 es la práctica de dosificación que usa el laboratorio. El contenido de humedad es de ASTM C566 y los moldes de ASTM C470.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 4
+    },
+    {
+     "doc": "E02",
+     "pag": 26
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t06",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "enunciado": "El Cuadro 3.1 del método (agua de mezcla y aire) se consulta con:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "El asentamiento y el tamaño máximo del agregado"
+    },
+    {
+     "id": "b",
+     "texto": "La a/c y la resistencia f'cr"
+    },
+    {
+     "id": "c",
+     "texto": "El módulo de finura y la masa unitaria"
+    },
+    {
+     "id": "d",
+     "texto": "La exposición y el recubrimiento"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Paso 3: con asentamiento y tamaño máximo se lee el agua (kg/m³) y el aire. La a/c y f'cr se usan en el paso 4, y el módulo de finura en el paso 5.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t07",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "verdadero_falso",
+   "enunciado": "En el Cuadro 3.1, un concreto con aire incluido necesita más agua de mezcla que uno sin aire incluido para el mismo asentamiento y tamaño máximo.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Falso: el concreto con aire incluido necesita menos agua (por ejemplo, 180 vs. 205 kg/m³ para 25 a 50 mm y 9,5 mm).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t08",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "verdadero_falso",
+   "enunciado": "Si se usa cemento resistente a sulfatos (Tipo II o V), la relación agua/cemento permisible puede aumentarse en 0,05.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero: es la nota del Cuadro 4.3 (ASTM C150).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t09",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "verdadero_falso",
+   "enunciado": "En concretos más manejables, por ejemplo los colocados con bomba, el volumen de agregado grueso del Cuadro 4 se reduce en 10 %.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero. En concretos menos manejables (pavimentos) el valor puede incrementarse 10 %.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t10",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "respuesta_corta",
+   "enunciado": "Enumere los cinco pasos del diseño de mezclas (ACI 211 y ACI 318) y qué se decide en cada uno.",
+   "respuesta_modelo": "1) Asentamiento según el tipo de construcción. 2) Tamaño máximo nominal del agregado, según las recomendaciones ACI. 3) Agua de diseño y porcentaje de aire con el asentamiento y el tamaño máximo (Cuadro 3.1). 4) Relación agua/cemento, a partir de f'cr y la exposición (Cuadros 4.1 a 4.3). 5) Cantidades: volumen de agregado grueso seco compactado (Cuadro 4).",
+   "puntos_clave": [
+    "Asentamiento por tipo de construcción",
+    "Tamaño máximo nominal del agregado",
+    "Agua de diseño y aire (Cuadro 3.1)",
+    "Relación a/c (f'cr, resistencia y durabilidad)",
+    "Cantidades: volumen de agregado grueso"
+   ],
+   "explicacion": "La respuesta sigue el orden de la fuente: cada paso con la variable que fija y la tabla que se consulta.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 1
+    },
+    {
+     "doc": "E09",
+     "pag": 2
+    },
+    {
+     "doc": "E09",
+     "pag": 3
+    },
+    {
+     "doc": "E09",
+     "pag": 4
+    },
+    {
+     "doc": "E09",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t11",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "respuesta_corta",
+   "enunciado": "¿Por qué se determina la humedad del agregado con ASTM C566 al aplicar ACI 211.1 en el laboratorio?",
+   "respuesta_modelo": "Porque ACI 211.1 supone agregados en condición saturada superficie seca (SSS), que es difícil de cumplir en laboratorio. Con C566 (humedad total evaporable) se determina el agua que los agregados aportan o requieren y se corrige la dosificación.",
+   "puntos_clave": [
+    "ACI 211.1 supone agregados SSS",
+    "La condición SSS es difícil de lograr en laboratorio",
+    "C566 da la humedad total evaporable",
+    "Se corrige el agua aportada o requerida"
+   ],
+   "explicacion": "Se evalúa que se relacione la suposición SSS de ACI 211.1 con la corrección por humedad.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 5
+    },
+    {
+     "doc": "E02",
+     "pag": 11
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-t12",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_multiple",
+   "enunciado": "Marque los parámetros que ACI 211.1-91 pide considerar en un diseño de densidad normal:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Relación máxima agua-cemento"
+    },
+    {
+     "id": "b",
+     "texto": "Tamaño máximo nominal del agregado"
+    },
+    {
+     "id": "c",
+     "texto": "Asentamiento"
+    },
+    {
+     "id": "d",
+     "texto": "Resistencia a tracción a los 7 días"
+    },
+    {
+     "id": "e",
+     "texto": "Color del cemento"
+    }
+   ],
+   "correcta": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explicacion": "La lista incluye a/c máxima, cemento mínimo, aire, asentamiento, tamaño máximo nominal, resistencia a compresión a 28 días y otros requisitos. La resistencia a tracción a los 7 días y el color del cemento no están en la lista.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t01",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Cómo se define f'c?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Resistencia a tracción medida a los 7 días"
+    },
+    {
+     "id": "b",
+     "texto": "Resistencia a compresión medida en cilindros de 15×30 cm (o 10×20 cm) curados en cámara húmeda por 28 días"
+    },
+    {
+     "id": "c",
+     "texto": "Resistencia promedio requerida para el diseño (f'cr)"
+    },
+    {
+     "id": "d",
+     "texto": "Resistencia medida en cubos a los 90 días"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "f'c es la resistencia a compresión a 28 días en cilindros curados en cámara húmeda. La f'cr es la resistencia promedio requerida, mayor que f'c.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 1,
+     "impresa": "6/1"
+    },
+    {
+     "doc": "E09",
+     "pag": 3
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t02",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "enunciado": "Según el Cuadro 6.1, ¿qué porcentaje de la resistencia de 28 días se alcanza a los 7 días?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "15 % a 20 %"
+    },
+    {
+     "id": "b",
+     "texto": "40 % a 45 %"
+    },
+    {
+     "id": "c",
+     "texto": "65 % a 75 %"
+    },
+    {
+     "id": "d",
+     "texto": "75 % a 90 %"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "1 día: 15-20 %; 3 días: 40-45 %; 7 días: 65-75 %; 14 días: 75-90 %.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 3,
+     "impresa": "6/3"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t03",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "enunciado": "Para un cilindro con L/D = 1,50, el factor de corrección de la resistencia es:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "0,98"
+    },
+    {
+     "id": "b",
+     "texto": "0,93"
+    },
+    {
+     "id": "c",
+     "texto": "0,87"
+    },
+    {
+     "id": "d",
+     "texto": "0,96"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "L/D 1,75 → 0,98; 1,50 → 0,96; 1,25 → 0,93; 1,00 → 0,87.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 45
+    },
+    {
+     "doc": "E04",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t04",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "enunciado": "Si el material de coronamiento tiene una resistencia menor que la del concreto, ¿qué ocurre?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Falla el material de capeo y se concentran esfuerzos"
+    },
+    {
+     "id": "b",
+     "texto": "Absorbe carga y no la transmite toda al cilindro"
+    },
+    {
+     "id": "c",
+     "texto": "El cilindro resiste más de lo real"
+    },
+    {
+     "id": "d",
+     "texto": "No tiene efecto sobre el resultado"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Un capeo más débil falla y concentra esfuerzos. Absorber carga sin transmitirla es el efecto de un capeo de resistencia mayor que la del concreto.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 8
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t05",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "enunciado": "Para cilindros con resistencia mayor que 50 MPa, el espesor promedio máximo de la capa de coronamiento (ASTM C617) es:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "6 mm"
+    },
+    {
+     "id": "b",
+     "texto": "3 mm"
+    },
+    {
+     "id": "c",
+     "texto": "8 mm"
+    },
+    {
+     "id": "d",
+     "texto": "10 mm"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Mayor que 50 MPa: promedio 3 mm (máximo 5 mm en cualquier sector). De 3,5 a 50 MPa: promedio 6 mm (máximo 8 mm).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 7
+    },
+    {
+     "doc": "E02",
+     "pag": 40
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t06",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "enunciado": "La resistencia a tracción del concreto se aproxima como:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "15 % de f'c"
+    },
+    {
+     "id": "b",
+     "texto": "25 % de f'c"
+    },
+    {
+     "id": "c",
+     "texto": "10 % de f'c"
+    },
+    {
+     "id": "d",
+     "texto": "50 % de f'c"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Tracción ≈ 10 % de f'c; el módulo de ruptura ≈ 15 % de f'c y el cortante entre 8 % y 14 %.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 4,
+     "impresa": "6/4"
+    },
+    {
+     "doc": "E16",
+     "pag": 6,
+     "impresa": "6/6"
+    },
+    {
+     "doc": "E16",
+     "pag": 7,
+     "impresa": "6/7"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t07",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "enunciado": "El módulo de ruptura (resistencia a flexión) se aproxima como:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "5 % de f'c"
+    },
+    {
+     "id": "b",
+     "texto": "10 % de f'c"
+    },
+    {
+     "id": "c",
+     "texto": "40 % de f'c"
+    },
+    {
+     "id": "d",
+     "texto": "15 % de f'c"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Módulo de ruptura ≈ 15 % de f'c; la tracción es ≈ 10 % de f'c.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 6,
+     "impresa": "6/6"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t08",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "enunciado": "A medida que aumenta el tamaño del cilindro, la resistencia relativa a compresión:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Disminuye; el cilindro de 150×300 mm es la referencia (100 %)"
+    },
+    {
+     "id": "b",
+     "texto": "Aumenta; el de 600×1200 mm es la referencia"
+    },
+    {
+     "id": "c",
+     "texto": "Se mantiene igual para cualquier tamaño"
+    },
+    {
+     "id": "d",
+     "texto": "Aumenta hasta 300×600 mm y luego baja"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "El de 50×100 mm da 109 % y el de 600×1200 mm da 84 %; el de 150×300 mm (6×12 pulg) es la referencia con factor 1.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 3
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t09",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "verdadero_falso",
+   "enunciado": "En un material frágil como el concreto, el factor que más influye en la resistencia es la porosidad.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero: los defectos (microfisuras, poros) se cierran con la compresión y se acentúan con la tracción.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 1,
+     "impresa": "6/1"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t10",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "verdadero_falso",
+   "enunciado": "Un cilindro que se falla seco, porque perdió humedad, da una resistencia menor que uno saturado.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Falso: al perder humedad la muestra se densifica y los datos son muy variables. La condición crítica es la saturada; no fallarla saturada puede dar un registro hasta 40 % en exceso.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 6
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t11",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "verdadero_falso",
+   "enunciado": "La velocidad de aplicación de la carga en el ensayo de compresión es de 0,25 MPa/s ± 0,05 MPa/s.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero: así lo indica la presentación del profesor (ASTM C39).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 20
+    },
+    {
+     "doc": "E02",
+     "pag": 43
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t12",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "verdadero_falso",
+   "enunciado": "El pulido es un método de coronamiento que usa pasta de yeso y cemento.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Falso: el pulido no es en realidad un método de coronamiento; es una forma de garantizar planicidad y perpendicularidad (disco de pulido y tenazas).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 17
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t13",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "respuesta_corta",
+   "enunciado": "Mencione los factores que afectan la resistencia a compresión medida en cilindros.",
+   "respuesta_modelo": "Tamaño y forma de la muestra, temperatura, contenido de humedad, acabado de la superficie, curado de los especímenes y velocidad de aplicación de la carga.",
+   "puntos_clave": [
+    "Tamaño y forma de la muestra",
+    "Temperatura",
+    "Contenido de humedad",
+    "Acabado de la superficie",
+    "Curado y velocidad de aplicación de la carga"
+   ],
+   "explicacion": "Son los siete factores del mapa conceptual de la presentación del profesor.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t14",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "respuesta_corta",
+   "enunciado": "Explique por qué la resistencia a compresión del concreto es mayor que la de tracción.",
+   "respuesta_modelo": "El concreto es un material frágil y su resistencia depende sobre todo de la porosidad (defectos, microfisuras y poros). Con compresión esos defectos se cierran; con tracción se acentúan, por eso resiste mucho menos a tracción.",
+   "puntos_clave": [
+    "Material frágil; influye sobre todo la porosidad",
+    "Defectos y microfisuras",
+    "Se cierran con compresión",
+    "Se acentúan con tracción"
+   ],
+   "explicacion": "Se evalúa que se vincule la porosidad con el comportamiento de los defectos en cada tipo de carga.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 1,
+     "impresa": "6/1"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-t15",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_multiple",
+   "enunciado": "Marque las afirmaciones correctas sobre los materiales cementantes suplementarios y la resistencia:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La ceniza Clase C desarrolla más resistencia temprana que la Clase F"
+    },
+    {
+     "id": "b",
+     "texto": "El humo de sílice normalmente iguala o supera la resistencia a 1 día del concreto control"
+    },
+    {
+     "id": "c",
+     "texto": "Algunas cenizas y puzolanas naturales requieren de 28 a 90 días para superar el control a 28 días"
+    },
+    {
+     "id": "d",
+     "texto": "El humo de sílice no aporta resistencia entre los 3 y los 28 días"
+    }
+   ],
+   "correcta": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explicacion": "La cuarta es falsa: el mayor aporte del humo de sílice ocurre justo entre 3 y 28 días.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E13",
+     "pag": 10
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-t01",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Qué es la carbonatación del concreto?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Un ataque expansivo producido por sulfatos"
+    },
+    {
+     "id": "b",
+     "texto": "Una pérdida de pH por reacción del CO₂ con la humedad y los hidróxidos de los poros"
+    },
+    {
+     "id": "c",
+     "texto": "Una reacción entre álcalis y agregados reactivos"
+    },
+    {
+     "id": "d",
+     "texto": "El congelamiento del agua en los poros"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "El CO₂ reacciona con la humedad de los poros y con Ca(OH)₂ y NaOH para formar carbonatos y bajar el pH. Las otras opciones son otros mecanismos de deterioro.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E05",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-t02",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "enunciado": "La fenolftaleína, como indicador de carbonatación, vira entre pH 8,2 y 9,8 de incoloro a:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Azul"
+    },
+    {
+     "id": "b",
+     "texto": "Amarillo"
+    },
+    {
+     "id": "c",
+     "texto": "Violeta rojizo"
+    },
+    {
+     "id": "d",
+     "texto": "Verde"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Fenolftaleína: incoloro a violeta rojizo. La timolftaleína (viraje en pH 9,3 a 10,5) pasa de incoloro a azul.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E05",
+     "pag": 3
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-t03",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Cuál es la condición de humedad favorable para la carbonatación, según la presentación?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Humedad menor de 20 %"
+    },
+    {
+     "id": "b",
+     "texto": "Humedad entre 80 % y 100 %"
+    },
+    {
+     "id": "c",
+     "texto": "Concreto totalmente saturado de agua"
+    },
+    {
+     "id": "d",
+     "texto": "Humedad entre 40 % y 60 %"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "La condición favorable es 40 % < humedad < 60 %.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E05",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-t04",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "enunciado": "Según ACI 318, para exposición a descongelantes el contenido máximo de escoria es de:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "50 % de la masa del material cementante"
+    },
+    {
+     "id": "b",
+     "texto": "25 % de la masa del material cementante"
+    },
+    {
+     "id": "c",
+     "texto": "10 % de la masa del material cementante"
+    },
+    {
+     "id": "d",
+     "texto": "35 % de la masa del material cementante"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Ceniza volante 25 %, escoria 50 % y humo de sílice 10 %.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-t05",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "verdadero_falso",
+   "enunciado": "Los materiales cementantes suplementarios que reducen la reacción álcali-sílice también reducen la reacción álcali-carbonato.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Falso: no reducen la álcali-carbonato, que involucra los álcalis del cemento y ciertos calcáreos dolomíticos.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-t06",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "verdadero_falso",
+   "enunciado": "La carbonatación reduce la alcalinidad del concreto, que es la que protege la armadura de la corrosión.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero: por eso se exige que el concreto sea resistente a la carbonatación.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 6
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-t07",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "respuesta_corta",
+   "enunciado": "¿Qué condiciones debe cumplir un concreto con materiales cementantes suplementarios para resistir la congelación-deshielo igual que uno solo con cemento portland?",
+   "respuesta_modelo": "Misma resistencia a compresión, cantidad adecuada de aire incluido con características apropiadas de vacíos, curado adecuado y secado al aire durante un mes antes de la exposición a la congelación.",
+   "puntos_clave": [
+    "Misma resistencia a compresión",
+    "Aire incluido adecuado con vacíos apropiados",
+    "Curado adecuado",
+    "Secado al aire durante un mes antes de la exposición"
+   ],
+   "explicacion": "Son las cuatro condiciones que da Kosmatka (PCA) en la lectura.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-t08",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_multiple",
+   "enunciado": "Marque los factores que aumentan mucho la carbonatación:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Relación agua/material cementante alta"
+    },
+    {
+     "id": "b",
+     "texto": "Bajo contenido de cemento"
+    },
+    {
+     "id": "c",
+     "texto": "Periodo de curado corto"
+    },
+    {
+     "id": "d",
+     "texto": "Baja relación agua/cemento"
+    }
+   ],
+   "correcta": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explicacion": "Una a/c baja produce una pasta menos permeable y reduce la carbonatación.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 6
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t01",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "ASTM C192 es la práctica para:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Elaborar y curar cilindros en campo"
+    },
+    {
+     "id": "b",
+     "texto": "Elaborar y curar especímenes de concreto en laboratorio"
+    },
+    {
+     "id": "c",
+     "texto": "Determinar el asentamiento del concreto"
+    },
+    {
+     "id": "d",
+     "texto": "Determinar la resistencia a compresión de cilindros"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "C192 es de laboratorio; C31 es el de campo; C143 es el asentamiento y C39 la compresión.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 4
+    },
+    {
+     "doc": "E04",
+     "pag": 19
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t02",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Cuáles son las edades usuales de ensayo a compresión de los cilindros en el laboratorio?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "14 y 28 días"
+    },
+    {
+     "id": "b",
+     "texto": "1, 5 y 10 días"
+    },
+    {
+     "id": "c",
+     "texto": "3, 7 y 28 días"
+    },
+    {
+     "id": "d",
+     "texto": "7, 28 y 90 días"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Compresión: 3, 7 y 28 días. Flexión: 14 y 28 días.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 12
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t03",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "La altura interior nominal de un molde cilíndrico es:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Igual al diámetro interior"
+    },
+    {
+     "id": "b",
+     "texto": "1,5 veces el diámetro interior"
+    },
+    {
+     "id": "c",
+     "texto": "Tres veces el diámetro interior"
+    },
+    {
+     "id": "d",
+     "texto": "El doble del diámetro interior nominal"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Los moldes cilíndricos tienen altura = 2 × diámetro (L/D = 2).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 8
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t04",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "Un cilindro de 150 mm se moldea por varillado con:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "3 capas y 25 golpes por capa con varilla de 16 ± 2 mm"
+    },
+    {
+     "id": "b",
+     "texto": "2 capas y 25 golpes por capa con varilla de 10 ± 2 mm"
+    },
+    {
+     "id": "c",
+     "texto": "3 capas y 10 golpes por capa con varilla de 16 ± 2 mm"
+    },
+    {
+     "id": "d",
+     "texto": "2 capas y 25 golpes por capa con varilla de 16 ± 2 mm"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "150 mm: 3 capas, varilla de 16 ± 2 mm, 25 golpes. El de 100 mm usa 2 capas y varilla de 10 ± 2 mm.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 18
+    },
+    {
+     "doc": "E02",
+     "pag": 19
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t05",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "Los especímenes se remueven de los moldes:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "A las 12 h exactas"
+    },
+    {
+     "id": "b",
+     "texto": "A las 24 h ± 8 h después del moldeo"
+    },
+    {
+     "id": "c",
+     "texto": "A las 48 h ± 8 h"
+    },
+    {
+     "id": "d",
+     "texto": "Inmediatamente después del enrasado"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "ASTM C192: desmoldar a las 24 h ± 8 h; luego al cuarto húmedo.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 22
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t06",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "Las condiciones del cuarto húmedo (ASTM C511) son:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "20 °C ± 5 °C y humedad relativa de 60 %"
+    },
+    {
+     "id": "b",
+     "texto": "30 °C ± 2 °C y humedad relativa de 90 %"
+    },
+    {
+     "id": "c",
+     "texto": "23,0 °C ± 2,0 °C y humedad relativa superior al 95 %"
+    },
+    {
+     "id": "d",
+     "texto": "23 °C ± 2 °C y humedad relativa de 50 %"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Cuarto húmedo: 23,0 ± 2,0 °C y HR > 95 %.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 22
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t07",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "El tiempo máximo entre el final del mezclado y el levantamiento del cono en el ensayo de asentamiento es de:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "1 min"
+    },
+    {
+     "id": "b",
+     "texto": "5 min"
+    },
+    {
+     "id": "c",
+     "texto": "10 min"
+    },
+    {
+     "id": "d",
+     "texto": "2 min 30 s"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "ASTM C143 exige completar el ensayo con un máximo de 2 min 30 s entre fin del mezclado y levantar el cono.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 29
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t08",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "El asentamiento se reporta:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "En milímetros, al 5 mm más cercano"
+    },
+    {
+     "id": "b",
+     "texto": "En centímetros, al 0,1 cm más cercano"
+    },
+    {
+     "id": "c",
+     "texto": "En milímetros, al 1 mm más cercano"
+    },
+    {
+     "id": "d",
+     "texto": "En pulgadas, al 1/8 más cercano"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "El valor se anota en mm al 5 mm más cercano, en la bitácora de C192.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 34
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t09",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "La tolerancia de tiempo para fallar un cilindro de 7 días es de:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "± 0,5 h"
+    },
+    {
+     "id": "b",
+     "texto": "± 6 h"
+    },
+    {
+     "id": "c",
+     "texto": "± 2 h"
+    },
+    {
+     "id": "d",
+     "texto": "± 20 h"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "24 h ± 0,5 h; 3 días ± 2 h; 7 días ± 6 h; 28 días ± 20 h; 90 días ± 2 días.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 43
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t10",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "Un patrón de falla con fracturas laterales en la parte superior o inferior del cilindro (sin extremo puntiagudo), común con almohadillas de neopreno, es del:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Tipo 1"
+    },
+    {
+     "id": "b",
+     "texto": "Tipo 3"
+    },
+    {
+     "id": "c",
+     "texto": "Tipo 5"
+    },
+    {
+     "id": "d",
+     "texto": "Tipo 4"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Tipo 5: fracturas laterales arriba o abajo. El tipo 6 es similar pero con el extremo puntiagudo; el 1 son conos bien formados, el 3 agrietamiento columnar y el 4 fractura diagonal.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 44
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t11",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Qué equipo se ve en la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Molde cilíndrico para especímenes (ASTM C470)"
+    },
+    {
+     "id": "b",
+     "texto": "Mezcladora de tambor giratorio"
+    },
+    {
+     "id": "c",
+     "texto": "Molde prismático para vigas de flexión"
+    },
+    {
+     "id": "d",
+     "texto": "Molde (cono) de asentamiento con varilla, cinta métrica y placa metálica (ASTM C143)"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Es el equipo del ensayo de asentamiento: molde cónico con asas, varilla de apisonamiento, cinta métrica y placa de apoyo.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 30
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-cono-asentamiento.jpg",
+    "alt": "Molde cónico metálico de asentamiento con asas, varilla de apisonamiento, cinta métrica y placa metálica sobre base oscura.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 30
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-t12",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿Para qué ensayo se usa el equipo de la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Resistencia a compresión de cilindros (ASTM C39)"
+    },
+    {
+     "id": "b",
+     "texto": "Asentamiento del concreto (ASTM C143)"
+    },
+    {
+     "id": "c",
+     "texto": "Contenido de aire por presión (ASTM C231)"
+    },
+    {
+     "id": "d",
+     "texto": "Tiempo de fragua (ASTM C403)"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Es una máquina de compresión con un cilindro en la cámara de carga; se usa en C39.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 37
+    },
+    {
+     "doc": "E02",
+     "pag": 43
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-maquina-compresion.jpg",
+    "alt": "Máquina de compresión de cilindros con marco metálico, panel digital de control y un espécimen colocado en la cámara.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 43
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-t13",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "El ensayo de tiempo de fragua (ASTM C403) se hace en:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Concreto fresco, con el cono de Abrams"
+    },
+    {
+     "id": "b",
+     "texto": "Mortero tamizado por la malla N.º 4, con penetrómetro de aguja"
+    },
+    {
+     "id": "c",
+     "texto": "Cilindros de 15×30 cm en la máquina universal"
+    },
+    {
+     "id": "d",
+     "texto": "Una muestra sobre una mesa vibratoria con un disco"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "C403 usa mortero tamizado por la malla N.º 4 y mide la resistencia a la penetración. El cono es del asentamiento y el disco con vibración es del ensayo Vebe.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 9,
+     "impresa": "4/9"
+    },
+    {
+     "doc": "E17",
+     "pag": 2,
+     "impresa": "4/2"
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t14",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "enunciado": "El ensayo de la bola de Kelly (ASTM C360) consiste en medir:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "El tiempo que tarda un disco en quedar lleno de concreto bajo vibración"
+    },
+    {
+     "id": "b",
+     "texto": "El asentamiento de un cono de 30 cm"
+    },
+    {
+     "id": "c",
+     "texto": "La profundidad a la que se hunde, por su propio peso, una bola metálica de 152 mm y 13,6 kg"
+    },
+    {
+     "id": "d",
+     "texto": "La resistencia a la penetración en mortero"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "El tiempo con disco es el ensayo Vebe; el cono es el de Abrams; la penetración en mortero es el ensayo de fragua.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 2,
+     "impresa": "4/2"
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t15",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "verdadero_falso",
+   "enunciado": "El mezclado manual está limitado a volúmenes de hasta 0,007 m³.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero; además no aplica a concreto con aire incluido ni a concretos con asentamiento no medible.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 13
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t16",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "verdadero_falso",
+   "enunciado": "Si en el ensayo de asentamiento hay desplome o desprendimiento, se desecha el ensayo y se repite con otra porción de la muestra.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero. Si ocurre en dos ensayos consecutivos, el concreto probablemente carece de plasticidad y cohesión para el ensayo.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 34
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t17",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "verdadero_falso",
+   "enunciado": "Durante el moldeo, la varilla puede apoyarse sobre cualquier superficie limpia entre golpes.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Falso: nunca debe apoyarse en otra superficie; debe estar húmeda, igual que el cucharón y todo lo que toque el concreto.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 19
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t18",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "verdadero_falso",
+   "enunciado": "La prueba brasileña (ASTM C496) determina la resistencia a tracción de forma indirecta.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero: se aplica la carga diametralmente al cilindro y sus resultados son 5 % a 12 % mayores que los de tracción directa.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 4,
+     "impresa": "6/4"
+    },
+    {
+     "doc": "E16",
+     "pag": 5,
+     "impresa": "6/5"
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t19",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "verdadero_falso",
+   "enunciado": "ASTM C39 está limitado a concretos con densidad mayor que 800 kg/m³.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Verdadero: es un límite de alcance de la norma.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 36
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t20",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "respuesta_corta",
+   "enunciado": "Describa los pasos del ensayo de asentamiento (ASTM C143).",
+   "respuesta_modelo": "Sobre superficie rígida, plana y nivelada, con el cono húmedo, se llena en 3 capas de igual volumen, con 25 golpes de varilla por capa (penetrando unos 25 mm en la capa anterior). Se enrasa, se levanta el molde en 5 ± 2 s (máximo 2 min 30 s tras el mezclado) y se mide la diferencia vertical entre el borde del molde y el centro desplazado; se reporta al 5 mm más cercano.",
+   "puntos_clave": [
+    "3 capas de igual volumen, 25 golpes cada una",
+    "La varilla penetra unos 25 mm en la capa anterior",
+    "Enrasar y levantar el molde en 5 ± 2 s",
+    "Máximo 2 min 30 s entre el fin del mezclado y el levantamiento",
+    "Medir la diferencia vertical y reportar al 5 mm más cercano"
+   ],
+   "explicacion": "Se evalúan las capas y golpes, el tiempo de levantamiento y cómo se mide y reporta.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 29
+    },
+    {
+     "doc": "E02",
+     "pag": 32
+    },
+    {
+     "doc": "E02",
+     "pag": 33
+    },
+    {
+     "doc": "E02",
+     "pag": 34
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t21",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "respuesta_corta",
+   "enunciado": "¿Qué se verifica en el espécimen antes del ensayo de compresión?",
+   "respuesta_modelo": "Se miden al menos dos diámetros en ángulo recto (aprox. 0,25 mm) y al menos tres longitudes (aprox. 1 mm). Se revisa la planicidad con regla y galga de 0,050 mm y la perpendicularidad con escuadra y galga de 1,00 mm (tolerancia 0,5°). No se ensaya si un diámetro difiere de otro en más de 2 %, y los extremos no planos se cortan, pulen o coronan.",
+   "puntos_clave": [
+    "Dos diámetros y tres longitudes",
+    "Planicidad con galga de 0,050 mm",
+    "Perpendicularidad dentro de 0,5°",
+    "No ensayar si los diámetros difieren más de 2 %"
+   ],
+   "explicacion": "Se evalúan mediciones, planicidad, perpendicularidad y el criterio de rechazo.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 42
+    },
+    {
+     "doc": "E02",
+     "pag": 43
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t22",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "respuesta_corta",
+   "enunciado": "Indique las condiciones del curado de los cilindros en laboratorio.",
+   "respuesta_modelo": "Se cubren con plástico para evitar evaporación y se desmoldan a las 24 h ± 8 h. Se almacenan en cuarto húmedo (ASTM C511) a 23,0 °C ± 2,0 °C y HR superior al 95 %, con agua libre en toda la superficie (curado húmedo), y se evitan vibraciones en las primeras 48 h.",
+   "puntos_clave": [
+    "Cubrir con plástico para evitar evaporación",
+    "Desmoldar a las 24 h ± 8 h",
+    "Cuarto húmedo 23 ± 2 °C y HR > 95 %",
+    "Agua libre en toda la superficie; sin vibraciones 48 h"
+   ],
+   "explicacion": "Se evalúa el desmolde, las condiciones del cuarto húmedo y el significado de curado húmedo.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 22
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t23",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "respuesta_corta",
+   "enunciado": "Explique cómo se obtiene la resistencia a compresión en ASTM C39 y cómo se aplica la carga.",
+   "respuesta_modelo": "Es la carga máxima alcanzada dividida entre el área promedio de la sección transversal (fm = P/A, en MPa). La carga se aplica de forma continua y sin choque, a 0,25 MPa/s ± 0,05 MPa/s, y se registra la carga máxima y el tipo de fractura.",
+   "puntos_clave": [
+    "Carga máxima entre el área promedio de la sección",
+    "fm = P/A en MPa",
+    "Carga continua, sin choque",
+    "0,25 ± 0,05 MPa/s",
+    "Registrar carga máxima y tipo de fractura"
+   ],
+   "explicacion": "Se evalúa la definición de resistencia, la fórmula y las condiciones de carga.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 43
+    },
+    {
+     "doc": "E02",
+     "pag": 45
+    },
+    {
+     "doc": "E04",
+     "pag": 20
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t24",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_multiple",
+   "enunciado": "Marque las condiciones que se deben cumplir al manipular el concreto fresco durante el moldeo:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Remezclarlo antes de usarlo"
+    },
+    {
+     "id": "b",
+     "texto": "Usar una superficie plana, firme y nivelada"
+    },
+    {
+     "id": "c",
+     "texto": "Humedecer todo lo que toque el concreto (cucharón y varilla)"
+    },
+    {
+     "id": "d",
+     "texto": "Dejar la varilla seca para no agregar agua"
+    }
+   ],
+   "correcta": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explicacion": "La varilla y el cucharón deben estar húmedos; no se deja seca.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 19
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-t25",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_multiple",
+   "enunciado": "Marque los requisitos de la varilla de apisonamiento del ensayo de asentamiento (ASTM C143):",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "De acero, recta y redonda"
+    },
+    {
+     "id": "b",
+     "texto": "De 16 mm ± 2 mm de diámetro"
+    },
+    {
+     "id": "c",
+     "texto": "De 400 a 600 mm de largo"
+    },
+    {
+     "id": "d",
+     "texto": "Con los extremos planos"
+    }
+   ],
+   "correcta": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explicacion": "Uno o ambos extremos deben ser redondeados en forma hemisférica, no planos.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 30
+    }
+   ]
+  },
+  {
+   "id": "p8-8F-t01",
+   "tema": 8,
+   "subtema": "8F",
+   "tipo": "seleccion_unica",
+   "enunciado": "En la clasificación de ASTM C494, un aditivo retardante es de tipo:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Tipo A"
+    },
+    {
+     "id": "b",
+     "texto": "Tipo C"
+    },
+    {
+     "id": "c",
+     "texto": "Tipo F"
+    },
+    {
+     "id": "d",
+     "texto": "Tipo B"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "A: reductores de agua; B: retardantes; C: acelerantes; F: superplastificante de alto rango.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E19",
+     "pag": 1
+    }
+   ],
+   "verificar": "Se basa en un apunte manuscrito; confirmar la lista de tipos en la norma."
+  },
+  {
+   "id": "p8-8F-t02",
+   "tema": 8,
+   "subtema": "8F",
+   "tipo": "seleccion_unica",
+   "enunciado": "Un aditivo Tipo F es un:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Superplastificante de alto rango"
+    },
+    {
+     "id": "b",
+     "texto": "Reductor de agua"
+    },
+    {
+     "id": "c",
+     "texto": "Acelerante"
+    },
+    {
+     "id": "d",
+     "texto": "Retardante"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Tipo F: superplastificante de alto rango. Reductor de agua es el tipo A, acelerante el C y retardante el B.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E19",
+     "pag": 1
+    }
+   ],
+   "verificar": "Se basa en un apunte manuscrito; confirmar la lista de tipos en la norma."
+  },
+  {
+   "id": "p8-8F-t03",
+   "tema": 8,
+   "subtema": "8F",
+   "tipo": "seleccion_unica",
+   "enunciado": "¿En qué unidades se dosifican generalmente los aditivos, según la conferencia?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "En kg por m³ de agua"
+    },
+    {
+     "id": "b",
+     "texto": "En cc por kg de cemento"
+    },
+    {
+     "id": "c",
+     "texto": "Como porcentaje de la masa del agregado"
+    },
+    {
+     "id": "d",
+     "texto": "En litros por m³ de agregado"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Se dosifican generalmente en cc por kg de cemento.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E19",
+     "pag": 2
+    }
+   ],
+   "verificar": "Apunte manuscrito de la p.2 que no se cotejó con la imagen."
+  },
+  {
+   "id": "p8-8F-t04",
+   "tema": 8,
+   "subtema": "8F",
+   "tipo": "verdadero_falso",
+   "enunciado": "Un concreto puede redosificarse con aditivo aun cuando ya comenzó el fraguado.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Falso: no se puede redosificar un concreto cuando ya comenzó el fraguado.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E19",
+     "pag": 2
+    }
+   ],
+   "verificar": "Apunte manuscrito de la p.2 que no se cotejó con la imagen."
+  },
+  {
+   "id": "p8-8F-t05",
+   "tema": 8,
+   "subtema": "8F",
+   "tipo": "respuesta_corta",
+   "enunciado": "Mencione las reglas para agregar aditivos al concreto en el laboratorio (ASTM C192).",
+   "respuesta_modelo": "Los aditivos en polvo insolubles se mezclan con una porción de cemento; los líquidos o solubles se agregan en solución con el agua de mezclado y esa cantidad entra en el cálculo del agua; las soluciones concentradas incompatibles (cloruro de calcio, ciertos inclusores de aire y retardantes) no se mezclan entre sí antes de añadirse; y el método debe ser el mismo de mezcla a mezcla.",
+   "puntos_clave": [
+    "Polvo insoluble: mezclar con una porción de cemento",
+    "Líquidos o solubles: en solución con el agua y contados en ella",
+    "No mezclar entre sí soluciones concentradas incompatibles",
+    "Mantener el mismo método en todas las mezclas"
+   ],
+   "explicacion": "Se evalúa el manejo según la forma del aditivo, las incompatibilidades y la constancia del método.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 12
+    }
+   ]
+  },
+  {
+   "id": "p8-8F-t06",
+   "tema": 8,
+   "subtema": "8F",
+   "tipo": "seleccion_multiple",
+   "enunciado": "Marque los aditivos de especialidad (Tipo S) que menciona la conferencia:",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Impermeabilizantes integrales"
+    },
+    {
+     "id": "b",
+     "texto": "Modificadores de viscosidad"
+    },
+    {
+     "id": "c",
+     "texto": "Estabilizadores de hidratación"
+    },
+    {
+     "id": "d",
+     "texto": "Reductores de agua"
+    }
+   ],
+   "correcta": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explicacion": "Los reductores de agua son el Tipo A, no de especialidad.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E19",
+     "pag": 2
+    }
+   ],
+   "verificar": "Apunte manuscrito de la p.2 que no se cotejó con la imagen."
+  },
+  {
+   "id": "p8-8A-f01",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué es la trabajabilidad del concreto fresco?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La facilidad con que se puede mezclar, colocar, consolidar y acabar"
+    },
+    {
+     "id": "b",
+     "texto": "La resistencia a compresión a los 28 días"
+    },
+    {
+     "id": "c",
+     "texto": "El tiempo que tarda el concreto en endurecer"
+    },
+    {
+     "id": "d",
+     "texto": "La cantidad de aire que tiene la mezcla"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "La trabajabilidad es la propiedad del concreto fresco que determina la facilidad con que se mezcla, coloca, consolida y acaba.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 1,
+     "impresa": "4/1"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f02",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM se usa para el ensayo de asentamiento?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C39"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C143"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C231"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C1064"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "El asentamiento es el ensayo C143. La C39 es compresión, la C231 es aire y la C1064 es temperatura.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 11
+    },
+    {
+     "doc": "E02",
+     "pag": 13
+    },
+    {
+     "doc": "E02",
+     "pag": 26
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f03",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM corresponde al contenido de aire por el método de presión?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C143"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C138"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C231"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C1064"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "El contenido de aire por el método de presión es el ensayo C231.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 11
+    },
+    {
+     "doc": "E02",
+     "pag": 13
+    },
+    {
+     "doc": "E02",
+     "pag": 26
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f04",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "La temperatura del concreto fresco se mide con la norma ASTM C1064.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "La temperatura del concreto fresco es el ensayo C1064.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 11
+    },
+    {
+     "doc": "E02",
+     "pag": 13
+    },
+    {
+     "doc": "E02",
+     "pag": 26
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f05",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El ensayo de asentamiento (C143) mide la resistencia a compresión del concreto.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "El asentamiento mide la consistencia de la mezcla, no la resistencia. La resistencia se mide con la C39.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 28
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f06",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué es la segregación del concreto?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La aparición de agua en la superficie antes del fraguado"
+    },
+    {
+     "id": "b",
+     "texto": "La separación de los componentes, generalmente el agregado grueso se separa del mortero"
+    },
+    {
+     "id": "c",
+     "texto": "La reducción de volumen por pérdida de agua"
+    },
+    {
+     "id": "d",
+     "texto": "La pérdida de pH por reacción con el CO₂"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La segregación es la separación de los componentes del concreto; casi siempre el agregado grueso se separa del mortero.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 5,
+     "impresa": "4/5"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f07",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué es la exudación (sangrado) del concreto?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La separación del agregado grueso y el mortero"
+    },
+    {
+     "id": "b",
+     "texto": "La capacidad de la mezcla de mantenerse como una masa"
+    },
+    {
+     "id": "c",
+     "texto": "La aparición de agua en la superficie después de consolidado y antes del fraguado"
+    },
+    {
+     "id": "d",
+     "texto": "El aumento de rigidez que marca el inicio del endurecimiento"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "La exudación es el agua que sube a la superficie luego de consolidado el concreto y antes de que fragüe.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 6,
+     "impresa": "4/6"
+    },
+    {
+     "doc": "E17",
+     "pag": 7,
+     "impresa": "4/7"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f08",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Con la misma relación a/c, más aire en el concreto reduce la resistencia a compresión.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Por cada 1 % de aire, con la misma a/c, la resistencia baja entre 2 % y 6 %.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 3,
+     "impresa": "4/3"
+    },
+    {
+     "doc": "E17",
+     "pag": 8,
+     "impresa": "4/8"
+    },
+    {
+     "doc": "E17",
+     "pag": 9,
+     "impresa": "4/9"
+    },
+    {
+     "doc": "E19",
+     "pag": 1
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f09",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "La fragua inicial del concreto se define con una resistencia a la penetración de 27,6 MPa.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La fragua inicial es de 3,5 MPa; los 27,6 MPa corresponden a la fragua final.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 9,
+     "impresa": "4/9"
+    },
+    {
+     "doc": "E17",
+     "pag": 10,
+     "impresa": "4/10"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f10",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "A mayor temperatura del concreto, ____ es el tiempo de fragua.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "mayor"
+    },
+    {
+     "id": "b",
+     "texto": "menor"
+    },
+    {
+     "id": "c",
+     "texto": "igual"
+    },
+    {
+     "id": "d",
+     "texto": "impredecible"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "A más temperatura, menos tiempo de fragua.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 9,
+     "impresa": "4/9"
+    },
+    {
+     "doc": "E17",
+     "pag": 10,
+     "impresa": "4/10"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f11",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM se usa para medir el tiempo de fragua?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C143"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C138"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C403"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C192"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "El tiempo de fragua se mide con la C403.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 9,
+     "impresa": "4/9"
+    },
+    {
+     "doc": "E17",
+     "pag": 10,
+     "impresa": "4/10"
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f12",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué es la cohesividad del concreto?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La capacidad de deformarse"
+    },
+    {
+     "id": "b",
+     "texto": "La capacidad de adaptar formas deseadas"
+    },
+    {
+     "id": "c",
+     "texto": "La capacidad de resistir la compresión"
+    },
+    {
+     "id": "d",
+     "texto": "La capacidad del concreto de mantenerse como una masa"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Cohesividad es mantenerse como masa; plasticidad es deformarse y moldeabilidad es adaptar formas.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E19",
+     "pag": 1
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f13",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El humo de sílice aumenta mucho el sangrado del concreto.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "El humo de sílice reduce mucho el sangrado y la segregación.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E13",
+     "pag": 6
+    },
+    {
+     "doc": "E13",
+     "pag": 7
+    },
+    {
+     "doc": "E13",
+     "pag": 9
+    }
+   ]
+  },
+  {
+   "id": "p8-8A-f14",
+   "tema": 8,
+   "subtema": "8A",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "La contracción autógena solo es significativa con relaciones a/c menores de ____.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "0,45"
+    },
+    {
+     "id": "b",
+     "texto": "0,30"
+    },
+    {
+     "id": "c",
+     "texto": "0,60"
+    },
+    {
+     "id": "d",
+     "texto": "0,75"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La contracción autógena solo importa con a/c muy bajas, menores de 0,30.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 7,
+     "impresa": "4/7"
+    },
+    {
+     "doc": "E17",
+     "pag": 8,
+     "impresa": "4/8"
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f01",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué es la práctica ACI 211.1?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Una norma para medir el asentamiento del concreto"
+    },
+    {
+     "id": "b",
+     "texto": "Un método para curar cilindros en laboratorio"
+    },
+    {
+     "id": "c",
+     "texto": "Una práctica estándar para seleccionar proporciones de concreto normal, pesado y masivo"
+    },
+    {
+     "id": "d",
+     "texto": "Una norma para ensayar a compresión cilindros"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "ACI 211.1 es la práctica estándar para seleccionar proporciones de concreto normal, de alta densidad y masivo.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 4
+    },
+    {
+     "doc": "E02",
+     "pag": 5
+    },
+    {
+     "doc": "E02",
+     "pag": 26
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f02",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El primer paso del diseño de mezclas es escoger el ____ según el tipo de construcción.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "tamaño máximo del agregado"
+    },
+    {
+     "id": "b",
+     "texto": "contenido de aire"
+    },
+    {
+     "id": "c",
+     "texto": "módulo de finura"
+    },
+    {
+     "id": "d",
+     "texto": "asentamiento"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "El paso 1 es elegir el asentamiento según el tipo de construcción (Cuadro 1.1).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 1
+    },
+    {
+     "doc": "E09",
+     "pag": 2
+    },
+    {
+     "doc": "E09",
+     "pag": 3
+    },
+    {
+     "doc": "E09",
+     "pag": 4
+    },
+    {
+     "doc": "E09",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f03",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Para concreto en masa (presas) el asentamiento máximo del Cuadro 1.1 es 100 mm.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Para concreto en masa el máximo es 50 mm.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 1
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f04",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El tamaño máximo nominal del agregado no debe exceder 1/3 del espesor de la losa.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Uno de los límites es Ømáx ≤ 1/3 del espesor de la losa.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 1
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f05",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Con f'c entre 20 y 35 MPa y sin registros históricos, f'cr = f'c + ____ MPa.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "7,0"
+    },
+    {
+     "id": "b",
+     "texto": "5,0"
+    },
+    {
+     "id": "c",
+     "texto": "8,5"
+    },
+    {
+     "id": "d",
+     "texto": "10,0"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "ACI 318 sin registros: 20 ≤ f'c ≤ 35 MPa, f'cr = f'c + 8,5.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 3
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f06",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Con f'c menor de 20 MPa y sin registros históricos, f'cr = f'c + 7,0 MPa.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Para f'c < 20 MPa, ACI 318 pide f'cr = f'c + 7,0.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 3
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f07",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "A mayor tamaño máximo del agregado, se necesita más agua de mezclado.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "A mayor tamaño máximo hace falta menos agua y menos aire. Es al subir el asentamiento cuando se necesita más agua.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f08",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM se usa para determinar la humedad total evaporable de los agregados?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C143"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C566"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C192"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C29"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La humedad total evaporable se determina con la C566.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 5
+    },
+    {
+     "doc": "E02",
+     "pag": 11
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f09",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Se recomienda aumentar en ____ % la cantidad de concreto estimada, por incertidumbre y desperdicio.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "5"
+    },
+    {
+     "id": "b",
+     "texto": "10"
+    },
+    {
+     "id": "c",
+     "texto": "30"
+    },
+    {
+     "id": "d",
+     "texto": "50"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Se recomienda preparar 30 % más del concreto estimado.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 13
+    },
+    {
+     "doc": "E02",
+     "pag": 15
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f10",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Con mayor módulo de finura de la arena, el volumen de agregado grueso del Cuadro 4 aumenta.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "A mayor módulo de finura, menor volumen de agregado grueso. Más tamaño máximo sí da más volumen.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E09",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f01",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué es f'c?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La resistencia a compresión medida en cilindros curados en cámara húmeda por 28 días"
+    },
+    {
+     "id": "b",
+     "texto": "La resistencia a tracción del concreto a los 7 días"
+    },
+    {
+     "id": "c",
+     "texto": "El módulo de elasticidad del concreto"
+    },
+    {
+     "id": "d",
+     "texto": "La resistencia del acero de refuerzo"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "f'c es la resistencia a compresión de cilindros curados 28 días en cámara húmeda.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 1,
+     "impresa": "6/1"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f02",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El cilindro estándar para la resistencia f'c mide 15 × ____ cm.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "20"
+    },
+    {
+     "id": "b",
+     "texto": "30"
+    },
+    {
+     "id": "c",
+     "texto": "25"
+    },
+    {
+     "id": "d",
+     "texto": "45"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Los cilindros estándar son de 15 × 30 cm (o 10 × 20 cm).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 1,
+     "impresa": "6/1"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f03",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "La resistencia a tracción del concreto es mayor que su resistencia a compresión.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La compresión es mayor: con carga de compresión los defectos se cierran y con tracción se acentúan.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 1,
+     "impresa": "6/1"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f04",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "A los 7 días el concreto alcanza aproximadamente ____ de su resistencia a 28 días.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "15 a 20 %"
+    },
+    {
+     "id": "b",
+     "texto": "40 a 45 %"
+    },
+    {
+     "id": "c",
+     "texto": "100 %"
+    },
+    {
+     "id": "d",
+     "texto": "65 a 75 %"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Cuadro 6.1: a 7 días, 65-75 % de la resistencia a 28 días.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 3,
+     "impresa": "6/3"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f05",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Irregularidades de la superficie del cilindro de hasta 0,25 mm pueden bajar su resistencia hasta 1/3.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "La carga se concentra en las irregularidades y baja la resistencia medida.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 7
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f06",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué resistencia debe tener el material de coronamiento (capeo) respecto al concreto?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Mucho menor que la del concreto"
+    },
+    {
+     "id": "b",
+     "texto": "Similar a la del concreto que se va a fallar"
+    },
+    {
+     "id": "c",
+     "texto": "Mucho mayor que la del concreto"
+    },
+    {
+     "id": "d",
+     "texto": "No importa su resistencia"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Si es más débil falla el capeo; si es más fuerte absorbe carga. Debe ser similar.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 8
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f07",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "La resistencia a tracción del concreto es cercana al 10 % de f'c.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "La tracción es aproximadamente el 10 % de f'c.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 4,
+     "impresa": "6/4"
+    },
+    {
+     "doc": "E16",
+     "pag": 6,
+     "impresa": "6/6"
+    },
+    {
+     "doc": "E16",
+     "pag": 7,
+     "impresa": "6/7"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f08",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El módulo de ruptura (flexión) del concreto es cercano al 40 % de f'c.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La flexión es aproximadamente 15 % de f'c.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 4,
+     "impresa": "6/4"
+    },
+    {
+     "doc": "E16",
+     "pag": 6,
+     "impresa": "6/6"
+    },
+    {
+     "doc": "E16",
+     "pag": 7,
+     "impresa": "6/7"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f09",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM se usa para determinar el módulo de elasticidad del concreto?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C469"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C39"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C78"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C496"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "El módulo de elasticidad se determina con la C469.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 3,
+     "impresa": "6/3"
+    },
+    {
+     "doc": "E16",
+     "pag": 7,
+     "impresa": "6/7"
+    },
+    {
+     "doc": "E16",
+     "pag": 8,
+     "impresa": "6/8"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f10",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿De qué depende sobre todo la adherencia entre el concreto y el acero?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Del color del acero"
+    },
+    {
+     "id": "b",
+     "texto": "Del anclaje mecánico de las corrugaciones de la varilla"
+    },
+    {
+     "id": "c",
+     "texto": "De la temperatura del laboratorio"
+    },
+    {
+     "id": "d",
+     "texto": "Del tamaño del cilindro de ensayo"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Aunque influye la fricción pasta-acero, pesa más el anclaje mecánico de las corrugaciones.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 8,
+     "impresa": "6/8"
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f11",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Los materiales cementantes suplementarios aumentan el calor de hidratación del concreto.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La ceniza, las puzolanas naturales y la escoria lo reducen.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E13",
+     "pag": 8
+    },
+    {
+     "doc": "E13",
+     "pag": 10
+    },
+    {
+     "doc": "E14",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f01",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué es la carbonatación del concreto?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "La reacción de los sulfatos con la pasta de cemento"
+    },
+    {
+     "id": "b",
+     "texto": "La entrada de agua congelada en los poros"
+    },
+    {
+     "id": "c",
+     "texto": "La reacción entre los álcalis y ciertos agregados"
+    },
+    {
+     "id": "d",
+     "texto": "La reacción del CO₂ con la humedad y los hidróxidos del concreto, que baja su pH"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "El CO₂ reacciona con la humedad de los poros y los hidróxidos y forma carbonatos, con pérdida de pH.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E05",
+     "pag": 2
+    },
+    {
+     "doc": "E14",
+     "pag": 6
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f02",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "La fenolftaleína vira de incoloro a ____.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "violeta rojizo"
+    },
+    {
+     "id": "b",
+     "texto": "azul"
+    },
+    {
+     "id": "c",
+     "texto": "amarillo"
+    },
+    {
+     "id": "d",
+     "texto": "verde"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "La fenolftaleína pasa de incoloro a violeta rojizo (pH 8,2 a 9,8).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E05",
+     "pag": 2
+    },
+    {
+     "doc": "E05",
+     "pag": 3
+    },
+    {
+     "doc": "E05",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f03",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué necesita el concreto para resistir la congelación-deshielo?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Una relación a/c muy alta"
+    },
+    {
+     "id": "b",
+     "texto": "Resistencia adecuada y una cantidad adecuada de aire incluido"
+    },
+    {
+     "id": "c",
+     "texto": "Curado de un solo día"
+    },
+    {
+     "id": "d",
+     "texto": "Ninguna protección especial"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Resiste con resistencia adecuada y aire incluido en cantidad adecuada.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 2
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f04",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Contra sales descongelantes se recomienda un mínimo de ____ kg/m³ de material cementante.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "150"
+    },
+    {
+     "id": "b",
+     "texto": "240"
+    },
+    {
+     "id": "c",
+     "texto": "335"
+    },
+    {
+     "id": "d",
+     "texto": "450"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "La recomendación es mínimo 335 kg/m³ y a/mc máxima de 0,45.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f05",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Para exposición a descongelantes, ACI 318 limita el humo de sílice a un máximo de ____ % del material cementante.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "5"
+    },
+    {
+     "id": "b",
+     "texto": "25"
+    },
+    {
+     "id": "c",
+     "texto": "50"
+    },
+    {
+     "id": "d",
+     "texto": "10"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Límites ACI 318: ceniza volante 25 %, escoria 50 %, humo de sílice 10 %.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f06",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El humo de sílice reduce considerablemente la reacción álcali-sílice.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Aporta silicatos de calcio hidratados que fijan los álcalis.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f07",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Los materiales cementantes suplementarios reducen la reacción álcali-carbonato.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Reducen la reacción álcali-sílice, no la álcali-carbonato.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f08",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM es el método acelerado con barras de mortero para la reactividad álcali-agregado?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C143"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C39"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C1260"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C566"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "La C1260 usa barras de mortero (método acelerado); la C1293 es el otro ensayo.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 5
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f09",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El humo de sílice reduce grandemente la entrada de cloruros al concreto.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Además aumenta la resistividad eléctrica.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 5
+    },
+    {
+     "doc": "E14",
+     "pag": 6
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f01",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "ASTM C192 trata de elaborar y curar especímenes de concreto en ____.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "laboratorio"
+    },
+    {
+     "id": "b",
+     "texto": "campo"
+    },
+    {
+     "id": "c",
+     "texto": "planta de prefabricados"
+    },
+    {
+     "id": "d",
+     "texto": "obra de carretera"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "La C192 es para laboratorio; la C31 es para cilindros en campo.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 2
+    },
+    {
+     "doc": "E04",
+     "pag": 19
+    },
+    {
+     "doc": "E02",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f02",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM da la resistencia a compresión de cilindros de concreto?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C192"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C39"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C78"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C143"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La C39 es el ensayo de resistencia a compresión de cilindros.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E04",
+     "pag": 2
+    },
+    {
+     "doc": "E04",
+     "pag": 19
+    },
+    {
+     "doc": "E02",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f03",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "En los moldes cilíndricos la altura interior es el doble del diámetro interior.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "ASTM C470: altura = 2 × diámetro.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 8
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f04",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Los cilindros se desmoldan a las ____ h ± 8 h.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "2"
+    },
+    {
+     "id": "b",
+     "texto": "12"
+    },
+    {
+     "id": "c",
+     "texto": "72"
+    },
+    {
+     "id": "d",
+     "texto": "24"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Se desmoldan a las 24 h ± 8 h.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 22
+    },
+    {
+     "doc": "E04",
+     "pag": 19
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f05",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "El cono de asentamiento mide 100 mm de diámetro superior, ____ mm de diámetro inferior y 300 mm de altura.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "200"
+    },
+    {
+     "id": "b",
+     "texto": "150"
+    },
+    {
+     "id": "c",
+     "texto": "250"
+    },
+    {
+     "id": "d",
+     "texto": "300"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Dimensiones: 100 mm arriba, 200 mm abajo y 300 mm de altura.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 31
+    },
+    {
+     "doc": "E17",
+     "pag": 2,
+     "impresa": "4/2"
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f06",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué ensayo se usa para mezclas muy secas, con revenimiento cercano a 0?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "El ensayo de bola de Kelly"
+    },
+    {
+     "id": "b",
+     "texto": "El ensayo Vebe"
+    },
+    {
+     "id": "c",
+     "texto": "La medición de la temperatura"
+    },
+    {
+     "id": "d",
+     "texto": "El ensayo de aire por presión"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "El ensayo Vebe es para mezclas muy secas; se vibra la muestra y se mide el tiempo Vebe.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 2,
+     "impresa": "4/2"
+    },
+    {
+     "doc": "E17",
+     "pag": 3,
+     "impresa": "4/3"
+    },
+    {
+     "doc": "E17",
+     "pag": 9,
+     "impresa": "4/9"
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f07",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Para fallar un cilindro de 28 días la tolerancia de tiempo es de ± ____ h.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "0,5"
+    },
+    {
+     "id": "b",
+     "texto": "2"
+    },
+    {
+     "id": "c",
+     "texto": "20"
+    },
+    {
+     "id": "d",
+     "texto": "6"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Cuadro 3.3.5: 28 días ± 20 h.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 43
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f08",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "En ASTM C39, la resistencia a compresión es la carga máxima dividida entre el ____ de la sección.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "perímetro"
+    },
+    {
+     "id": "b",
+     "texto": "diámetro mayor"
+    },
+    {
+     "id": "c",
+     "texto": "volumen"
+    },
+    {
+     "id": "d",
+     "texto": "área promedio"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "fm = P/A: carga máxima entre el área promedio de la sección.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 36
+    },
+    {
+     "doc": "E02",
+     "pag": 43
+    },
+    {
+     "doc": "E02",
+     "pag": 45
+    },
+    {
+     "doc": "E02",
+     "pag": 46
+    },
+    {
+     "doc": "E16",
+     "pag": 1,
+     "impresa": "6/1"
+    },
+    {
+     "doc": "E16",
+     "pag": 2,
+     "impresa": "6/2"
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f09",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM es la prueba brasileña (tracción indirecta)?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C496"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C78"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C469"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C39"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "La C496 es la compresión diagonal o prueba brasileña.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 4,
+     "impresa": "6/4"
+    },
+    {
+     "doc": "E16",
+     "pag": 5,
+     "impresa": "6/5"
+    },
+    {
+     "doc": "E16",
+     "pag": 6,
+     "impresa": "6/6"
+    },
+    {
+     "doc": "E16",
+     "pag": 8,
+     "impresa": "6/8"
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f10",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué norma ASTM es el ensayo de flexión de vigas con carga en los tercios?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "ASTM C496"
+    },
+    {
+     "id": "b",
+     "texto": "ASTM C78"
+    },
+    {
+     "id": "c",
+     "texto": "ASTM C469"
+    },
+    {
+     "id": "d",
+     "texto": "ASTM C143"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La C78 es flexión de vigas, de 15×15 cm y luz de 45 cm.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 4,
+     "impresa": "6/4"
+    },
+    {
+     "doc": "E16",
+     "pag": 5,
+     "impresa": "6/5"
+    },
+    {
+     "doc": "E16",
+     "pag": 6,
+     "impresa": "6/6"
+    },
+    {
+     "doc": "E16",
+     "pag": 8,
+     "impresa": "6/8"
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f11",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué equipo se ve en la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Máquina de compresión"
+    },
+    {
+     "id": "b",
+     "texto": "Molde de asentamiento"
+    },
+    {
+     "id": "c",
+     "texto": "Mezcladora de concreto de tambor giratorio"
+    },
+    {
+     "id": "d",
+     "texto": "Termómetro digital"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Es la mezcladora de tambor giratorio del laboratorio.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 15
+    },
+    {
+     "doc": "E02",
+     "pag": 16
+    },
+    {
+     "doc": "E02",
+     "pag": 10
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-mezcladora.jpg",
+    "alt": "Fotografía de un equipo amarillo de laboratorio con una rueda de manivela.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-f12",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué se ve en la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Moldes prismáticos para vigas"
+    },
+    {
+     "id": "b",
+     "texto": "Cono de asentamiento"
+    },
+    {
+     "id": "c",
+     "texto": "Bloque de carga esférico"
+    },
+    {
+     "id": "d",
+     "texto": "Moldes cilíndricos metálicos para especímenes"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Son moldes cilíndricos (ASTM C470) sobre placas base.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 8
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-moldes-cilindricos.jpg",
+    "alt": "Fotografía de dos piezas metálicas de distinto tamaño sobre placas con tornillos.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 8
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-f13",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué instrumento se ve en la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Termómetro digital con termocupla"
+    },
+    {
+     "id": "b",
+     "texto": "Balanza de laboratorio"
+    },
+    {
+     "id": "c",
+     "texto": "Cronómetro"
+    },
+    {
+     "id": "d",
+     "texto": "Cinta métrica"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Mide la temperatura del concreto fresco (C1064).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 7
+    },
+    {
+     "doc": "E02",
+     "pag": 6
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-termometro.jpg",
+    "alt": "Fotografía de un instrumento de medición de mano con una sonda.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-f14",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué herramienta golpea el molde en la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Martillo de acero"
+    },
+    {
+     "id": "b",
+     "texto": "Mazo de hule"
+    },
+    {
+     "id": "c",
+     "texto": "Varilla de apisonamiento"
+    },
+    {
+     "id": "d",
+     "texto": "Llana metálica"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "El mazo de hule libera burbujas golpeando el molde.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 9
+    },
+    {
+     "doc": "E02",
+     "pag": 20
+    },
+    {
+     "doc": "E02",
+     "pag": 21
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-mazo-hule.jpg",
+    "alt": "Fotografía de una herramienta de mano golpeando el costado de un molde metálico.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-f15",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué equipo es el de la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Mezcladora de concreto"
+    },
+    {
+     "id": "b",
+     "texto": "Cámara de curado húmedo"
+    },
+    {
+     "id": "c",
+     "texto": "Máquina de ensayo de compresión"
+    },
+    {
+     "id": "d",
+     "texto": "Medidor de aire"
+    }
+   ],
+   "correcta": "c",
+   "explicacion": "Es la máquina que aplica carga a los cilindros hasta la falla.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 37
+    },
+    {
+     "doc": "E02",
+     "pag": 38
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-maquina-compresion.jpg",
+    "alt": "Fotografía de un equipo de laboratorio con marco metálico y un panel de control.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 43
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-f16",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué equipo se usa para el ensayo que se ve en la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Molde cilíndrico de 150 × 300 mm"
+    },
+    {
+     "id": "b",
+     "texto": "Máquina de compresión"
+    },
+    {
+     "id": "c",
+     "texto": "Mezcladora de tambor"
+    },
+    {
+     "id": "d",
+     "texto": "Cono (molde) de asentamiento con varilla, cinta y placa (C143)"
+    }
+   ],
+   "correcta": "d",
+   "explicacion": "Es el equipo del ensayo de asentamiento ASTM C143.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 30
+    },
+    {
+     "doc": "E17",
+     "pag": 2,
+     "impresa": "4/2"
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-cono-asentamiento.jpg",
+    "alt": "Fotografía de un molde metálico con asas, una varilla, una cinta y una placa.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 30
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-f17",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué operación se muestra en la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Llenado del molde con un cucharón"
+    },
+    {
+     "id": "b",
+     "texto": "Curado en cámara húmeda"
+    },
+    {
+     "id": "c",
+     "texto": "Medición del asentamiento"
+    },
+    {
+     "id": "d",
+     "texto": "Falla de un cilindro"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Se llena el molde por capas con el cucharón.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 18
+    },
+    {
+     "doc": "E02",
+     "pag": 19
+    },
+    {
+     "doc": "E02",
+     "pag": 20
+    },
+    {
+     "doc": "E02",
+     "pag": 21
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-llenado-cucharon.jpg",
+    "alt": "Fotografía de un utensilio metálico vertiendo material dentro de un molde.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8E-f18",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "¿Qué se ve en la fotografía?",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Cilindros en la máquina de compresión"
+    },
+    {
+     "id": "b",
+     "texto": "Cilindros de concreto en cámara húmeda"
+    },
+    {
+     "id": "c",
+     "texto": "Vigas para flexión"
+    },
+    {
+     "id": "d",
+     "texto": "Núcleos extraídos en obra"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Los cilindros se mantienen en el cuarto húmedo hasta ensayarlos.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 22
+    },
+    {
+     "doc": "E04",
+     "pag": 19
+    }
+   ],
+   "figura": {
+    "src": "img/examen2/e02-curado-humedo.jpg",
+    "alt": "Fotografía de especímenes apilados en un recinto, con marcas de identificación.",
+    "fuente": [
+     {
+      "doc": "E02",
+      "pag": 22
+     }
+    ]
+   }
+  },
+  {
+   "id": "p8-8F-f01",
+   "tema": 8,
+   "subtema": "8F",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Los aditivos líquidos o solubles en agua se agregan en solución con el agua de mezclado.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Esa cantidad de agua entra en el cálculo del agua de mezclado.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 12
+    }
+   ]
+  },
+  {
+   "id": "p8-8F-f02",
+   "tema": 8,
+   "subtema": "8F",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Los plastificantes y superplastificantes afectan directamente la fluidez de la mezcla.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "a",
+   "explicacion": "Son aditivos que modifican la fluidez del concreto fresco.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E17",
+     "pag": 3,
+     "impresa": "4/3"
+    },
+    {
+     "doc": "E17",
+     "pag": 4,
+     "impresa": "4/4"
+    },
+    {
+     "doc": "E17",
+     "pag": 10,
+     "impresa": "4/10"
+    },
+    {
+     "doc": "E13",
+     "pag": 8
+    },
+    {
+     "doc": "E19",
+     "pag": 1
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f19",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "En el cilindro de 100 mm se compacta con 50 golpes de varilla por capa.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "Son 25 golpes por capa en cilindros de 100 mm y de 150 mm.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 18
+    },
+    {
+     "doc": "E02",
+     "pag": 19
+    },
+    {
+     "doc": "E02",
+     "pag": 20
+    },
+    {
+     "doc": "E02",
+     "pag": 21
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f20",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "En los moldes cilíndricos la altura interior es igual al diámetro interior.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La altura interior es el doble del diámetro (ASTM C470).",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 8
+    }
+   ]
+  },
+  {
+   "id": "p8-8E-f21",
+   "tema": 8,
+   "subtema": "8E",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "La varilla del ensayo de asentamiento es de 6 mm de diámetro.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La varilla es de 16 mm ± 2 mm de diámetro.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 30
+    },
+    {
+     "doc": "E17",
+     "pag": 2,
+     "impresa": "4/2"
+    }
+   ]
+  },
+  {
+   "id": "p8-8D-f10",
+   "tema": 8,
+   "subtema": "8D",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "Contra sales descongelantes se recomienda una a/mc máxima de 0,70.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La a/mc máxima recomendada es 0,45.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E14",
+     "pag": 4
+    }
+   ]
+  },
+  {
+   "id": "p8-8C-f12",
+   "tema": 8,
+   "subtema": "8C",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "La resistencia a tracción del concreto es cercana al 90 % de f'c.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "La tracción es aproximadamente 10 % de f'c.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E16",
+     "pag": 4,
+     "impresa": "6/4"
+    },
+    {
+     "doc": "E16",
+     "pag": 6,
+     "impresa": "6/6"
+    },
+    {
+     "doc": "E16",
+     "pag": 7,
+     "impresa": "6/7"
+    }
+   ]
+  },
+  {
+   "id": "p8-8B-f11",
+   "tema": 8,
+   "subtema": "8B",
+   "tipo": "seleccion_unica",
+   "nivel": "facil",
+   "enunciado": "ACI 211.1 supone que los agregados están completamente secos al horno.",
+   "opciones": [
+    {
+     "id": "a",
+     "texto": "Verdadero"
+    },
+    {
+     "id": "b",
+     "texto": "Falso"
+    }
+   ],
+   "correcta": "b",
+   "explicacion": "ACI 211.1 supone agregados en condición SSS.",
+   "origen": "teoria",
+   "clave": "documental",
+   "fuente": [
+    {
+     "doc": "E02",
+     "pag": 5
+    },
+    {
+     "doc": "E02",
+     "pag": 11
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,397 @@
+{
+ "version": 1,
+ "fuentes": {
+  "01": {
+   "archivo": "fuentes/1.  (Agua en el concreto) Fuente PCA.pdf",
+   "titulo": "PCA, Diseño y Control de Mezclas de Concreto, cap. 4: Agua de mezcla (págs. impresas 95–100)",
+   "autor": "Kosmatka et al. (PCA, 2004)",
+   "del_profe": false,
+   "codigo": "01",
+   "paginas": 6
+  },
+  "03": {
+   "archivo": "fuentes/220301  Introducción al concreto.pdf",
+   "titulo": "Introducción al concreto hidráulico (presentación)",
+   "autor": "Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "03",
+   "paginas": 9
+  },
+  "04": {
+   "archivo": "fuentes/220301 Tipos de materiales.pdf",
+   "titulo": "Tipos de materiales estructurales (presentación)",
+   "autor": "Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "04",
+   "paginas": 5
+  },
+  "05": {
+   "archivo": "fuentes/230317  Agua para el concreto Calidad y Cantidad Parte 1.pdf",
+   "titulo": "Agua para el concreto: calidad y cantidad, parte 1 (presentación)",
+   "autor": "Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "05",
+   "paginas": 12
+  },
+  "06": {
+   "archivo": "fuentes/230324  Agua para el concreto Calidad y Cantidad Parte 2.pdf",
+   "titulo": "Agua para el concreto: cantidad, parte 2 (presentación)",
+   "autor": "Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "06",
+   "paginas": 11
+  },
+  "20": {
+   "archivo": "fuentes/Exudación y contracción del concreto (Navas, A).pdf",
+   "titulo": "Exudación, contracción y aire incluido (apuntes, cap. 4)",
+   "autor": "Ing. Alejandro Navas",
+   "del_profe": false,
+   "codigo": "20",
+   "paginas": 3
+  },
+  "25": {
+   "archivo": "fuentes/Tolerancias Impurezas.pdf",
+   "titulo": "Tabla de tolerancias de impurezas en el agua",
+   "autor": "Material del curso",
+   "del_profe": true,
+   "codigo": "25",
+   "paginas": 2
+  },
+  "02": {
+   "archivo": "fuentes/2. Grupo B (Agregados, características).pdf",
+   "titulo": "PCA, Diseño y Control de Mezclas de Concreto, cap. 5 (págs. impresas 113–117)",
+   "autor": "Kosmatka et al. (PCA, 2004)",
+   "del_profe": false,
+   "codigo": "02",
+   "paginas": 5
+  },
+  "09": {
+   "archivo": "fuentes/3. Grupo C (Agregados, resistencia).pdf",
+   "titulo": "PCA, cap. 5 (págs. impresas 117–119)",
+   "autor": "Kosmatka et al. (PCA, 2004)",
+   "del_profe": false,
+   "codigo": "09",
+   "paginas": 3
+  },
+  "10": {
+   "archivo": "fuentes/4. Grupo D (Materiales perjudiciales).pdf",
+   "titulo": "PCA, cap. 5 (págs. impresas 119–122 y 126–128)",
+   "autor": "Kosmatka et al. (PCA, 2004)",
+   "del_profe": false,
+   "codigo": "10",
+   "paginas": 7
+  },
+  "11": {
+   "archivo": "fuentes/5. Grupo F (Agregados) Fuente PCA.pdf",
+   "titulo": "PCA, cap. 5 (págs. impresas 106–113)",
+   "autor": "Kosmatka et al. (PCA, 2004)",
+   "del_profe": false,
+   "codigo": "11",
+   "paginas": 8
+  },
+  "12": {
+   "archivo": "fuentes/ACI 116R-00 Cement and Concrete Terminology.pdf",
+   "titulo": "ACI 116R-00, Cement and Concrete Terminology",
+   "autor": "ACI",
+   "del_profe": false,
+   "codigo": "12",
+   "paginas": 73
+  },
+  "13": {
+   "archivo": "fuentes/Agregados Vol y Masas.pdf",
+   "titulo": "Agregados: Volúmenes y masas (presentación)",
+   "autor": "Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "13",
+   "paginas": 11
+  },
+  "14": {
+   "archivo": "fuentes/Agregados clasificación.pdf",
+   "titulo": "Agregados: Clasificación (presentación)",
+   "autor": "Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "14",
+   "paginas": 16
+  },
+  "15": {
+   "archivo": "fuentes/Agregados importancia.pdf",
+   "titulo": "Agregados: Importancia (presentación)",
+   "autor": "Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "15",
+   "paginas": 23
+  },
+  "16": {
+   "archivo": "fuentes/AnÃ¡lisis granulomÃ©trico, Navas.pdf",
+   "titulo": "Análisis granulométrico (apuntes, cap. 2)",
+   "autor": "Ing. Alejandro Navas",
+   "del_profe": false,
+   "codigo": "16",
+   "paginas": 6
+  },
+  "17": {
+   "archivo": "fuentes/Curso_ II - S - 2026 - RRF - Laboratorio Materiales Construcción - 051 052 053 054 055 056 _ Mediación Virtual 2.pdf",
+   "titulo": "Manual de Laboratorio, módulo de cementos (solo las normas de mortero)",
+   "autor": "Ing. Flor Muñoz Umaña e Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "17",
+   "paginas": 84
+  },
+  "19": {
+   "archivo": "fuentes/Curso_ II - S - 2026 - RRF - Laboratorio Materiales Construcción - 051 052 053 054 055 056 _ Mediación Virtual.pdf",
+   "titulo": "Manual de Laboratorio, módulo de agregados",
+   "autor": "Ing. Flor Muñoz Umaña e Ing. Einer Rodríguez Rojas",
+   "del_profe": true,
+   "codigo": "19",
+   "paginas": 120
+  },
+  "22": {
+   "archivo": "fuentes/MÃ³dulo de finura.pdf",
+   "titulo": "Tabla de clasificación por módulo de finura",
+   "autor": "Material del curso",
+   "del_profe": true,
+   "codigo": "22",
+   "paginas": 1
+  },
+  "24": {
+   "archivo": "fuentes/Propiedadees de agregados, Navas.pdf",
+   "titulo": "Propiedades de los agregados (apuntes, cap. 2)",
+   "autor": "Ing. Alejandro Navas",
+   "del_profe": false,
+   "codigo": "24",
+   "paginas": 12
+  },
+  "26": {
+   "archivo": "fuentes/UCR-Conf-Ingenieria-26Ag26.pdf",
+   "titulo": "Rocas como agregados pétreos para mezclas de concreto (conferencia)",
+   "autor": "Geól. Fernando Alvarado Villalón",
+   "del_profe": false,
+   "codigo": "26",
+   "paginas": 87
+  },
+  "08": {
+   "archivo": "fuentes/260517 Primer Parcial - SOLUC TEORIA.docx - Documentos de Google.pdf",
+   "titulo": "I examen parcial, I-2026 (teoría, con clave)",
+   "autor": "Curso IC-0604",
+   "del_profe": true,
+   "codigo": "08",
+   "paginas": 5
+  },
+  "X01": {
+   "archivo": "fuentes/examenes/Teoría examen _250523_233656 1_261009_135719.pdf",
+   "titulo": "Recopilación: cuestionario de Mediación Virtual y claves",
+   "autor": "Curso IC-0604",
+   "del_profe": true,
+   "codigo": "X01",
+   "paginas": 8
+  },
+  "X02": {
+   "archivo": "fuentes/examenes/Solución Parte Teorica .pdf",
+   "titulo": "I examen parcial, I-2025 (teoría, con clave)",
+   "autor": "Curso IC-0604",
+   "del_profe": true,
+   "codigo": "X02",
+   "paginas": 3
+  },
+  "X04": {
+   "archivo": "fuentes/examenes/Examen semestre 2-Teoría-Desarrollo corto con respuestas IIS.2022.pdf",
+   "titulo": "I examen parcial, II-2022 (teoría y desarrollo corto)",
+   "autor": "Curso IC-0604",
+   "del_profe": false,
+   "codigo": "X04",
+   "paginas": 8
+  },
+  "X06": {
+   "archivo": "fuentes/examenes/Examen Parcial # 1 _ Teoria (Valor total 40 _).pdf",
+   "titulo": "I examen parcial, I-2020 (cuestionario de teoría)",
+   "autor": "Curso IC-0604",
+   "del_profe": false,
+   "codigo": "X06",
+   "paginas": 4
+  },
+  "X14": {
+   "archivo": "fuentes/examenes/I Parcial. I-2009.pdf",
+   "titulo": "I examen parcial, I-2009 (teoría, respuesta de un estudiante sin clave)",
+   "autor": "Curso IC-0604 (Ing. Flor Muñoz)",
+   "del_profe": false,
+   "codigo": "X14",
+   "paginas": 10
+  },
+  "X15": {
+   "archivo": "fuentes/examenes/I Parcial. II-2009.pdf",
+   "titulo": "I examen parcial, II-2009 (respuesta de un estudiante sin clave)",
+   "autor": "Curso IC-0604 (Ing. Flor Muñoz)",
+   "del_profe": false,
+   "codigo": "X15",
+   "paginas": 7
+  },
+  "X07": {
+   "archivo": "fuentes/examenes/Primer examen IC 2020 (capturas)/",
+   "titulo": "I examen, I-2020 (capturas del cuestionario)",
+   "autor": "Curso IC-0604",
+   "del_profe": false,
+   "codigo": "X07",
+   "paginas": 14
+  },
+  "X17": {
+   "archivo": "fuentes/examenes/TEORIA_14_OCT_2025_261012_210359.pdf",
+   "titulo": "I examen, I-2019 (teoría, con clave)",
+   "autor": "Curso IC-0604 (Ing. Flor Muñoz Umaña e Ing. Luis Carlos Meseguer Quesada)",
+   "del_profe": false,
+   "codigo": "X17",
+   "paginas": 3
+  },
+  "E01": {
+   "archivo": "examen2/pdf/210616 Manual Cementos (1).pdf",
+   "titulo": "Manual de Laboratorio: cementos",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E01",
+   "paginas": 84
+  },
+  "E02": {
+   "archivo": "examen2/pdf/210627 Manual Concreto.pdf",
+   "titulo": "Manual de Laboratorio: concreto",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E02",
+   "paginas": 50
+  },
+  "E03": {
+   "archivo": "examen2/pdf/231024 Clases cemento.pdf",
+   "titulo": "Clases de cemento (presentación)",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E03",
+   "paginas": 35
+  },
+  "E04": {
+   "archivo": "examen2/pdf/240611 Factores afectan la resistencia.pdf",
+   "titulo": "Factores que afectan la resistencia del concreto (presentación)",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E04",
+   "paginas": 20
+  },
+  "E05": {
+   "archivo": "examen2/pdf/211108  Carbonatacion.pdf",
+   "titulo": "Carbonatación (presentación)",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E05",
+   "paginas": 5
+  },
+  "E06": {
+   "archivo": "examen2/pdf/Historia Cemento.pdf",
+   "titulo": "Historia del cemento",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E06",
+   "paginas": 12
+  },
+  "E07": {
+   "archivo": "examen2/pdf/Producción cemento.pdf",
+   "titulo": "Producción del cemento",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E07",
+   "paginas": 2
+  },
+  "E08": {
+   "archivo": "examen2/pdf/Producción Clinker.pdf",
+   "titulo": "Producción del clínker",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E08",
+   "paginas": 1
+  },
+  "E09": {
+   "archivo": "examen2/pdf/210625 DISEÑO DE MEZCLAS PASOS DETALLADO.1.pdf",
+   "titulo": "Diseño de mezclas: pasos detallados",
+   "autor": "Ing. Einer Rodríguez",
+   "del_profe": true,
+   "codigo": "E09",
+   "paginas": 5
+  },
+  "E10": {
+   "archivo": "examen2/pdf/INTE 06-11-15-2005.pdf",
+   "titulo": "INTE 06-11-15:2005 (norma INTECO)",
+   "autor": "INTECO",
+   "del_profe": false,
+   "codigo": "E10",
+   "paginas": 22
+  },
+  "E11": {
+   "archivo": "examen2/pdf/1. Produccion del cemento. Tipos cemento Portland (finaliza cemento Blanco Inclusive) (Grupo H).pdf",
+   "titulo": "Producción del cemento y tipos de cemento Portland (lectura del grupo H)",
+   "autor": "Lectura de grupo (PCA)",
+   "del_profe": false,
+   "codigo": "E11",
+   "paginas": 8
+  },
+  "E12": {
+   "archivo": "examen2/pdf/2. Propiedades físicas del cemento (Grupo I).pdf",
+   "titulo": "Propiedades físicas del cemento (lectura del grupo I)",
+   "autor": "Lectura de grupo (PCA)",
+   "del_profe": false,
+   "codigo": "E12",
+   "paginas": 11
+  },
+  "E13": {
+   "archivo": "examen2/pdf/3. Puzolanas hasta efectos en concreto endurecido (Grupo J).pdf",
+   "titulo": "Puzolanas y efectos en el concreto endurecido (lectura del grupo J)",
+   "autor": "Lectura de grupo (PCA)",
+   "del_profe": false,
+   "codigo": "E13",
+   "paginas": 10
+  },
+  "E14": {
+   "archivo": "examen2/pdf/4. Lectura grupo 9. Puzolana concreto endurecido (Grupo K).pdf",
+   "titulo": "Puzolana y concreto endurecido (lectura del grupo K)",
+   "autor": "Lectura de grupo (PCA)",
+   "del_profe": false,
+   "codigo": "E14",
+   "paginas": 7
+  },
+  "E15": {
+   "archivo": "examen2/pdf/5. Lectura grupo 10. Compuestos químicos del cemento hasta agua (Grupo L).pdf",
+   "titulo": "Compuestos químicos del cemento (lectura del grupo L)",
+   "autor": "Lectura de grupo (PCA)",
+   "del_profe": false,
+   "codigo": "E15",
+   "paginas": 5
+  },
+  "E16": {
+   "archivo": "examen2/pdf/1.Concreto Endurecido Navas-119-126 (Grupo M).pdf",
+   "titulo": "Concreto endurecido, Navas págs. 119–126 (lectura del grupo M)",
+   "autor": "Navas (lectura de grupo)",
+   "del_profe": false,
+   "codigo": "E16",
+   "paginas": 8
+  },
+  "E17": {
+   "archivo": "examen2/pdf/2.Concreto fresco Navas-97-107 (Grupo N).pdf",
+   "titulo": "Concreto fresco, Navas págs. 97–107 (lectura del grupo N)",
+   "autor": "Navas (lectura de grupo)",
+   "del_profe": false,
+   "codigo": "E17",
+   "paginas": 11
+  },
+  "E18": {
+   "archivo": "examen2/pdf/Tarea 16_261030_114649.pdf",
+   "titulo": "Tarea 16",
+   "autor": "Tarea del curso",
+   "del_profe": false,
+   "codigo": "E18",
+   "paginas": 2
+  },
+  "E19": {
+   "archivo": "examen2/pdf/Tarea 17_261111_172642.pdf",
+   "titulo": "Tarea 17",
+   "autor": "Tarea del curso",
+   "del_profe": false,
+   "codigo": "E19",
+   "paginas": 2
+  }
+ }
+}
