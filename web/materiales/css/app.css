@@ -2,15 +2,6 @@
    Paleta: arena (neutros cálidos, tipo concreto) + un solo acento verde azulado.
    Fuente: Figtree (OFL), guardada en fonts/ para que funcione sin señal. */
 
-@font-face {
-  font-family: "Figtree";
-  font-style: normal;
-  font-weight: 300 900;
-  font-display: swap;
-  src: url("../fonts/figtree-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
-    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
 
 :root {
   /* Neutros */
@@ -57,37 +48,6 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #111513;
-    --superficie: #1a1f1d;
-    --superficie-2: #262c29;
-    --superficie-3: #151a18;
-    --borde: rgba(255, 255, 255, .09);
-    --borde-fuerte: rgba(255, 255, 255, .36);
-    --texto: #e8ece9;
-    --texto-suave: #a7b0ab;
-    --primario: #5fd3c4;
-    --primario-hover: #82ded2;
-    --primario-texto: #06201c;
-    --primario-suave: #163a35;
-    --bien: #72d59c;
-    --bien-fondo: #15301f;
-    --mal: #ff9b90;
-    --mal-fondo: #3b1d1a;
-    --duda: #f1c165;
-    --duda-fondo: #33280f;
-    --verificar-fondo: #34290d;
-    --verificar-borde: #d6a92c;
-    --verificar-texto: #ffe08a;
-    --foco: #5fd3c4;
-    --sombra: none;
-    --sombra-alta: 0 10px 30px rgba(0, 0, 0, .45);
-    --barra-fondo: #111513;
-    --nav-fondo: #1a1f1d;
-    color-scheme: dark;
-  }
-}
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -1139,3 +1099,68 @@ mark.difiere { background: var(--primario-suave); color: inherit; font-weight: 7
 /* enlace para volver a las apps de Ingeniería Civil */
 .barra__apps { display: inline-flex; align-items: center; gap: 2px; min-height: 48px; padding-right: 10px; color: inherit; font-weight: 600; text-decoration: none; }
 .barra__apps svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ==================== Estética de las apps web (la agrega fuente/materiales.py) ==================== */
+@font-face { font-family: "Fira Sans"; font-weight: 400; font-display: swap; src: url(../../comun/fuentes/fira-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-weight: 500; font-display: swap; src: url(../../comun/fuentes/fira-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-weight: 600 900; font-display: swap; src: url(../../comun/fuentes/fira-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fira Cond"; font-weight: 600 900; font-display: swap; src: url(../../comun/fuentes/fira-sans-condensed-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  --acento-osc: #0c4f48;
+  --fondo: #f0f5f4; --superficie: #fff; --superficie-2: #e3ecea; --superficie-3: #fff;
+  --borde: #d5dde3; --borde-fuerte: #a9b6c0; --texto: #17212b; --texto-suave: #4d5b68;
+  --primario: #0f6e66; --primario-hover: #0c4f48; --primario-suave: #dff1ee;
+  --bien: #1f7a43; --bien-fondo: #e3f3e8; --mal: #b3261e; --mal-fondo: #fbe9e7; --duda: #8a5300; --duda-fondo: #fdf1dc;
+  --sombra: 0 1px 2px rgb(23 33 43 / .06), 0 4px 14px rgb(23 33 43 / .07);
+  --sombra-alta: 0 2px 4px rgb(23 33 43 / .06), 0 10px 28px rgb(23 33 43 / .12);
+  --radio: 12px; --radio-control: 8px; --radio-chico: 8px; --barra-fondo: #f0f5f4;
+  --fuente: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html { font-size: 106.25%; }
+h1, h2, h3, .barra__titulo, .nota-final__valor, .cuenta__num, .kpi__valor { font-family: "Fira Cond", var(--fuente); font-weight: 600; letter-spacing: 0; }
+.tarjeta { border-radius: var(--radio); }
+.tarjeta__lado { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.modo { border-radius: 26px; } .modo__opcion { border-radius: 22px; }
+.modo__opcion[aria-pressed="true"] { background: var(--acento-osc); border-color: transparent; color: #fff; box-shadow: none; }
+.btn, .opcion { border-width: 1.5px; }
+.btn--bien, .btn--duda, .btn--mal { font-weight: 600; }
+
+/* barra de color, como en las demás apps */
+.barra { gap: 8px; padding-left: 6px; background: var(--acento-osc); border-bottom: 0; color: #fff; }
+.barra .barra__marca { display: none; }
+.barra__apps { min-height: 44px; gap: 4px; padding: 0 12px 0 6px; border-radius: 8px; font-weight: 500; }
+.barra__acerca, .barra__buscar { width: 44px; height: 44px; color: #fff; }
+.barra__acerca[aria-current="page"], .barra__buscar[aria-current="page"] { background: #fff; color: var(--acento-osc); }
+.barra :focus-visible { outline-color: #fff; }
+.nav { padding-inline: 0; }
+.nav__item, .nav__item[aria-current="page"] { font-weight: 500; }
+.nav__item[aria-current="page"] { box-shadow: inset 0 3px var(--primario); }
+.nav__item[aria-current="page"] .nav__icono { background: none; color: inherit; }
+@media (hover: hover) {
+  .barra__apps:hover, .barra__acerca:hover, .barra__buscar:hover { background: rgb(255 255 255 / .14); color: #fff; }
+  .btn:hover:not(:disabled) { border-color: var(--primario); }
+}
+
+/* computadora: las secciones van arriba, en la barra */
+@media (min-width: 1024px) {
+  body { padding-left: 0; }
+  .barra { padding-inline: 12px; }
+  .nav { top: 0; bottom: auto; left: 50%; width: auto; height: var(--alto-barra); transform: translateX(-50%); flex-direction: row; align-items: center; gap: 4px; padding: 0; background: none; border: 0; }
+  .nav .nav__marca { display: none; }
+  .nav__item, .nav__item:hover { min-height: 44px; gap: 8px; padding: 0 16px; border-radius: 22px; color: #fff; }
+  .nav__item[aria-current="page"], .nav__item[aria-current="page"]:hover { background: #fff; color: var(--acento-osc); box-shadow: none; }
+  .nav__item[aria-current="page"] .nav__icono { color: inherit; }
+  .nav :focus-visible { outline-color: #fff; }
+}
+@media (min-width: 1024px) and (hover: hover) { .nav__item:not([aria-current="page"]):hover { background: rgb(255 255 255 / .14); } }
+
+/* fechas de los exámenes */
+.selector-examen .fechas { margin: 12px 0 0; }
+.fechas__campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: start; }
+.fechas input { width: 100%; min-height: 48px; padding: 8px 14px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio-control); background: #fff; color: var(--texto); font: inherit; }
+.fechas input:focus { border-color: var(--primario); }
+.fechas .btn--texto { justify-self: start; }
+.fechas__plan { margin: 0 0 4px; font-weight: 600; }
+.fechas__temas { list-style: none; margin: 0; padding: 0; }
+.fechas__temas li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--borde); } .fechas__temas span + span { color: var(--texto-suave); }

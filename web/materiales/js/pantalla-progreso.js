@@ -24,15 +24,15 @@
   // ---------- Bloques ----------
   function cuentaRegresiva(hoy) {
     var examen = Datos.fechaExamen();
+    if (!examen) return "";
     var faltan = SRS.diferencia(hoy, examen);
     var nombre = UI.esc(Datos.examen().titulo);
     var titulo = faltan > 1 ? '<p class="cuenta__num">' + faltan + '</p><p class="cuenta__texto">días para el ' + nombre + "</p>" :
       faltan === 1 ? '<p class="cuenta__num">1</p><p class="cuenta__texto">día: mañana es el ' + nombre + "</p>" :
-      faltan === 0 ? '<p class="cuenta__texto cuenta__texto--grande">Hoy es el ' + nombre + "</p>" :
-      '<p class="cuenta__texto cuenta__texto--grande">El ' + nombre + " ya pasó</p>";
+      '<p class="cuenta__texto cuenta__texto--grande">Hoy es el ' + nombre + "</p>";
     return '<section class="cuenta" aria-label="Cuenta regresiva">' + titulo +
       '<p class="nota">' + UI.esc(UI.fechaLarga(examen).replace(/^./, function (c) { return c.toUpperCase(); })) +
-      ", 8:00 a. m.</p></section>";
+      "</p></section>";
   }
 
   function resumen(hoy) {
