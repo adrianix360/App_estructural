@@ -26,7 +26,8 @@ CAMBIOS = {
         ('''      faltan === 0 ? '<p class="cuenta__texto cuenta__texto--grande">Hoy es el ' + nombre + "</p>" :\n      '<p class="cuenta__texto cuenta__texto--grande">El ' + nombre + " ya pasó</p>";''', '''      '<p class="cuenta__texto cuenta__texto--grande">Hoy es el ' + nombre + "</p>";'''),
         ('      ", 8:00 a. m.</p></section>"', '      "</p></section>"')],
     "js/srs.js": [
-        ('      if (r.visto === hoy) vistosHoy++;\n', '      if (r.visto === hoy) vistosHoy++;\n      // Si la fecha del examen se puso después de calificar, igual le toca su repaso final.\n      var tope = diaFinal(it.id, examen);\n      if (tope && r.caja > 0 && r.vence > tope && (!r.visto || r.visto < tope)) r.vence = tope;\n'),
+        ('      if (r.visto === hoy) vistosHoy++;\n', '      if (r.visto === hoy) vistosHoy++;\n      // Si la fecha del examen se puso después de calificar, igual le toca su repaso final.\n      var vence = r.vence, tope = diaFinal(it.id, examen);\n      if (tope && vence > tope && r.t > 1e12 && diaDe(new Date(r.t)) < tope) vence = tope;\n'),
+        ('else if (r.vence <= hoy) vencidos.push({ id: it.id, vence: r.vence, caja: r.caja });', 'else if (vence <= hoy) vencidos.push({ id: it.id, vence: vence, caja: r.caja });'),
         ('      nuevos = barajar(nuevos, rnd);\n    }\n', '      nuevos = barajar(nuevos, rnd);\n    }\n    if (examen && rnd) {                    // con fecha, lo nuevo va tema por tema, barajado dentro de cada uno\n      var tema = {};\n      items.forEach(function (it) { tema[it.id] = it.tema || 0; });\n      nuevos.sort(function (a, b) { return tema[a] - tema[b]; });\n    }\n')],
     "js/app.js": [
         ('I examen (sábado 17 de octubre de 2026, temas 1, 2 y 3) y " +\n        "II examen (miércoles 2 de diciembre de 2026, temas 4 y 8 más lo anterior).</p>"', 'I examen (temas 1, 2 y 3) y " +\n        "II examen (temas 4 y 8 más lo anterior).</p>"'),
@@ -50,7 +51,7 @@ CAMBIOS = {
     "sw.js": [('var PREFIJO = "pryecto_materiales-";', 'var PREFIJO = "apps_materiales-";'),
         ('  "fonts/figtree-latin.woff2",\n', "".join(f'  "../comun/fuentes/fira-sans-{f}-normal.woff2",\n' for f in ("latin-400", "latin-500", "latin-600", "condensed-latin-600")) + '  "../comun/icono-materiales.svg",\n'), ('  "js/ui.js",\n', '  "js/ui.js",\n  "js/fechas.js",\n')],
 }
-ESTETICA = ".web1"  # se suma a la versión de la app: cambiarla al tocar materiales.css o materiales-fechas.js, para que se renueve la copia sin conexión
+ESTETICA = ".web2"  # se suma a la versión de la app: cambiarla al tocar materiales.css o materiales-fechas.js, para que se renueve la copia sin conexión
 CSS = """
 /* enlace para volver a las apps de Ingeniería Civil */
 .barra__apps { display: inline-flex; align-items: center; gap: 2px; min-height: 48px; padding-right: 10px; color: inherit; font-weight: 600; text-decoration: none; }
