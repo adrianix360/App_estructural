@@ -83,15 +83,14 @@ end
 
 -- Pizarra: recibe las mismas llamadas de dibujo que la pantalla de la calculadora y las guarda como lista para trazarlas en SVG.
 -- MEDIR(texto, tam, negrita) -> ancho lo pone la página.
-local TAM = { [7] = 11, [9] = 12.5, [10] = 13, [11] = 14, [12] = 15 }
-PIZARRA = {}
+PIZARRA = { TAM = { [7] = 11, [9] = 12.5, [10] = 13, [11] = 14, [12] = 15 } }
 PIZARRA.__index = PIZARRA
 function PIZARRA.nueva() return setmetatable({ L = LISTA.de(), c = "#000000", t = 12.5, b = false, g = 1, r = false }, PIZARRA) end
 function PIZARRA:setColorRGB(r, g, b)
   if not g then r, g, b = math.floor(r / 65536) % 256, math.floor(r / 256) % 256, r % 256 end
   self.c = fmt("#%02x%02x%02x", r, g, b)
 end
-function PIZARRA:setFont(_, e, t) self.t, self.b = TAM[t] or t * 1.2, e == "b" or e == "bi" end
+function PIZARRA:setFont(_, e, t) self.t, self.b = PIZARRA.TAM[t] or t * 1.2, e == "b" or e == "bi" end
 function PIZARRA:setPen(g, r) self.g, self.r = g == "thin" and 1 or g == "medium" and 2 or 3, r ~= "smooth" and r ~= nil end
 function PIZARRA:getStringWidth(s) return MEDIR(s, self.t, self.b) end
 function PIZARRA:getStringHeight() return self.t * 1.25 end
@@ -113,6 +112,28 @@ function PIZARRA:fillArc(x, y, w, h, a, b) local p = arco(x, y, w, h, a, b); p[#
 function PIZARRA:drawString(s, x, y, donde)
   local base = donde == "top" and y + self.t * 0.98 or donde == "middle" and y + self.t * 0.35 or y
   self.L[#self.L + 1] = { "t", s, x, base, self.c, self.t, self.b }
+end
+
+local function hex(c) return c and string.format("#%02x%02x%02x", c[1], c[2], c[3]) end
+-- lo que un módulo dibuja con ui/graf: datos de un gráfico x-y, o la lista de trazos si es otro dibujo
+function DIBUJAR(G, f, d, v, w, h, chico)
+  local xy = G.xy
+  local p = PIZARRA.nueva()
+  local g = G.nuevo(p, 0, 0, w, h); g.chico = chico
+  local o
+  function g:xy(q) o = q; o.n0 = #p.L + 1; xy(self, q); o.n1 = #p.L end
+  local ok, e = pcall(f, g, d, v)
+  if not ok then return { t = "nada", s = "No hay dibujo con estos datos.", interno = tostring(e) } end
+  if o and o.n1 >= #p.L - 1 and o.n0 <= 4 and not o.igual then
+    local s = LISTA.de()
+    local function lg(v) return v and o.ty and 10 ^ v or v end             -- con eje logarítmico, y viene en log10
+    local function lista(t) if not o.ty then return LISTA.de(t) end; local r = LISTA.de({ n = t.n }); for i, v in pairs(t) do if type(i) == "number" then r[i] = lg(v) end end; return r end
+    for i, q in ipairs(o.s) do s[i] = { x = LISTA.de(q.x), y = lista(q.y), c = hex(q.c or G.SERIES[(i - 1) % 6 + 1]), nom = q.nom, pts = q.pts, linea = q.linea, raya = q.raya, fuera = q.fuera } end
+    local M = LISTA.de()
+    for i, q in ipairs(o.marcas or {}) do M[i] = { x = q[1], y = lg(q[2]), s = q[3], c = hex(q[4] or G.ROJO) } end
+    return { t = "xy", s = s, marcas = M, x0 = o.x0, x1 = o.x1, y0 = lg(o.y0), y1 = lg(o.y1), logx = o.logx, logy = o.ty and true or nil, inv = o.inv, ex = o.ex, ey = o.ey, nx = o.nx, ny = o.ny, lee = o.lee }
+  end
+  return { t = "dib", w = w, h = h, L = p.L }
 end
 
 -- La página llama LLAMAR(nombre, argumentos en JSON) y recibe JSON { ok = valor } o { mal = mensaje }.

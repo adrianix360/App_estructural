@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="author" content="Adrián Castro Ramírez">
+  <meta name="description" content="Repaso de teoría para los exámenes de IC-0604 Materiales de Construcción (UCR).">
+  <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111513" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <title>Materiales IC-0604</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="saltar" href="#vista">Saltar al contenido</a>
+
+  <header class="barra">
+    <a class="barra__apps" href="../" aria-label="Volver a las apps de Ingeniería Civil"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>Apps</a>
+    <span class="barra__marca" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="8.5" height="4.5" rx="1.2"/><rect x="12.5" y="4" width="8.5" height="4.5" rx="1.2"/><rect x="3" y="9.75" width="4" height="4.5" rx="1.2"/><rect x="8" y="9.75" width="8" height="4.5" rx="1.2"/><rect x="17" y="9.75" width="4" height="4.5" rx="1.2"/><rect x="3" y="15.5" width="8.5" height="4.5" rx="1.2"/><rect x="12.5" y="15.5" width="8.5" height="4.5" rx="1.2"/></svg></span>
+    <h1 id="titulo" class="barra__titulo">Materiales IC-0604</h1>
+    <a class="barra__buscar" href="#/buscar" data-ruta="buscar" aria-label="Buscar">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+    </a>
+    <a class="barra__acerca" href="#/acerca" aria-label="Acerca de">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.2v.1"/></svg>
+    </a>
+  </header>
+
+  <div id="selector-examen" class="selector-examen" hidden>
+    <div class="modo" role="group" aria-label="Examen" id="grupo-examen"></div>
+  </div>
+
+  <div id="aviso-almacen" class="aviso-almacen" role="status" hidden></div>
+  <div id="aviso-version" class="aviso-version" role="status" hidden>
+    <span>Hay una versión nueva.</span>
+    <button type="button" id="btn-actualizar" class="btn btn--chico">Actualizar</button>
+  </div>
+
+  <main id="vista" class="vista" tabindex="-1">
+    <p class="cargando">Cargando…</p>
+  </main>
+
+  <footer class="pie">Desarrollado por Adrián Castro Ramírez</footer>
+
+  <nav class="nav" aria-label="Secciones">
+    <div class="nav__marca" aria-hidden="true"><span class="barra__marca"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="8.5" height="4.5" rx="1.2"/><rect x="12.5" y="4" width="8.5" height="4.5" rx="1.2"/><rect x="3" y="9.75" width="4" height="4.5" rx="1.2"/><rect x="8" y="9.75" width="8" height="4.5" rx="1.2"/><rect x="17" y="9.75" width="4" height="4.5" rx="1.2"/><rect x="3" y="15.5" width="8.5" height="4.5" rx="1.2"/><rect x="12.5" y="15.5" width="8.5" height="4.5" rx="1.2"/></svg></span><span class="nav__marca-texto"><span class="nav__marca-nombre">Materiales</span><span class="nav__marca-curso">IC-0604 · I examen</span></span></div>
+    <a class="nav__item" href="#/estudiar" data-ruta="estudiar"><svg class="nav__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Estudiar</span></a>
+    <a class="nav__item" href="#/practicar" data-ruta="practicar"><svg class="nav__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg><span>Practicar</span></a>
+    <a class="nav__item" href="#/normas" data-ruta="normas"><svg class="nav__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></svg><span>Normas</span></a>
+    <a class="nav__item" href="#/simulacro" data-ruta="simulacro"><svg class="nav__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Simulacro</span></a>
+    <a class="nav__item" href="#/progreso" data-ruta="progreso"><svg class="nav__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progreso</span></a>
+  </nav>
+
+  <script src="js/version.js"></script>
+  <script src="js/srs.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/datos.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/opciones.js"></script>
+  <script src="js/normas-logica.js"></script>
+  <script src="js/estudiar.js"></script>
+  <script src="js/practicar.js"></script>
+  <script src="js/examen.js"></script>
+  <script src="js/simulacro.js"></script>
+  <script src="js/progreso.js"></script>
+  <script src="js/pantalla-progreso.js"></script>
+  <script src="js/normas.js"></script>
+  <script src="js/buscar.js"></script>
+  <script src="js/pantalla-buscar.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

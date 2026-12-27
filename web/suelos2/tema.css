@@ -1,0 +1,3 @@
+:root { --acento: #6b660f; --acento-osc: #4a4608; --acento-cl: #f3f0d8; --acento-2: #c9bf6e; --fondo: #f4f4ef; }
+.cuna { animation: cuna 3s ease-in-out infinite alternate; } @keyframes cuna { to { transform: translate(9px, 8px); } }
+.baja { animation: baja 1.4s ease-in-out infinite alternate; } @keyframes baja { from { transform: translateY(-10px); } }

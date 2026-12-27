@@ -1,5 +1,9 @@
--- puente-canales.lua - Expone a la página los módulos de la App Canales (core/ y mod/ sin cambios).
-local X, R, U, G, S, D = require("core.modulos"), require("core.reg"), require("ui.unidades"), require("ui.graf"), require("core.secc"), require("ui.dialogo")
+-- puente-reg.lua - Expone a la página los módulos de las apps Canales, Suelos II y Fluidos II (core/ y mod/ sin cambios).
+-- APP = { id, nom } lo pone construir.py.
+local X, R, U, G = require("core.modulos"), require("core.reg"), require("ui.unidades"), require("ui.graf")
+local haysecc, S = pcall(require, "core.secc")
+X.ejemplo = X.ejemplo or function(m) return X.defecto(m) end
+X.nombres = X.nombres or function() return { "Ejemplo resuelto" } end
 local E = { d = {}, falta = {}, r = {}, ult = nil }        -- datos, celdas vacías, resultados y último módulo con sección
 
 local function datos(id) if not E.d[id] then E.d[id] = X.defecto(X.m[id]) end; return E.d[id] end
@@ -10,6 +14,7 @@ local function num(q, v) return v and U.n(q, v, 7) end
 local function campo(c, f, clave, id)
   local q = cant(c, f)
   local o = { id = c[1], etq = c[2], desc = c.desc }
+  if c.usa and not c.usa(f) then o.tipo, o.v, o.no = "num", "", true; return o end      -- celda que no aplica en esa fila
   if type(q) == "table" then o.tipo, o.ops, o.v, o.gal = "op", q, f[c[1]], c.galeria
   else
     o.tipo, o.u, o.v = "num", U.et(q), not hueco(id, clave) and num(q, f[c[1]]) or ""
@@ -48,7 +53,7 @@ function API.modulo(id)
     end
   end
   local tiene = false
-  for _, c in ipairs(m.datos) do if c[1] == "s" and c[3] == S.nombres then tiene = true end end
+  for _, c in ipairs(m.datos) do if haysecc and c[1] == "s" and c[3] == S.nombres then tiene = true end end
   local de = tiene and E.ult and E.ult ~= id and X.m[E.ult].nom or nil
   return { id = id, nom = m.nom, sub = m.que, campos = L, ejemplos = X.nombres(m), unidades = { ops = U.nombres, v = U.i }, dibujo = m.modelo and true or false, traer = de }
 end
@@ -112,7 +117,7 @@ local function calcular(id)
   if not ok then r = { mal = type(e) == "table" and e.msg or "No se pudo calcular con estos datos: revise los valores.", interno = type(e) ~= "table" and tostring(e) or nil } end
   r.d = d
   E.r[id] = r
-  if ok and d.s then E.ult = id end
+  if ok and haysecc and d.s then E.ult = id end
   return r
 end
 function API.calcular(id)
@@ -126,24 +131,7 @@ function API.calcular(id)
 end
 
 -- dibujos: los gráficos x-y salen como datos para trazarlos en la página; lo demás, como lista de trazos
-local xy = G.xy
-local function hex(c) return c and string.format("#%02x%02x%02x", c[1], c[2], c[3]) end
-local function dibujar(f, d, v, w, h, chico)
-  local p = PIZARRA.nueva()
-  local g = G.nuevo(p, 0, 0, w, h); g.chico = chico
-  local o
-  function g:xy(q) o = q; o.n0 = #p.L + 1; xy(self, q); o.n1 = #p.L end
-  local ok, e = pcall(f, g, d, v)
-  if not ok then return { t = "nada", s = "No hay dibujo con estos datos.", interno = tostring(e) } end
-  if o and o.n1 >= #p.L - 1 and o.n0 <= 4 and not o.igual then
-    local s = LISTA.de()
-    for i, q in ipairs(o.s) do s[i] = { x = LISTA.de(q.x), y = LISTA.de(q.y), c = hex(q.c or G.SERIES[(i - 1) % 6 + 1]), nom = q.nom, pts = q.pts, linea = q.linea, raya = q.raya, fuera = q.fuera } end
-    local M = LISTA.de()
-    for i, q in ipairs(o.marcas or {}) do M[i] = { x = q[1], y = q[2], s = q[3], c = hex(q[4] or G.ROJO) } end
-    return { t = "xy", s = s, marcas = M, x0 = o.x0, x1 = o.x1, y0 = o.y0, y1 = o.y1, logx = o.logx, inv = o.inv, ex = o.ex, ey = o.ey, nx = o.nx, ny = o.ny, lee = o.lee }
-  end
-  return { t = "dib", w = w, h = h, L = p.L }
-end
+local function dibujar(f, d, v, w, h, chico) return DIBUJAR(G, f, d, v, w, h, chico) end
 function API.vista(id, k, w, h) local r = calcular(id); return dibujar(X.m[id].vistas[k][2], r.d, r.v, w, h) end
 function API.dibujo(id, w, h)
   local r = E.r[id]
@@ -169,10 +157,10 @@ function API.galeria()                                         -- contornos de l
   end
   return L
 end
-function API.guardar() return { app = "canales", v = 1, u = U.i, d = E.d } end
+function API.guardar() return { app = APP.id, v = 1, u = U.i, d = E.d } end
 function API.abrir(t)
-  if type(t) ~= "table" or t.app ~= "canales" or type(t.d) ~= "table" then error({ msg = "Este archivo no es de la App Canales." }) end
+  if type(t) ~= "table" or t.app ~= APP.id or type(t.d) ~= "table" then error({ msg = "Este archivo no es de la App " .. APP.nom .. "." }) end
   U.set(t.u); E.d, E.r, E.falta, E.ult = {}, {}, {}, nil
-  for id, g in pairs(t.d) do if X.m[id] then E.d[id] = X.completar(X.m[id], g) end end
+  for id, g in pairs(t.d) do if X.m[id] and type(g) == "table" then E.d[id] = X.completar(X.m[id], g) end end
   return true
 end
