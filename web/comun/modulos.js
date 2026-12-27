@@ -47,6 +47,7 @@ export async function iniciar(cfg) {
     const cuerpo = h('div');
     const todo = () => cuerpo.replaceChildren(
       ...(recientes.length ? [h('section', null, h('h2', null, 'Seguir donde quedó'), h('div.rejilla', null, recientes.slice(0, 3).filter((i) => NOM[i]).map(tarjeta)))] : []),
+      ...(cfg.destacado ? [cfg.destacado(h, icono)] : []),
       ...FAM.map(([nom, mods]) => h('section', null, h('h2', null, nom), h('div.rejilla', null, mods.map((m) => tarjeta(m.id))))));
     const q = h('input', { type: 'search', placeholder: cfg.busca, 'aria-label': 'Buscar un cálculo', autocomplete: 'off', oninput: () => {
       const t = llano(q.value.trim());

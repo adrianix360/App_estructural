@@ -1,0 +1,8 @@
+:root { --acento: #4450b8; --acento-osc: #262e7a; --acento-cl: #e8eafa; --acento-2: #b3baee; --fondo: #f2f3f8; }
+.corre { animation: corre 1.6s linear infinite; } @keyframes corre { to { stroke-dashoffset: -30; } }
+.gira { transform-origin: 252px 70px; animation: gira 2.4s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
+.destacado { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 26px; gap: 18px; align-items: center; padding: 14px 18px 14px 14px; border-radius: 14px; background: var(--acento-osc); color: #fff; text-decoration: none; }
+.destacado .ilus { background: var(--acento-cl); border-radius: 10px; padding: 8px; } .destacado .ilus svg { display: block; width: 100%; height: auto; }
+.destacado strong { display: block; font-size: 1.2rem; margin-bottom: 4px; } .destacado span { line-height: 1.45; }
+.destacado:hover { background: var(--acento); }
+@media (max-width: 560px) { .destacado { grid-template-columns: minmax(0, 1fr) 24px; } .destacado .ilus { grid-column: 1 / -1; } .destacado .ilus svg { max-height: 110px; } }

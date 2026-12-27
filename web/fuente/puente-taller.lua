@@ -162,8 +162,8 @@ local function sale(ms) trabaja(ms or 150); local L = dibujo(); local s = est();
 -- ------------------------------------------------------------ acciones
 local ABAJO = 0                                     -- franja que tapan los botones de la página
 local function encuadra()
-  H.size(AW + 18, AH + 31 - ABAJO)
-  if C then C.y0, C.h = C.y0 + 14, C.h - 10; C.encuadrar(E.m) else Z.encuadrar() end
+  H.size(AW + 18, AH + 31 - ABAJO - (RED and 24 or 0))
+  if C then C.y0, C.h = C.y0 + 14, C.h - 10; C.encuadrar(E.m) else Z.encuadrar(); if RED then Z.mover(0, 24) end end
   H.size(AW + 18, AH + 31)
 end
 local puesto
