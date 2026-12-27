@@ -1,0 +1,2 @@
+.ola { animation: ola 5s linear infinite; } .ola2 { animation: ola 8s linear infinite reverse; }
+@keyframes ola { to { transform: translateX(120px); } }

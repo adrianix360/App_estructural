@@ -1,0 +1,321 @@
+// modulos.js - Interfaz de las apps de módulos (Canales, Suelos): portada con buscador, formulario guiado, resultado al instante y paso a paso.
+import { h, meter, icono, boton, aviso, dialogo, elegir, confirmar, leerNum, mate, bajar, subir, memoria, animar, esc } from './ui.js';
+import { cargarMotor } from './motor.js';
+import { figura, dibujo, ampliar, bloques, graficoXY } from './grafico.js';
+
+const ancho = matchMedia('(min-width: 1000px)');
+const llano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+export async function iniciar(cfg) {
+  const raiz = document.getElementById('app');
+  let api;
+  try { api = await cargarMotor('motor.json'); } catch (e) {
+    console.error(e);
+    raiz.replaceChildren(h('div.cargando.error', { role: 'alert' }, h('p', null, 'No se pudo abrir la app. Revise la conexión e intente de nuevo.'), boton('Volver a intentar', 'girar', () => location.reload(), 'btn fuerte')));
+    return;
+  }
+  const CLAVE = `ingcivil-${cfg.id}`;
+  const previo = memoria.leer(CLAVE);
+  if (previo) { try { api('abrir', previo.d); } catch (e) { console.warn(e); } }
+  const recientes = (previo && previo.rec) || [];
+  const INI = api('inicio');
+  const NOM = {};
+  INI.fam.forEach((f) => f.mods.forEach((m) => { NOM[m.id] = { ...m, ...(cfg.modulos[m.id] || {}), fam: f.nom }; }));
+  let tg;
+  const guardar = () => { clearTimeout(tg); tg = setTimeout(() => memoria.poner(CLAVE, { d: api('guardar'), rec: recientes }), 400); };
+  addEventListener('pagehide', () => memoria.poner(CLAVE, { d: api('guardar'), rec: recientes }));
+
+  const aArchivo = () => { bajar(`${cfg.id}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); };
+  const deArchivo = () => subir((t) => { try { api('abrir', JSON.parse(t)); guardar(); ruta(); aviso('Archivo abierto'); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } });
+
+  function barra(titulo, atras, acciones) {
+    const menu = () => { const d = dialogo({ titulo: 'Opciones', cuerpo: h('div.lista', null, acciones.map((a) => h('button.opcion', { type: 'button', onclick: () => { d.cerrar(); a[2](); } }, h('span', null, a[0]), icono(a[1])))) }); };
+    return h('header.barra', null, h('a.volver', { href: atras.href }, icono('atras'), h('span', null, atras.txt)), h('div.titulo', null, titulo),
+      h('div.acc', null, acciones.map((a) => h('button.solo-ancho', { type: 'button', onclick: a[2] }, icono(a[1]), h('span', null, a[0]))),
+        h('button.solo-chico', { type: 'button', onclick: menu, 'aria-label': 'Más opciones' }, icono('menu'))));
+  }
+
+  // ------------------------------------------------------------ portada de la app
+  function inicio() {
+    document.title = `${cfg.nombre} | Apps de Ingeniería Civil`;
+    const tarjeta = (id) => {
+      const m = NOM[id];
+      return h('a.modulo-t', { href: '#' + id }, h('div.ilus', { html: cfg.ilus(id) }), h('div', null, h('strong', null, m.nom), h('span', null, m.sub)));
+    };
+    const cuerpo = h('div');
+    const todo = () => cuerpo.replaceChildren(
+      ...(recientes.length ? [h('section', null, h('h2', null, 'Seguir donde quedó'), h('div.rejilla', null, recientes.slice(0, 3).filter((i) => NOM[i]).map(tarjeta)))] : []),
+      ...INI.fam.map((f) => h('section', null, h('h2', null, cfg.familias?.[f.nom] || f.nom), h('div.rejilla', null, f.mods.map((m) => tarjeta(m.id))))));
+    const q = h('input', { type: 'search', placeholder: cfg.busca, 'aria-label': 'Buscar un cálculo', autocomplete: 'off', oninput: () => {
+      const t = llano(q.value.trim());
+      if (!t) return todo();
+      const L = Object.values(NOM).filter((m) => t.split(/\s+/).every((p) => llano(`${m.nom} ${m.sub} ${m.fam} ${m.claves || ''}`).includes(p)));
+      cuerpo.replaceChildren(h('section', null, h('h2', null, L.length ? `${L.length} ${L.length === 1 ? 'cálculo' : 'cálculos'}` : 'Sin coincidencias'), L.length ? h('div.rejilla', null, L.map((m) => tarjeta(m.id))) : h('p', null, 'Pruebe con otra palabra, por ejemplo «' + cfg.prueba + '».')));
+    } });
+    todo();
+    pagina(barra(cfg.nombre, { href: '../', txt: 'Apps' }, [['Abrir archivo', 'abrir', deArchivo], ['Guardar archivo', 'guardar', aArchivo]]),
+      h('main.portada', null, h('div.hero', null, h('div', null, h('h1', null, cfg.lema), h('label.buscador', null, icono('buscar'), q)), h('div.hero-ilus', { html: cfg.hero })), cuerpo, h('p.firma', null, 'Elaborada por Adrián Castro Ramírez. Herramienta de estudio: verifique los resultados antes de usarlos en un diseño real.')));
+  }
+
+  function pagina(...x) { raiz.replaceChildren(...x); raiz.children[1].classList.add('entra'); raiz.firstChild.classList.toggle('en-modulo', raiz.children[1].classList.contains('modulo')); scrollTo(0, 0); }
+
+  // ------------------------------------------------------------ módulo
+  function modulo(id) {
+    const info = NOM[id];
+    document.title = `${info.nom} | ${cfg.nombre}`;
+    const k = recientes.indexOf(id); if (k >= 0) recientes.splice(k, 1); recientes.unshift(id); recientes.length = Math.min(recientes.length, 6);
+    let M, firma = '', ultima = null, vista = 'datos', graf = 0, avanz = false, td, tr;
+    const err = {};                                                       // clave -> mensaje de lo mal escrito
+    const zForma = h('div.forma'), zDib = h('div.esquema'), zTit = h('div.titular', { 'aria-live': 'polite' }), zRes = h('div.panel'), zPas = h('div.panel'), mini = h('button.mini-res', { type: 'button', onclick: () => ir('resultado') });
+    const zAcc = h('div.acciones');
+    const tabs = [['datos', 'Datos', 'datos'], ['resultado', 'Resultado', 'resultado'], ['pasos', 'Paso a paso', 'pasos']];
+    const bt = (extra) => tabs.map(([v, t, i]) => (extra && v === 'datos' ? null : h('button', { type: 'button', 'data-v': v, onclick: () => ir(v) }, icono(i), h('span', null, t))));
+    const main = h('main.modulo', null,
+      h('div.col-datos', null, h('div.cab', null, h('h1', null, info.nom), h('p', null, info.sub)), zAcc, zDib, zForma),
+      h('div.col-res', null, h('div.fijo', null, zTit, h('div.tabs', { role: 'group', 'aria-label': 'Ver' }, bt(true))), zRes, zPas));
+    const nav = h('nav.pie', { 'aria-label': 'Partes del cálculo' }, mini, h('div', null, bt(false)));
+    function ir(v) {
+      vista = v; main.dataset.v = v;
+      for (const b of [...nav.querySelectorAll('[data-v]'), ...main.querySelectorAll('.tabs [data-v]')]) b.setAttribute('aria-pressed', b.dataset.v === v || (v === 'datos' && b.closest('.tabs') && b.dataset.v === 'resultado'));
+      if (!ancho.matches) scrollTo(0, 0);
+      else if (main.querySelector('.col-res').getBoundingClientRect().top < 0) scrollTo({ top: 0 });
+    }
+    pagina(barra(info.nom, { href: '#', txt: cfg.nombre }, [['Imprimir o PDF', 'imprimir', imprimir], ['Guardar archivo', 'guardar', aArchivo], ['Abrir archivo', 'abrir', deArchivo]]), main, nav);
+    ir('datos');
+
+    // --- acciones sobre los datos
+    function acciones() {
+      meter(zAcc, 
+        boton('Ver ejemplos', 'ejemplo', () => elegir('Ejemplos resueltos', M.ejemplos, -1, (i) => {
+          const antes = api('guardar');
+          api('ejemplo', id, i + 1); for (const c in err) delete err[c];
+          refrescar(true);
+          aviso('Ejemplo cargado', { txt: 'Deshacer', fn: () => { api('abrir', antes); refrescar(true); } });
+        }), 'btn suave'),
+        boton('Unidades', 'unidades', () => (M.unidades.ops.length < 2 ? aviso(`Este cálculo trabaja en ${M.unidades.ops[0]}`) : elegir('Sistema de unidades', M.unidades.ops.map((u) => cfg.unidades?.[u] || u), M.unidades.v - 1, (i) => { api('unidades', i + 1, id); refrescar(true); aviso('Los datos se convirtieron a ' + M.unidades.ops[i]); })), 'btn'),
+        cfg.vaciar && boton('Vaciar', 'borrar', () => {
+          const antes = api('guardar');
+          api('borrar', id); for (const c in err) delete err[c]; refrescar(true);
+          aviso('Datos borrados', { txt: 'Deshacer', fn: () => { api('abrir', antes); refrescar(true); } });
+        }, 'btn'),
+        M.traer && boton(cfg.traer(M.traer), 'traer', () => { if (api('traer', id)) { refrescar(true); aviso('Datos tomados'); } else aviso(cfg.sinTraer); }, 'btn'));
+    }
+
+    // --- formulario
+    const def = (c) => { const t = cfg.textos[c.etq]; return t ? (Array.isArray(t) ? { etq: t[0], ayuda: t[1] ?? c.desc } : { etq: t, ayuda: c.desc }) : { etq: c.etq, ayuda: c.desc }; };
+    const opc = (o) => (o.map ? o.map((x) => cfg.opciones?.[x] || x) : o);
+    const huella = (F) => F.map((c) => c.id + c.tipo + (c.ops ? c.ops.length : '') + (c.u || '') + (c.cols ? c.cols.map((q) => q.etq + q.u).join() + '#' + c.filas.length : '')).join('|');
+
+    function validar(c, s) {
+      if (!s.trim()) return c.opc ? [undefined, ''] : [undefined, ''];
+      const v = leerNum(s);
+      if (v === null) return [null, `«${s.trim()}» no es un número. Puede escribir operaciones como 3*2.5`];
+      if (c.pos && v <= 0) return [null, 'Debe ser mayor que 0'];
+      if (c.min !== undefined && c.min !== null && v < c.min * (1 - 1e-9) - 1e-12) return [null, `Debe ser al menos ${+c.min.toPrecision(4)}`];
+      if (c.max !== undefined && c.max !== null && v > c.max * (1 + 1e-9)) return [null, `Debe ser como máximo ${+c.max.toPrecision(4)}`];
+      if (c.neg === false && v < 0) return [null, 'No puede ser negativo'];
+      return [v, ''];
+    }
+    function poner(clave, c, texto, caja) {
+      const [v, e] = validar(c, texto);
+      if (e) err[clave] = e; else delete err[clave];
+      const inp = caja.querySelector('input'), m = caja.querySelector('.error');
+      inp.setAttribute('aria-invalid', !!e);
+      if (m) { m.textContent = e; m.hidden = !e; } else inp.title = e;
+      api('poner', id, clave, v === null ? undefined : v);
+      cambio();
+    }
+    function entrada(c, clave, nombre) {
+      const inp = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'next', 'data-clave': clave, 'aria-label': nombre, value: c.v ?? '',
+        onfocus: () => setTimeout(() => { if (document.activeElement === inp) inp.select(); }, 0),
+        oninput: () => { clearTimeout(td); td = setTimeout(() => poner(clave, c, inp.value, inp.closest('.caja, td')), 220); },
+        onblur: () => { if (td) { clearTimeout(td); td = 0; poner(clave, c, inp.value, inp.closest('.caja, td')); } },
+        onkeydown: (e) => {
+          if (e.key !== 'Enter' && !((e.key === 'ArrowDown' || e.key === 'ArrowUp') && inp.closest('td'))) return;
+          e.preventDefault();
+          if (e.key === 'Enter') { const t = [...zForma.querySelectorAll('input[data-clave]')].filter((x) => x.offsetParent); const s = t[t.indexOf(inp) + 1]; if (s) s.focus(); else { inp.blur(); if (!ancho.matches) ir('resultado'); } } else {
+            const tr = inp.closest('tr'), o = e.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling;
+            o?.children[inp.closest('td').cellIndex]?.querySelector('input')?.focus();
+          }
+        },
+        onpaste: (e) => {                                                // pegar un bloque de Excel llena la tabla
+          const t = e.clipboardData.getData('text'), td0 = inp.closest('td');
+          if (!td0 || !/[\t\n]/.test(t.trim())) return;
+          e.preventDefault(); pegar(clave, t);
+        } });
+      return inp;
+    }
+    const signo = (c, inp) => (c.neg && c.pos !== true ? h('button.signo', { type: 'button', 'aria-label': 'Cambiar el signo', title: 'Cambiar el signo', onclick: () => { inp.value = /^\s*[-−]/.test(inp.value) ? inp.value.replace(/^\s*[-−]/, '') : '-' + inp.value; inp.dispatchEvent(new Event('input')); inp.focus(); } }, '±') : null);
+
+    function campo(c) {
+      const { etq, ayuda } = def(c);
+      const ay = ayuda && h('p.ayuda', null, ayuda);
+      if (c.tipo === 'op') {
+        const ops = opc(c.ops);
+        const fn = (i) => { api('poner', id, c.id, i + 1); refrescar(); };
+        if (c.gal) return h('div.campo.gal', null, h('span.etq', null, etq), h('button.elige-sec', { type: 'button', onclick: () => galeria(c, fn) }, h('span.fig', { html: figSeccion(c.v - 1) }), h('span.nom', null, ops[c.v - 1]), h('span.cambia', null, 'Cambiar', icono('abajo'))));
+        if (ops.length <= 3 && ops.join('').length < 46) return h('fieldset.campo', null, h('legend.etq', null, etq), h('div.segm' + (ops.join('').length > 30 ? '.col' : ''), null, ops.map((o, i) => h('button', { type: 'button', 'aria-pressed': String(i === c.v - 1), onclick: () => fn(i) }, o))), ay);
+        return h('label.campo', null, h('span.etq', null, etq), h('span.sel', null, h('select', { 'data-clave': c.id, onchange: (e) => fn(e.target.selectedIndex) }, ops.map((o, i) => h('option', { selected: i === c.v - 1 }, o))), icono('abajo')), ay);
+      }
+      if (c.tipo === 'tabla') return tabla(c, etq, ayuda);
+      const inp = entrada(c, c.id, etq);
+      const e = err[c.id];
+      if (e) inp.setAttribute('aria-invalid', 'true');
+      const caja = h('div.campo.caja', null, h('label.etq', { html: mate(etq) + (c.opc && cfg.opcional(id) && !/opc/.test(etq) ? ' <i>opcional</i>' : ''), onclick: () => inp.focus() }), h('div.entrada', null, inp, signo(c, inp), c.u && h('span.uni', null, c.u)),
+        h('div.extra', null, h('p.error', { hidden: !e, role: 'alert' }, e || ''),
+          c.valores && h('button.enlace', { type: 'button', onclick: () => valores(c, etq, inp) }, 'Ver valores usuales'), ay));
+      return caja;
+    }
+    function tabla(c, etq, ayuda) {
+      const quita = !c.fijas;
+      const cuerpo = h('tbody', null, c.filas.map((f, i) => h('tr', null, h('th', { scope: 'row' }, f.etq ? limpio(f.etq) : String(i + 1)),
+        f.c.map((x, j) => {
+          const clave = `${c.id}/${i + 1}/${x.id}`, n = `${def({ etq: c.cols[j].etq }).etq}, ${f.etq || (c.fila || 'fila') + ' ' + (i + 1)}`;
+          if (x.tipo === 'op') return h('td', null, h('select', { 'aria-label': n, 'data-clave': clave, onchange: (e) => { api('poner', id, clave, e.target.selectedIndex + 1); refrescar(); } }, x.ops.map((o, k) => h('option', { selected: k === x.v - 1 }, o))));
+          const inp = entrada(x, clave, n); if (err[clave]) { inp.setAttribute('aria-invalid', 'true'); inp.title = err[clave]; }
+          return h('td', null, inp);
+        }),
+        quita && h('td.q', null, h('button.redondo', { type: 'button', 'aria-label': `Quitar ${c.fila || 'fila'} ${i + 1}`, disabled: c.filas.length <= c.min, onclick: () => { for (const k in err) if (k.startsWith(c.id + '/')) delete err[k]; api('fila', id, c.id, 'menos', i + 1); refrescar(true); } }, icono('x', 18))))));
+      return h('div.campo.tabla', null, h('span.etq', null, etq), ayuda && h('p.ayuda', null, ayuda),
+        h('div.rueda', null, h('table', null, h('thead', null, h('tr', null, h('th', null, c.fijas ? c.fila : ''), c.cols.map((q) => h('th', null, h('span', { html: mate(def({ etq: q.etq }).etq) }), q.u && h('small', null, q.u))), quita && h('th', null, h('span.vh', null, 'Quitar')))), cuerpo)),
+        quita && c.filas.length < c.max && boton(`Agregar ${(c.fila || 'fila').toLowerCase()}`, 'mas', () => { api('fila', id, c.id, 'mas'); refrescar(true); const t = zForma.querySelectorAll(`input[data-clave^="${c.id}/${c.filas.length + 1}/"]`)[0]; if (t) t.focus(); }, 'btn suave'));
+    }
+    const limpio = (s) => s.replace(/\s{2,}/g, ' · ');
+    function pegar(clave, t) {
+      const [a, f, col] = clave.split('/');
+      const F = t.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map((l) => l.split('\t'));
+      let c = M.campos.find((x) => x.id === a);
+      const j0 = c.filas[0].c.findIndex((x) => x.id === col);
+      while (!c.fijas && c.filas.length < Math.min(c.max, f - 1 + F.length)) { api('fila', id, a, 'mas'); c = api('modulo', id).campos.find((x) => x.id === a); }
+      let n = 0;
+      F.forEach((l, i) => l.forEach((s, j) => { const q = c.filas[f - 1 + i]?.c[j0 + j]; if (!q || q.tipo === 'op') return; const [v, e] = validar(q, s); if (!e) { api('poner', id, `${a}/${+f + i}/${q.id}`, v); n++; } }));
+      refrescar(true); aviso(`Se pegaron ${n} valores`);
+    }
+    function valores(c, etq, inp) {
+      const d = dialogo({ titulo: etq, cuerpo: h('div.lista', null, c.valores.map((v) => h('button.opcion', { type: 'button', onclick: () => { d.cerrar(); inp.value = v.v; delete err[c.id]; poner(c.id, c, v.v, inp.closest('.caja')); } }, h('span', null, v.n), h('b', null, `${v.v} ${c.u || ''}`)))) });
+    }
+    let gal;
+    const figSeccion = (i) => { gal ||= api('galeria'); return secSVG(gal[i]); };
+    function galeria(c, fn) {
+      figSeccion(0);
+      const d = dialogo({ titulo: 'Forma de la sección', clase: 'medio', cuerpo: h('div.galeria', null, gal.map((g, i) => h('button' + (i === c.v - 1 ? '.sel' : ''), { type: 'button', onclick: () => { d.cerrar(); fn(i); } }, h('span', { html: secSVG(g) }), h('strong', null, g.nom)))) });
+    }
+
+    function formulario() {
+      const G = cfg.grupos ? cfg.grupos(id, M.campos) : [{ campos: M.campos }];
+      zForma.replaceChildren(...G.filter((g) => g.campos.length).map((g) => {
+        const cont = h('div.campos', null, g.campos.map(campo));
+        if (g.avanzado) return h('details.grupo', { open: avanz || g.campos.some((c) => err[c.id]), ontoggle: (e) => { avanz = e.target.open; } }, h('summary', null, g.nom, icono('abajo')), cont);
+        return h('section.grupo', null, g.nom && h('h2', null, g.nom), cont);
+      }));
+    }
+    function refrescar(rehacer) {
+      clearTimeout(td); td = 0;
+      M = api('modulo', id);
+      const f = huella(M.campos) + M.unidades.v + (M.traer || '');
+      if (rehacer || f !== firma) {
+        const a = document.activeElement?.dataset?.clave, y = scrollY;
+        formulario(); acciones(); firma = f;
+        if (a) zForma.querySelector(`[data-clave="${CSS.escape(a)}"]`)?.focus({ preventScroll: true });
+        scrollTo(0, y);
+      } else formulario();
+      cambio();
+    }
+    function cambio() { guardar(); esquema(); clearTimeout(tr); tr = setTimeout(calcular, 30); }
+
+    // --- dibujo de los datos
+    let svg, wDib = 0;
+    function esquema() {
+      if (!M.dibujo) { zDib.hidden = true; return; }
+      const w = Math.max(280, Math.min(400, zDib.clientWidth || 360));
+      const d = api('dibujo', id, w, Math.round(w * 0.56));
+      if (d.t !== 'dib') { if (!svg) zDib.hidden = d.t === 'nada'; if (d.t === 'xy') { zDib.hidden = false; zDib.replaceChildren(graficoXY(d, { alto: 220 })); } return; }
+      zDib.hidden = false;
+      if (!svg || wDib !== w) { svg = dibujo(d); zDib.replaceChildren(svg); wDib = w; } else dibujo(d, svg);
+    }
+
+    // --- resultado
+    function calcular() {
+      const t0 = performance.now();
+      const r = api('calcular', id);
+      if (r.interno) console.error(id, r.interno);
+      if (performance.now() - t0 > 400) console.info('cálculo', id, Math.round(performance.now() - t0), 'ms');
+      const cambia = ultima !== r.titular; ultima = r.titular;
+      const mal = Object.values(err)[0];
+      const est = mal ? 'falta' : r.estado;
+      zTit.dataset.e = mini.dataset.e = est;
+      const vacio = est === 'falta' && !mal && M.campos.every((c) => (c.tipo === 'tabla' ? c.filas.every((f) => f.c.every((x) => x.v === '' || x.tipo === 'op')) : c.tipo === 'op' || c.v === '' || c.v === undefined || c.def));
+      const msg = mal ? `Revise un dato: ${mal.toLowerCase()}.` : r.msg;
+      const T = { ok: 'Resultado', falta: vacio ? 'Escriba los datos o cargue un ejemplo' : 'Faltan datos', mal: 'Estos datos no dan solución' }[est];
+      meter(zTit, h('span.que', null, T), est === 'ok' ? h('strong', { html: r.titular ? r.titular.split(/;\s+|\s{3,}/).map((x) => `<span>${mate(x)}</span>`).join('') : 'Listo' }) : h('p', { html: mate(corta(msg)) }), r.sugerir && est === 'ok' && h('p', { html: mate(r.sugerir) }));
+      meter(mini, icono(est === 'ok' ? 'resultado' : est === 'mal' ? 'ojo' : 'info'), h('span', { html: est === 'ok' ? `<b>${mate(r.titular || 'Resuelto')}</b>` : esc(T) }), icono('sigue'));
+      if (cambia && est === 'ok') { zTit.classList.remove('late'); void zTit.offsetWidth; zTit.classList.add('late'); }
+      if (est !== 'ok') {
+        const v = () => h('div.vacio', null, h('p', null, est === 'mal' ? 'Cambie los datos y el resultado aparece aquí.' : 'El resultado aparece aquí en cuanto estén los datos.'), !ancho.matches && boton('Ir a los datos', 'datos', () => ir('datos'), 'btn fuerte'));
+        meter(zRes, v()); meter(zPas, v());
+        return;
+      }
+      if (graf >= r.vistas.length) graf = 0;
+      const zg = h('div.zona-graf');
+      const ver = (i) => {
+        graf = i;
+        const w = Math.max(320, Math.min(520, zRes.clientWidth || (ancho.matches ? 520 : innerWidth - 32)));
+        const d = api('vista', id, i + 1, w, Math.round(w * 0.62));
+        const nom = cfg.vistas?.[r.vistas[i]] || r.vistas[i];
+        zg.replaceChildren(h('div.graf-cab', null, r.vistas.length > 1 ? h('div.fichas', { role: 'group', 'aria-label': 'Gráficos' }, r.vistas.map((n, j) => h('button', { type: 'button', 'aria-pressed': String(j === i), onclick: () => ver(j) }, cfg.vistas?.[n] || n))) : h('h3', null, nom),
+          h('button.redondo', { type: 'button', 'aria-label': 'Ampliar el gráfico', title: 'Ampliar', onclick: () => ampliar(nom, d) }, icono('ampliar'))), figura(d));
+      };
+      if (r.vistas.length) ver(graf);
+      meter(zRes, ...[r.comp.length && h('div.comps', null, r.comp.map((c) => h('div.comp.' + (c.ok === true ? 'ok' : c.ok === false ? 'mal' : 'na'), null, icono(c.ok === true ? 'bien' : c.ok === false ? 'mal' : 'info', 20), h('span', { html: mate(c.s) })))), r.vistas.length && zg, r.res.length && bloques(r.res)].filter(Boolean));
+      meter(zPas, r.mem.length ? bloques(r.mem) : h('p.vacio', null, 'Este cálculo no tiene procedimiento.'));
+    }
+    const corta = (s) => { const L = s.replace(/^Falta:\s*/, '').split('; '); return s.startsWith('Falta:') ? 'Falta: ' + L.slice(0, 4).join('; ') + (L.length > 4 ? ` y ${L.length - 4} datos más.` : '') : s; };
+
+    // --- memoria para imprimir
+    function imprimir() {
+      const r = api('calcular', id);
+      if (r.estado !== 'ok') return aviso('Complete los datos para imprimir la memoria de cálculo');
+      const D = [];
+      const dl = [];
+      for (const c of M.campos) {
+        const { etq } = def(c);
+        if (c.tipo === 'tabla') D.push({ t: 'p', s: etq }, { t: 'tab', cab: ['', ...c.cols.map((q) => def({ etq: q.etq }).etq + (q.u ? ` (${q.u})` : ''))], filas: c.filas.filter((f) => f.c.some((x) => x.v !== '')).map((f, i) => [f.etq ? limpio(f.etq) : String(i + 1), ...f.c.map((x) => (x.tipo === 'op' ? x.ops[x.v - 1] : x.v))]) });
+        else if (c.v !== '') dl.push({ t: 'd', k: etq, v: c.tipo === 'op' ? opc(c.ops)[c.v - 1] : `${c.v} ${c.u || ''}` });
+      }
+      const G = r.vistas.map((n, i) => { const d = api('vista', id, i + 1, 480, 300); const f = figura(d); if (f.retrazar) f.retrazar(640); return h('figure', null, h('figcaption', null, cfg.vistas?.[n] || n), f); });
+      const hoja = h('div.hoja-imp', null, h('h1', null, info.nom), h('p', null, `${cfg.nombre}. ${new Date().toLocaleDateString('es-CR', { dateStyle: 'long' })}. Unidades: ${M.unidades.ops[M.unidades.v - 1]}`),
+        h('h2', null, 'Datos'), bloques([...dl, ...D]), h('h2', null, 'Resultado'), h('p.gordo', { html: mate(r.titular || '') }), bloques([...r.res, ...r.comp.map((c) => ({ t: c.ok ? 'ok' : c.ok === false ? 'mal' : 'na', s: c.s }))]), G.length && h('h2', null, 'Gráficos'), h('div.figs', null, G),
+        h('h2', null, 'Paso a paso'), bloques(r.mem), h('p.firma', null, 'App elaborada por Adrián Castro Ramírez. Herramienta de estudio.'));
+      document.querySelector('.hoja-imp')?.remove();
+      document.body.append(hoja);
+      setTimeout(() => print(), 60);
+    }
+    const alAncho = () => { if (ancho.matches && vista === 'datos') ir('datos'); esquema(); };
+    ancho.addEventListener('change', alAncho);
+    refrescar(true);
+    return () => { clearTimeout(tr); if (td) { clearTimeout(td); } ancho.removeEventListener('change', alAncho); };
+  }
+
+  // ------------------------------------------------------------ rutas
+  let salir;
+  function ruta() {
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    if (salir) salir(); salir = null;
+    document.querySelectorAll('.velo').forEach((v) => v.remove());
+    const id = location.hash.slice(1);
+    if (NOM[id]) salir = modulo(id); else inicio();
+  }
+  addEventListener('hashchange', ruta);
+  addEventListener('afterprint', () => document.querySelector('.hoja-imp')?.remove());
+  ruta();
+  window.APP = api;                                                      // para las pruebas
+}
+
+// contorno de una sección de canal con agua
+function secSVG(g) {
+  let x0 = Infinity, x1 = -Infinity, y1 = 0;
+  for (let i = 0; i < g.p.length; i += 2) { x0 = Math.min(x0, g.p[i]); x1 = Math.max(x1, g.p[i]); y1 = Math.max(y1, g.p[i + 1]); }
+  const W = 120, H = 74, kx = Math.min((W - 20) / (x1 - x0), (H - 14) / y1 * (g.p.length === 16 ? 3 : 1)), ky = Math.min(kx, (H - 14) / y1), ox = (W - kx * (x1 - x0)) / 2 - kx * x0, oy = H - 7;
+  const P = (p) => { let s = ''; for (let i = 0; i < p.length; i += 2) s += `${(ox + kx * p[i]).toFixed(1)},${(oy - ky * p[i + 1]).toFixed(1)} `; return s; };
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polygon points="${P(g.agua)}" fill="var(--acento-2)"/><poly${g.cerrada ? 'gon' : 'line'} points="${P(g.p)}" fill="none" stroke="var(--tinta)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
