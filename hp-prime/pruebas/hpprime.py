@@ -34,7 +34,7 @@ def line(g, a, b, c, d, col):
 
 
 def blit(d, x, y, o):
-    ops[d] = list(ops[o])
+    ops[d], ops[o] = ops[o], []             # la app redibuja todo en cada pasada
 
 
 def keyboard():
@@ -47,6 +47,7 @@ def _w(s, f):
 
 
 faltan = set()
+vacias = [0]
 
 
 def eval(s):
@@ -63,6 +64,8 @@ def eval(s):
         r, w = r.split("),")
         r = [int(q) for q in r.split(",")]
         cuenta["texto"] += 1
+        if "Error interno" in t or "nil" in t or "None" in t:
+            print("MAL:", t)
         for c in t:
             if c not in ANCHOS[2]:
                 faltan.add(c)
@@ -72,6 +75,9 @@ def eval(s):
         t, f = s[10:-1].rsplit('",', 1)
         return [_w(t.replace('\\"', '"').replace("\\\\", "\\"), int(f)), 12]
     if s == "GETKEY":
+        vacias[0] = 0 if cola else vacias[0] + 1
+        if vacias[0] > 5000:
+            _fin()
         return cola.pop(0) if cola else -1
     if s == "MOUSE":
         b = boton[0]
@@ -87,14 +93,19 @@ def eval(s):
     return 0
 
 
-def _sigue():
-    if boton[0]:
-        return
-    if paso[0] >= len(GUION):
+def _fin():
+    if True:
         sal.write("('fin', %r)\n" % (cuenta,))
         sal.close()
         print("letras sin medida:", faltan)
         raise KeyboardInterrupt
+
+
+def _sigue():
+    if boton[0]:
+        return
+    if paso[0] >= len(GUION):
+        _fin()
     g = GUION[paso[0]]
     paso[0] += 1
     if g[0] == "tecla":
@@ -104,6 +115,10 @@ def _sigue():
     elif g[0] == "arrastre":
         a, b, c, d = g[1:]
         boton[0] = [(a + (c - a) * i // 6, b + (d - b) * i // 6) for i in range(7)]
+    elif g[0] == "ve":
+        t = [o[1] for o in ops[0] if o[0] == "t"]
+        if not any([g[1] in q for q in t]):
+            print("MAL: no se ve", g[1], "en el paso", paso[0], t[:40])
     elif g[0] == "espera":
         utime.sleep_ms(g[1])
         GUION.insert(paso[0], ("nada",))

@@ -159,7 +159,8 @@ def pulsa(k):
             d = D["activo"]()
             if al and d is not None and d["kind"] == "form" and not numeros():
                 c = c.upper()                # nombres
-            on["charIn"](c)
+            for q in c:                      # "\u221a(" son dos letras
+                on["charIn"](q)
 
 
 def _guia():

@@ -52,6 +52,11 @@ Cada app es un archivo `.tns` independiente: se instalan solo las que hagan falt
    [nspireconnect.ti.com](https://nspireconnect.ti.com).
 3. Ábralo en *Mis documentos*. Para conservar lo que se escriba, guarde el documento con `ctrl` + `S`.
 
+### HP Prime (versión de prueba)
+
+La App Fluidos II también se está pasando a la **HP Prime G2**. Hay una versión de prueba, todavía sin comprobar en la calculadora
+real: [`Fluidos_II_HP_Prime.zip`](https://github.com/adrianix360/Apps_ing_civil_TI_NSPIRE_CX_II_CAS/raw/main/descargas/Fluidos_II_HP_Prime.zip) · [Guía](hp-prime/README.md)
+
 ## Uso
 
 Al abrir sale una pantalla de inicio que se cierra sola a los 5 segundos o con `esc`. Hay dos formas de trabajo:

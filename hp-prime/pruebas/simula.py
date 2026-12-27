@@ -52,11 +52,16 @@ def main():
         letras = "".join(chr(i) for i in range(32, 127)) + "".join(sorted({c for f in os.listdir(app) if f.endswith(".py") for c in open(os.path.join(app, f), encoding="utf-8").read() if ord(c) > 126}))
         with open(os.path.join(t, "anchos.py"), "w", encoding="utf-8") as f:
             f.write("ANCHOS = %r\n" % {k: {c: round(l.getlength(c), 3) for c in letras} for k, l in LETRA.items()})
-        r = subprocess.run([mp, "-X", "heapsize=" + os.environ.get("HEAP", "4m"), "main.py"], cwd=t, capture_output=True, text=True, timeout=300)
+        for f in sys.argv[3:]:
+            shutil.copy(f, t)
+        r = subprocess.run([mp, "-X", "heapsize=" + os.environ.get("HEAP", "4m"), "main.py"], cwd=t, capture_output=True, text=True, timeout=60)
         print(r.stdout[-3000:], r.stderr[-3000:])
         p = os.path.join(t, "error.txt")
         if os.path.exists(p):
             print(open(p).read())
+        for f in sorted(os.listdir(t)):
+            if f.startswith("datos"):
+                shutil.copy(os.path.join(t, f), sale)
         for l in open(os.path.join(t, "dibujos.txt"), encoding="utf-8"):
             n, ops = ast.literal_eval(l)
             if n == "fin":
