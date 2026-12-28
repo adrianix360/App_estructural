@@ -1,6 +1,6 @@
 // tablas.js - Edición del modelo por tablas y ventana de información de un nodo o barra (por ahora, Modal 3D).
 // El motor (fuente/modal3d-tablas.lua) entrega las tablas, revisa los cambios y los aplica; aquí está la pantalla.
-import { h, meter, icono, boton, aviso, dialogo } from './ui.js';
+import { h, meter, icono, boton, aviso, dialogo, memoria } from './ui.js';
 
 const texto = (v) => (v === true ? 'sí' : v === false ? 'no' : String(v ?? ''));
 const llano = (s) => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -191,7 +191,10 @@ export function conectarTablas() {
       mensaje(av.length ? 'ojo' : '', ...av.map((t) => h('span', null, t)));
     }
     function copiar() {
-      const s = [T.cols.map(titulo).join('\t'), ...filas.filter((f) => !f.borrar).map((f) => T.cols.map((c) => (c.tipo === 'opcion' && typeof f.v[c.id] === 'number' ? c.ops[f.v[c.id] - 1] : texto(f.v[c.id]))).join('\t'))].join('\n') + '\n';
+      // mismo signo decimal que «Exportar datos»: el elegido ahí o el del equipo
+      const coma = memoria.leer('ingcivil-exportar')?.coma ?? new Intl.NumberFormat().format(1.5).includes(',');
+      const num = (c, v) => (coma && (c.tipo === 'num' || c.tipo === 'fijo') ? texto(v).replace('.', ',') : texto(v));
+      const s = [T.cols.map(titulo).join('\t'), ...filas.filter((f) => !f.borrar).map((f) => T.cols.map((c) => (c.tipo === 'opcion' && typeof f.v[c.id] === 'number' ? c.ops[f.v[c.id] - 1] : num(c, f.v[c.id]))).join('\t'))].join('\n') + '\n';
       const listo = () => aviso('Tabla copiada: péguela en Excel');
       const aMano = () => {
         const a = h('textarea.vh', null, s);
