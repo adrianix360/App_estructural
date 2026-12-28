@@ -155,3 +155,21 @@ platform = { apiLevel = "2.4", hw = function() return 7 end, isColorDisplay = fu
   window = { width = function() return 318 end, height = function() return 212 end, invalidate = function() end } }
 timer = { getMilliSecCounter = function() return 0 end, start = function() end, stop = function() end }
 on, var, document = {}, { recall = function() end, store = function() end, list = function() return {} end }, { markChanged = function() end }
+
+-- Tablas para exportar: local L, hoja = HOJAS(); local fila = hoja(nombre, encabezados, nota); fila(v1, v2, ...)
+function HOJAS()
+  local L = LISTA.de()
+  return L, function(nom, cab, nota)
+    local t = { nom = nom, cab = LISTA.de(cab), filas = LISTA.de(), nota = nota }
+    L[#L + 1] = t
+    return function(...) t.filas[#t.filas + 1] = LISTA.de({ n = select("#", ...), ... }) end
+  end
+end
+-- corre f hasta el final aunque ceda el turno entre partes (los análisis largos lo hacen)
+function DE_UNA(f)
+  local co = coroutine.create(f)
+  local ok, a, b
+  repeat ok, a, b = coroutine.resume(co) until not ok or coroutine.status(co) == "dead"
+  if not ok then error(a, 0) end
+  return a, b
+end

@@ -3,6 +3,7 @@
 import { h, meter, icono, boton, aviso, dialogo, bajar, subir, memoria, quieto, mate } from './ui.js';
 import { cargarMotor } from './motor.js';
 import { bloques, dibujo, figura } from './grafico.js';
+import { exportar, aNumero } from './exportar.js';
 
 const LETRA = '"Fira Sans", sans-serif';
 // los textos de la app hablan de teclas de la calculadora: aquí se dicen con palabras
@@ -74,7 +75,7 @@ export async function iniciar(cfg) {
   const lado = h('aside.lado', { 'aria-label': 'Opciones' });
   const nav = h('nav.partes', { 'aria-label': 'Partes de la app' }, [['dibujo', 'Dibujar', 'barra', () => S.res && hacer('modelar')], ['resultados', 'Resultados', 'resultado', () => !S.res && menu(...cfg.resultado)], ['pasos', 'Paso a paso', 'pasos', () => menu(...cfg.pasos)]].map(([c, n, i, fn]) => h('button', { type: 'button', 'data-k': c, onclick: fn }, icono(i), h('span', null, n))));
   const ACC = [[cfg.empezar || 'Plantillas', 'nuevo', comenzar], ['Unidades', 'unidades', () => menu('Archivo' in M && M.Archivo.includes('Unidades...') ? 'Archivo' : 'Ver', 'Unidades...')], ['Imprimir o PDF', 'imprimir', () => { dibuja(3); setTimeout(() => { print(); dibuja(); }, 60); }],
-    ['Guardar archivo', 'guardar', () => { bajar(`${cfg.id}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }],
+    ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', () => { bajar(`${cfg.id}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }],
     ['Abrir archivo', 'abrir', () => subir((t) => { try { S = api('abrir', JSON.parse(t)); aviso('Archivo abierto'); pone(S); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })], ['Guía rápida', 'info', guia]];
   const M = api('menus');
   raiz.replaceChildren(h('header.barra', null, h('a.volver', { href: cfg.volver || '../' }, icono('atras'), h('span', null, cfg.volverTxt || 'Apps')), h('div.titulo', null, cfg.nom), nav,
@@ -331,6 +332,12 @@ export async function iniciar(cfg) {
   function comenzar() {
     const d = dialogo({ titulo: cfg.empezarTit || 'Empezar con una estructura', clase: 'grande', cuerpo: h('div.empezar', null, cfg.nuevos.map((q) => h('button', { type: 'button', onclick: () => { d.cerrar(); menu(q.m[0], q.m[1]); if (q.op) hacer('elige', q.op); } }, h('span.graf-m', null, icono(q.i || 'nuevo', 44)), h('strong', null, q.n), h('small', null, q.d))),
       INI.plantillas.map((n, i) => { const z = h('span.graf-m'); setTimeout(() => { try { z.append(dibujo(api('mini', i + 1, 200, 120))); } catch (e) { console.warn(n, e); } }, 30 + 25 * i); return h('button', { type: 'button', onclick: () => { d.cerrar(); hacer('plantilla', i + 1); } }, z, h('strong', null, n.replace(/ \(ejemplo\)/, '')), h('small', null, (cfg.notas && cfg.notas[i]) || '')); })) });
+  }
+  function sacar() {
+    exportar({ app: cfg.nom, titulo: S.nom, archivo: cfg.id, unidades: S.uni, puntos: cfg.id !== 'redes', tablas: (n) => {
+      const r = api('exportar', n);
+      return Object.assign(r.hojas.map((t) => ({ nom: palabra(t.nom), nota: t.nota && palabra(t.nota), cab: t.cab.map(palabra), filas: t.filas.map((f) => f.map((v) => (cfg.id === 'redes' ? aNumero(v === '-' ? null : v) : v)).map((v) => (typeof v === 'string' ? palabra(v) : v))) })), { falta: r.falta && `Solo se exporta una parte. ${limpio(r.falta).replace(/ \(tecla \w\)/, '')}` });
+    } });
   }
   function guia() { dialogo({ titulo: 'Guía rápida', clase: 'medio', cuerpo: h('div', null, cfg.ayuda.map((t) => (t.startsWith('#') ? h('h3', null, t.slice(1)) : h('p', null, t))), h('p.nota-l', null, 'Elaborada por Adrián Castro Ramírez. Los resultados deben revisarse con criterio profesional antes de usarse.')) }); }
 
