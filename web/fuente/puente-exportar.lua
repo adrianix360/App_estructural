@@ -200,8 +200,66 @@ end
 
 -- ------------------------------------------------------------ Modal 3D
 local S = require("core.sismo")
+local Dis = require("web.modal3d-diseno")
 local GDL = { "UX", "UY", "UZ", "RX", "RY", "RZ" }
 local CE = { "fuerza", "fuerza", "fuerza", "momento", "momento", "momento" }
+-- combinaciones con sismo y envolvente: máximos y mínimos, y con qué se calcularon
+local function diseno(hoja, m, an, sis, n)
+  local C, KS = Dis.combos(m), {}
+  for k, c in ipairs(C) do if c.sis then KS[#KS + 1] = k end end
+  if #KS == 0 then return end
+  KS[#KS + 1] = #C + 1
+  local EXT = { "máx", "mín" }
+  -- fila(..., "máx"|"mín", 6 valores convertidos)
+  local function par(f, hi, lo, uni, ...)
+    for z, v in ipairs({ hi, lo }) do
+      local t, c = { ... }, select("#", ...)
+      t[c + 1] = EXT[z]
+      for d = 1, 6 do t[c + 1 + d] = K(uni(d), v[d]) end
+      f(unpack(t, 1, c + 7))
+    end
+  end
+  local function cab(a, b, uni) for d, g in ipairs(b) do a[#a + 1] = e(g, uni(d)) end return a end
+  local function ud(d) return d < 4 and "desp" or "giro" end
+  local function uf(d) return CE[d] end
+  local f = hoja("Reacciones de diseño", cab({ "Combinación", "Nodo", "Extremo" }, { "RX", "RY", "RZ", "MX", "MY", "MZ" }, uf), "Combinaciones con sismo y envolvente. Ejes globales")
+  for _, k in ipairs(KS) do
+    local R, nom = Dis.reacciones(an, sis, m, k), Dis.nombre(m, k)
+    for i = 1, #m.nudos do if R[i] then par(f, R[i].max, R[i].min, uf, nom, i) end end
+  end
+  f = hoja("Desplazamientos de diseño", cab({ "Combinación", "Nodo", "Extremo" }, GDL, ud), "Combinaciones con sismo y envolvente. Ejes globales, desplazamientos elásticos")
+  for _, k in ipairs(KS) do
+    local nom = Dis.nombre(m, k)
+    for i = 1, #m.nudos do if an.usado[i] then local hi, lo = Dis.desp(an, sis, m, k, i); par(f, hi, lo, ud, nom, i) end end
+  end
+  f = hoja("Esfuerzos de diseño", cab({ "Combinación", "Barra", e("x", "long"), "Extremo" }, { "N", "V2", "V3", "T", "M2", "M3" }, uf), "x desde el nodo i. N positiva en tensión. Donde hay una carga puntual salen los valores antes y después")
+  for _, k in ipairs(KS) do
+    local nom = Dis.nombre(m, k)
+    for i = 1, #an.barras do
+      local b, xs = an.barras[i], Dis.estaciones(an, i, n)
+      local hi, lo = Dis.barra(an, sis, m, k, i, xs)
+      for s = 1, #xs do
+        if xs[s] <= b.Lf + 1e-9 then
+          local x = s > 1 and xs[s] - xs[s - 1] < 2e-6 and xs[s - 1] or xs[s]
+          par(f, hi[s], lo[s], uf, nom, i, K("long", x + b.bi))
+        end
+      end
+    end
+  end
+  f = hoja("Diseño con sismo", { "Concepto", "Valor" }, "Ecuaciones y suposiciones de las hojas de diseño")
+  f("Norma", "Código Sísmico de Costa Rica 2010 (rev. 2014), artículos 6.2.1 y 7.3")
+  for _, c in ipairs(C) do f("Combinación " .. c.num, c.nom) end
+  f("Sismo de diseño CS", m.tipo == "XZ" and "CS = EX (pórtico plano)" or "CS = máx(EX + p·EY, p·EX + EY)")
+  f("Máximo y mínimo", "G + CS y G - CS, con G la parte sin sismo; cada valor se combina por separado")
+  if m.tipo ~= "XZ" then f("p", Dis.p(m)) end
+  f("Excentricidad accidental e (fracción)", m.sis.ecc or 0)
+  f("f1", Dis.f1(m))
+  f("fR", 1)
+  for c = 1, #m.casos do f("Tipo de " .. m.casos[c].nom, Dis.TIPOS[Dis.tipo(m, c)]) end
+  if #an.laminas > 0 then f("Láminas", "No tienen combinación con sismo") end
+  f("Modos", Dis.faltan_modos(sis, m) or "Masa efectiva de los modos usados: 90 % o más (artículo 7.5.2 d)")
+end
+
 function API.exportar(n)
   local L, hoja = HOJAS()
   local m = E.m
@@ -273,8 +331,10 @@ function API.exportar(n)
   local function desp(nom, i, u) local v = {}; for d = 1, 6 do v[d] = K(d < 4 and "desp" or "giro", u[d]) end; f(nom, i, unpack(v)) end
   for _, t in ipairs(T) do for i = 1, #m.nudos do if an.usado[i] then desp(t[1], i, A.desp(an, t[2], i)) end end end
   for _, q in ipairs(SI) do for i = 1, #m.nudos do if an.usado[i] then desp(q[1], i, S.desp(r, q[2], i)) end end end
-  f = hoja("Reacciones", { "Caso", "Nodo", e("RX", "fuerza"), e("RY", "fuerza"), e("RZ", "fuerza"), e("MX", "momento"), e("MY", "momento"), e("MZ", "momento") }, "Ejes globales")
-  for _, t in ipairs(T) do local R = A.reacciones(an, t[2]); for i = 1, #m.nudos do if R[i] then local v = {}; for d = 1, 6 do v[d] = K(CE[d], R[i][d]) end; f(t[1], i, unpack(v)) end end end
+  f = hoja("Reacciones", { "Caso", "Nodo", e("RX", "fuerza"), e("RY", "fuerza"), e("RZ", "fuerza"), e("MX", "momento"), e("MY", "momento"), e("MZ", "momento") }, "Ejes globales. Las del sismo son máximos sin signo")
+  local function reac(nom, R) for i = 1, #m.nudos do if R[i] then local v = {}; for d = 1, 6 do v[d] = K(CE[d], R[i][d]) end; f(nom, i, unpack(v)) end end end
+  for _, t in ipairs(T) do reac(t[1], A.reacciones(an, t[2])) end
+  for _, q in ipairs(SI) do reac(q[1], Dis.reac_sismo(r, q[2])) end
   f = hoja("Esfuerzos en barras", { "Caso", "Barra", e("x", "long"), e("N", "fuerza"), e("V2", "fuerza"), e("V3", "fuerza"), e("T", "momento"), e("M2", "momento"), e("M3", "momento") }, "x desde el nodo i. N positiva en tensión. Donde hay una carga puntual salen dos filas: antes y después. Los del sismo son máximos sin signo")
   local function esf(nom, i, x, v) local w = {}; for d = 1, 6 do w[d] = K(CE[d], v[d]) end; f(nom, i, K("long", x), unpack(w)) end
   for _, t in ipairs(T) do
@@ -294,5 +354,8 @@ function API.exportar(n)
   for d, c in ipairs(CL) do cab[d + 2] = e(c, (d <= 3 or d >= 7) and "dist" or "mdist") end
   f = hoja("Esfuerzos en láminas", cab, "En el centro de cada lámina con rigidez")
   for _, t in ipairs(T) do for i = 1, #an.laminas do local s = A.lamina(an, t[2], i, 0, 0); if s then local v = {}; for d = 1, 8 do v[d] = K((d <= 3 or d >= 7) and "dist" or "mdist", s[d]) end; f(t[1], i, unpack(v)) end end end
+  local cp = false
+  for c = 1, #m.casos do cp = cp or Dis.tipo(m, c) == 1 end
+  if r and m.tipo ~= "XY" and cp then diseno(hoja, m, an, r, n) end
   return { hojas = L, uni = U.actual, falta = not mod and "No hay modos de vibración: " .. (type(fm) == "table" and fm.msg or "revise la masa") or nil }
 end

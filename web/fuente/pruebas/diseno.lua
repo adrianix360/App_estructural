@@ -178,6 +178,15 @@ end
 dofile("web/fuente/comun.lua")
 function MEDIR(s, t) return #s * t * 0.5 end
 APP = { id = "modal3d", nom = "Modal 3D" }
+-- el dibujo tal como va en la web (con los ajustes de construir.py, que hay que correr antes)
+dofile("web/fuente/diagramas.lua")
+do
+  local f = assert(io.open("web/modal3d/motor.json"))
+  local js = f:read("*a"):match('^{"lua": "(.*)"}$'):gsub("\\(.)", { n = "\n", t = "\t", r = "\r", ['"'] = '"', ["\\"] = "\\" })
+  f:close()
+  local cuerpo = assert(js:match('package%.preload%["ui%.lienzo"%] = (function%(%.%.%.%).-)\nend\npackage%.preload'), "no está ui.lienzo")
+  package.preload["ui.lienzo"] = assert(loadstring("return " .. cuerpo .. "\nend"))()
+end
 local E, Z, H, Pn, D = require("ui.estado"), require("ui.lienzo"), require("ui.herramientas"), require("ui.paneles"), require("ui.dialogo")
 local W = require("ui.visor")
 Dis.enganchar()
@@ -244,7 +253,90 @@ do
   local d = Z.diagrama({ que = "M3", fuente = "dis", k = 5 })
   T.ok(d.b[1].v2 and #d.b[1].v == #d.b[1].x and d.max >= 0 and d.min <= 0 and d.abs == max(d.max, -d.min), "contrato del diagrama")
   T.ok(Z.diagrama({ que = "M3", fuente = "dis", k = 3, f = 1 }) ~= d, "la clave distingue k")
+  -- la envolvente la dibuja la app: relleno, rayado o solo líneas, valores y escala fija
+  ver({ que = "M3", fuente = "dis", k = 5 })
+  local function cuenta()
+    local txt, gc = pantalla()
+    local n = { p = 0, l = 0, s = 0 }
+    for _, q in ipairs(gc.L) do
+      if q[1] == "f" then n.p = n.p + 1 elseif q[1] == "l" then n.l = n.l + 1 elseif q[1] == "t" then n.s = n.s + 1 end
+    end
+    return n, txt
+  end
+  local a, txt = cuenta()
+  WEBD.forma, WEBD.val = "lineas", false
+  local b = cuenta()
+  WEBD.forma = "rayado"
+  local c = cuenta()
+  WEBD.forma, WEBD.val = "relleno", true
+  T.ok(txt:match("^máx .* mín .* kN") , "resumen: " .. txt)
+  T.ok(a.p > b.p and c.l > b.l and a.s > b.s, "relleno, rayado y valores: " .. a.p .. "/" .. b.p .. " " .. c.l .. "/" .. b.l .. " " .. a.s .. "/" .. b.s)
   H.resultado("def"); sigue()
   T.ok(Z.r.fuente == "sismo" and Z.r.d == 1 and Z.r.que == "def", "deformada desde dis pasa a Sismo X")
+end
+
+-- exportación: los números son los de Dis, convertidos a la unidad
+do
+  API = API or {}
+  package.loaded["web.modal3d-diseno"] = Dis
+  dofile("web/fuente/puente-exportar.lua")
+  local U = require("ui.unidades")
+  local function hojas() local t, x = {}, API.exportar(4); for _, q in ipairs(x.hojas) do t[q.nom] = q end return t, x end
+  local function de(h, ...)                          -- filas que empiezan con esos valores
+    local r, k = {}, { ... }
+    for _, f in ipairs(h.filas) do
+      local ok = true
+      for i = 1, #k do ok = ok and f[i] == k[i] end
+      if ok then r[#r + 1] = f end
+    end
+    return r
+  end
+  E.abrir(C.edificio_l()); E.m.sis.ecc = 0.05; E.m.sis.tipos = nil
+  local T_ = hojas()
+  local an, sis, m = E.an, E.sis, E.m
+  local nc = #Dis.combos(m)
+  local nom, k = Dis.nombre(m, nc + 1), nc + 1
+  local F, Mo = U.factor("fuerza"), U.factor("momento")
+  local R = Dis.reacciones(an, sis, m, k)
+  local n = next(R)
+  local f = de(T_["Reacciones de diseño"], nom, n)
+  T.ok(#f == 2 and f[1][3] == "máx" and f[2][3] == "mín", "filas máx y mín")
+  for d = 1, 6 do
+    local u = d < 4 and F or Mo
+    T.cerca(f[1][3 + d], R[n].max[d] * u, 1e-12, "exportar reacción máx " .. d)
+    T.cerca(f[2][3 + d], R[n].min[d] * u, 1e-12, "exportar reacción mín " .. d)
+  end
+  local xs = Dis.estaciones(an, 1, 4)
+  local hi, lo = Dis.barra(an, sis, m, k, 1, xs)
+  f = de(T_["Esfuerzos de diseño"], nom, 1)
+  T.ok(#f == 2 * #xs, "estaciones exportadas " .. #f)
+  for s = 1, #xs do
+    for q = 1, 6 do
+      local u = q < 4 and F or Mo
+      T.cerca(f[2 * s - 1][4 + q], hi[s][q] * u, 1e-12, "exportar esfuerzo máx")
+      T.cerca(f[2 * s][4 + q], lo[s][q] * u, 1e-12, "exportar esfuerzo mín")
+    end
+  end
+  local Rs = Dis.reac_sismo(sis, 2)
+  f = de(T_["Reacciones"], "Sismo Y (máximos)", n)
+  T.cerca(f[1][5], Rs[n][3] * F, 1e-12, "exportar reacción del sismo")
+  T.ok(T_["Desplazamientos de diseño"] and T_["Diseño con sismo"], "hojas de diseño")
+  -- paso a paso: el torsor de la tabla es e · F y suma lo aplicado
+  local cap = require("core.memoria").sismo(an, E.mod, sis, m.sis, E.fd(), {})
+  T.ok(cap[#cap].nom == "7 Excentricidad" and #cap[#cap].bloques() > 4, "pestaña de excentricidad")
+  for d = 1, 2 do for q, p in ipairs(sis[d].ect) do T.cerca(p.Mt, 0.05 * p.L * p.F, 1e-12, "Mt = e F") end end
+  -- sin CP, parrilla y sin masa: sin hojas de diseño y sin error
+  E.abrir(C.edificio()); E.m.sis.tipos = { 2, 2 }
+  T_ = hojas()
+  T.ok(T_["Reacciones"] and not T_["Reacciones de diseño"] and not T_["Diseño con sismo"], "sin CP")
+  E.abrir(C.parrilla())
+  T_ = hojas()
+  T.ok(T_["Reacciones"] and not T_["Reacciones de diseño"], "parrilla")
+  E.abrir(C.edificio())
+  for i = 1, #E.m.casos do E.m.masa[i] = 0 end
+  for _, q in ipairs(E.m.mats) do q.g = 0 end
+  local x
+  T_, x = hojas()
+  T.ok(T_["Reacciones"] and not T_["Reacciones de diseño"] and x.falta, "sin masa: " .. tostring(x.falta))
 end
 T.fin("diseno")

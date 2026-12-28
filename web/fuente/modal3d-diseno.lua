@@ -16,13 +16,16 @@ local espectral0, esf0, desp0, estado0 = S.espectral, S.esf, S.desp, S.estado
 local function torsor(r, d, ecc)
   local an, mod, o = r.an, r.mod, r[d]
   local v, Mt, hay = {}, {}, false
+  o.ect = {}                                        -- para el paso a paso: fuerza, dimensión, e y torsor por piso
   for i = 1, an.n do v[i] = 0 end
   for q = 1, #an.dia do
     local gd, fk = an.gd[q][d], {}
     for k = 1, mod.n do fk[k] = an.M[gd] * mod.phi[k][gd] * o.q[k] * mod.w2[k] end
     local lo, hi, e = 1 / 0, -1 / 0, 3 - d
     for _, n in ipairs(an.dia[q].nudos) do local c = an.m.nudos[n][e]; lo, hi = min(lo, c), max(hi, c) end
-    Mt[q] = ecc * (hi - lo) * S.combinar(r.rho, fk)
+    local F = S.combinar(r.rho, fk)
+    Mt[q] = ecc * (hi - lo) * F
+    o.ect[q] = { piso = an.dia[q].piso, F = F, L = hi - lo, e = ecc * (hi - lo), Mt = Mt[q] }
     v[an.gd[q][3]] = Mt[q]
     hay = hay or Mt[q] ~= 0
   end
@@ -304,14 +307,12 @@ function Dis.enganchar()
   local E, Z, D, W = require("ui.estado"), require("ui.lienzo"), require("ui.dialogo"), require("ui.visor")
   local H, Pn, U, C, T = require("ui.herramientas"), require("ui.paneles"), require("ui.unidades"), require("ui.camara"), require("ui.tema")
   local R = require("core.memoria")
-  local floor, sqrt, col = math.floor, math.sqrt, T.col
+  local col = T.col
   local function nq(c, v, s) return U.num(v * U.factor(c), s or 4) end
   local function limpio(v) return abs(v) < 1e-7 and 0 or v end
   local NOM = { "N", "V2", "V3", "T", "M2", "M3" }
   local UN = { "fuerza", "fuerza", "fuerza", "momento", "momento", "momento" }
   local TIT = { def = "Deformada", N = "Axial N", V2 = "Cortante V2", V3 = "Cortante V3", T = "Torsión T", M2 = "Momento M2", M3 = "Momento M3", reac = "Reacciones" }
-  local COL = { N = { 140, 50, 190, 214, 184, 232 }, V2 = { 215, 30, 30, 244, 176, 176 }, V3 = { 215, 30, 30, 244, 176, 176 },
-                T = { 0, 150, 60, 172, 220, 190 }, M2 = { 20, 70, 225, 172, 194, 248 }, M3 = { 20, 70, 225, 172, 194, 248 } }
   local function nsis(d) return "Sismo " .. (d == 1 and "X" or "Y") end
 
   -- diagramas: d.b[i] = { v = máximos, v2 = mínimos, x = estaciones }
@@ -366,96 +367,49 @@ function Dis.enganchar()
     return preparar0(r, p)
   end
 
+  -- líneas juntas en un sitio libre alrededor del punto; si no caben, se omiten (las tablas las tienen)
   local ocupado
-  local function texto(gc, s, x, y)
-    local w = gc:getStringWidth(s)
-    for _, d in ipairs({ { 0, 0 }, { 0, -9 }, { 0, 9 }, { -w - 6, 0 } }) do
-      local a, b, ok = x + d[1], y + d[2], true
+  local function rotulo(gc, L, x, y)
+    local w, h = 0, 9 * #L
+    for _, s in ipairs(L) do w = max(w, gc:getStringWidth(s)) end
+    for _, d in ipairs({ { 4, 0 }, { -w - 4, 0 }, { 4, -h - 14 }, { -w - 4, -h - 14 } }) do
+      local a, b = x + d[1], y + d[2]
+      local ok = a >= C.x0 and a + w <= C.x0 + C.w
       for _, o in ipairs(ocupado) do
-        if a < o[1] + o[3] and a + w > o[1] and b < o[2] + 9 and b + 9 > o[2] then ok = false; break end
+        if a < o[1] + o[3] and a + w > o[1] and b < o[2] + o[4] and b + h > o[2] then ok = false; break end
       end
       if ok then
-        if #ocupado < 120 then ocupado[#ocupado + 1] = { a, b, w } end
-        gc:drawString(s, a, b, "top")
+        ocupado[#ocupado + 1] = { a, b, w, h }
+        for i, s in ipairs(L) do gc:drawString(s, a, b + 9 * (i - 1), "top") end
         return
       end
     end
   end
-
-  local function pinta_dis(gc)
-    local r, an = Z.r, E.an
-    local d = Z.diagrama(r)
-    if d.abs < 1e-9 then return "todo cero" end
-    local a0, a1 = { 1 / 0, 1 / 0, 1 / 0 }, { -1 / 0, -1 / 0, -1 / 0 }
-    for n = 1, #E.m.nudos do for q = 1, 3 do local v = E.m.nudos[n][q]; a0[q], a1[q] = min(a0[q], v), max(a1[q], v) end end
-    local esc = 0.11 * sqrt((a1[1] - a0[1]) ^ 2 + (a1[2] - a0[2]) ^ 2 + (a1[3] - a0[3]) ^ 2) * r.f / d.abs
-    local ax, sg = 2, 1                              -- momentos del lado traccionado
-    if r.que == "M3" then sg = -1 elseif r.que == "M2" then ax, sg = 3, -1 elseif r.que == "V3" then ax = 3 end
-    local c = COL[r.que]
-    local vis, et = {}, { {}, {} }              -- etiquetas de máximos y de mínimos aparte
-    for i = 1, #an.barras do if Z.visible({ an.barras[i].i, an.barras[i].j }) then vis[#vis + 1] = i end end
-    for _, i in ipairs(vis) do
-      local b, t = an.barras[i], d.b[i]
-      local o, R_ = E.m.nudos[b.i], b.R
-      local a = R_[ax]
-      if C.modo ~= "3D" then
-        local n = C.modo == "XY" and 3 or C.modo == "XZ" and 2 or 1
-        if abs(a[n]) > 0.7 then a = R_[5 - ax] end
-      end
-      local base = {}
-      for s = 1, #t.x do
-        local x = b.bi + t.x[s]
-        base[2 * s - 1], base[2 * s] = C.p(o[1] + R_[1][1] * x, o[2] + R_[1][2] * x, o[3] + R_[1][3] * x)
-      end
-      for z_, serie in ipairs({ t.v, t.v2 }) do
-        local e_ = et[z_]
-        local pl = {}
-        for s = 1, #serie do
-          local x, v = b.bi + t.x[s], serie[s] * esc * sg
-          pl[2 * s - 1], pl[2 * s] = C.p(o[1] + R_[1][1] * x + a[1] * v, o[2] + R_[1][2] * x + a[2] * v, o[3] + R_[1][3] * x + a[3] * v)
-        end
-        if #vis <= 90 then
-          col(gc, c[4], c[5], c[6])
-          for s = 1, #serie - 1 do
-            local p1, p2, q1, q2 = base[2 * s - 1], base[2 * s], base[2 * s + 1], base[2 * s + 2]
-            if serie[s] * serie[s + 1] >= 0 then
-              gc:fillPolygon({ p1, p2, pl[2 * s - 1], pl[2 * s], pl[2 * s + 1], pl[2 * s + 2], q1, q2, p1, p2 })
-            else
-              local z = serie[s] / (serie[s] - serie[s + 1])
-              local c1, c2 = p1 + (q1 - p1) * z, p2 + (q2 - p2) * z
-              gc:fillPolygon({ p1, p2, pl[2 * s - 1], pl[2 * s], c1, c2, p1, p2 })
-              gc:fillPolygon({ q1, q2, pl[2 * s + 1], pl[2 * s + 2], c1, c2, q1, q2 })
-            end
-          end
-        end
-        col(gc, c[1], c[2], c[3])
-        gc:drawPolyLine(pl)
-        gc:drawLine(base[1], base[2], pl[1], pl[2])
-        gc:drawLine(base[#base - 1], base[#base], pl[#pl - 1], pl[#pl])
-        local ex = 1
-        for s = 2, #serie do if abs(serie[s]) > abs(serie[ex]) then ex = s end end
-        for _, s in ipairs({ 1, ex, #serie }) do
-          if abs(serie[s]) > 0.03 * d.abs then e_[#e_ + 1] = { abs(serie[s]), serie[s], pl[2 * s - 1], pl[2 * s] } end
+  -- números de barras (o secciones) y de nudos, si están activados
+  local function numeros(gc)
+    local m = E.m
+    if not (Z.v.num or Z.v.sec) then return end
+    for i = 1, #m.barras do
+      local b = m.barras[i]
+      if Z.visible({ b.i, b.j }) then
+        local p, q = m.nudos[b.i], m.nudos[b.j]
+        local x1, y1 = C.p(p[1], p[2], p[3])
+        local x2, y2 = C.p(q[1], q[2], q[3])
+        if (x2 - x1) ^ 2 + (y2 - y1) ^ 2 > 324 then
+          col(gc, 0, 80, 160)
+          rotulo(gc, { Z.v.sec and m.secs[b.s].nom or tostring(i) }, (x1 + x2) / 2 - 2, (y1 + y2) / 2 - 8)
         end
       end
     end
-    gc:setFont("sansserif", "r", 7); col(gc, 20, 20, 32)
-    local visto = {}
-    for _, lista_ in ipairs(et) do
-      table.sort(lista_, function(a, b) return a[1] > b[1] end)
-      local k = 0
-      for _, e in ipairs(lista_) do
-        local s = U.num(e[2] * U.factor(Z.UNI[r.que]), 3)
-        local cl = floor(e[3]) .. "," .. floor(e[4]) .. s
-        if not visto[cl] then
-          visto[cl] = true
-          k = k + 1
-          texto(gc, s, e[3] + 2, e[4] - 8)
-        end
-        if k >= (#vis > 25 and 4 or 16) then break end
+    if not Z.v.num then return end
+    col(gc, 20, 120, 40)
+    for n = 1, #m.nudos do
+      if Z.visible({ n }) then
+        local o = m.nudos[n]
+        local x, y = C.p(o[1], o[2], o[3])
+        rotulo(gc, { tostring(n) }, x, y + 1)
       end
     end
-    return "máx " .. U.num(d.max * U.factor(Z.UNI[r.que]), 4) .. "  mín " .. U.num(d.min * U.factor(Z.UNI[r.que]), 4) .. " " .. U.etiqueta(Z.UNI[r.que])
   end
 
   local function flecha(gc, x, y, arriba)
@@ -467,6 +421,7 @@ function Dis.enganchar()
     local r, dis = Z.r, Z.r.fuente == "dis"
     local R_ = dis and reac_dis(r.k) or Dis.reac_sismo(E.sis, r.d)
     gc:setFont("sansserif", "r", 7)
+    ocupado = {}
     for n = 1, #E.m.nudos do
       local f = R_[n]
       if f and Z.visible({ n }) then
@@ -475,38 +430,37 @@ function Dis.enganchar()
         local hi, lo = dis and f.max or f, dis and f.min
         col(gc, 205, 0, 165)
         if abs(hi[3]) > 1e-6 then flecha(gc, x, y, hi[3] > 0) end
-        local yy = y + 14
+        local L = {}
         local function linea(nom, i, uni)
-          if dis then
-            texto(gc, nom .. " máx " .. nq(uni, limpio(hi[i])), x + 4, yy)
-            texto(gc, nom .. " mín " .. nq(uni, limpio(lo[i])), x + 4, yy + 9)
-            yy = yy + 18
-          else texto(gc, nom .. " " .. nq(uni, limpio(hi[i])), x + 4, yy); yy = yy + 9 end
+          L[#L + 1] = nom .. " " .. nq(uni, limpio(hi[i]))
+          if dis then L[#L + 1] = "mín " .. nq(uni, limpio(lo[i])) end
         end
         linea("Rz", 3, "fuerza")
         if C.modo == "XZ" or C.modo == "YZ" then
           linea("H", C.modo == "XZ" and 1 or 2, "fuerza")
           linea("M", C.modo == "XZ" and 5 or 4, "momento")
         end
+        rotulo(gc, L, x, y + 14)
       end
     end
+    numeros(gc)
     if dis then return "Máximos y mínimos de diseño" end
     local o = E.sis[r.d]
     return "Máximos, sin signo. Cortante basal V = " .. U.txt("fuerza", o.V * (o.f or 1), 4)
   end
 
+  -- diagramas: los dibuja la app (con v y v2); las reacciones de sismo y de diseño, aquí
   local pintar0 = Z.pintar
   function Z.pintar(gc, h)
-    local r = Z.r
-    if not (r and r.que ~= "def" and r.que ~= "lam" and (r.fuente == "dis" or r.fuente == "sismo" and r.que == "reac")) then return pintar0(gc, h) end
-    local que = r.que
-    r.que = "_base"                                  -- la app pinta solo la estructura; el resultado va encima
-    local ok, e = pcall(pintar0, gc, h)
-    r.que = que
-    if not ok then error(e, 0) end
-    ocupado = {}
-    local txt = (que == "reac" and pinta_reac or pinta_dis)(gc)
-    local falta = r.fuente == "dis" and Dis.necesita_sismo(E.m, r.k) and Dis.faltan_modos(E.sis, E.m)
+    local r, txt = Z.r, nil
+    if r and r.que == "reac" and (r.fuente == "dis" or r.fuente == "sismo") then
+      r.que = "_base"                                -- la app pinta solo la estructura; las reacciones van encima
+      local ok, e = pcall(pintar0, gc, h)
+      r.que = "reac"
+      if not ok then error(e, 0) end
+      txt = pinta_reac(gc)
+    else txt = pintar0(gc, h) end
+    local falta = r and r.fuente == "dis" and Dis.necesita_sismo(E.m, r.k) and Dis.faltan_modos(E.sis, E.m)
     return falta and txt .. ". " .. falta or txt
   end
 
@@ -526,6 +480,35 @@ function Dis.enganchar()
       return H.ver_res(n)
     end
     return resultado0(que)
+  end
+
+  -- paso a paso del sismo: excentricidad accidental (unidades de la memoria: kN y m)
+  local sismo0 = R.sismo
+  function R.sismo(an, mod, r, cfg, fd, txt)
+    local cap = sismo0(an, mod, r, cfg, fd, txt)
+    if (cfg.ecc or 0) <= 0 then return cap end
+    local pisos, n4 = cap[#cap], R.n4
+    local bloques0 = pisos.bloques
+    pisos.bloques = function()
+      local t = bloques0()
+      t[#t + 1] = "Las derivas y desplazamientos ya incluyen la excentricidad accidental."
+      return t
+    end
+    cap[#cap + 1] = { nom = "7 Excentricidad", bloques = function()
+      local t = { { t = "Excentricidad accidental, e = " .. n4(cfg.ecc) .. " de la dimensión perpendicular" },
+        "Respuesta = CQC de los modos + |torsor|: el torsor estático Mt = e · F se suma en valor absoluto a cada esfuerzo, reacción y desplazamiento. Las derivas ya la incluyen." }
+      if cfg.comb == "SRSS" then t[2] = t[2]:gsub("CQC", "SRSS") end
+      for d = 1, 2 do
+        local f, x = r[d].f or 1, {}
+        for q, p in ipairs(r[d].ect or {}) do x[q] = { "P" .. p.piso, n4(f * p.F), n4(p.L), n4(p.e), n4(f * p.Mt) } end
+        t[#t + 1] = { t = "Sismo " .. (d == 1 and "X" or "Y") }
+        t[#t + 1] = x[1] and { cab = { "Piso", "F (kN)", "b perp. (m)", "e (m)", "Mt (kN·m)" }, filas = x }
+          or "No hay pisos con diafragma rígido: no se aplica."
+        if f > 1 then t[#t + 1] = "F y Mt ya llevan el factor de cortante mínimo " .. n4(f) .. "." end
+      end
+      return t
+    end }
+    return cap
   end
 
   -- tablas de sismo y de diseño
