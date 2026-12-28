@@ -195,3 +195,12 @@ function API.abrir(t)
   end
   return true
 end
+-- para exportar: el mismo cálculo escrito con más cifras (los textos siguen saliendo de API.calcular)
+function API.preciso(id)
+  local r = E.r[id]
+  E.r[id], U.cifras = nil, 11
+  local ok, v = pcall(API.calcular, id)
+  E.r[id], U.cifras = r, nil
+  if not ok then error(v, 0) end
+  return v
+end

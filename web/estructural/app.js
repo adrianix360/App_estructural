@@ -4,6 +4,7 @@ import { cargarMotor } from '../comun/motor.js';
 import { bloques } from '../comun/grafico.js';
 import { controles } from '../comun/diagramas.js';
 import { DIA, escalaDe, porSigno, escena, encajar, miniatura, apoyo, flecha, giro, limites, COL, maxAbs, maxDef } from './escena.js';
+import { exportar } from '../comun/exportar.js';
 
 const raiz = document.getElementById('app');
 const ancho = matchMedia('(min-width: 1000px)');
@@ -49,7 +50,7 @@ const lienzo = h('div.lienzo', null, svg, zEst, zLee, zVacio, zoomB, zDiag);
 const lado = h('aside.lado', { 'aria-label': 'Propiedades' });
 const doc = h('div.doc', { hidden: true });
 const nav = h('nav.partes', { 'aria-label': 'Partes de la app' }, [['dibujo', 'Dibujar', 'barra'], ['resultados', 'Resultados', 'resultado'], ['pasos', 'Paso a paso', 'pasos']].map(([k, n, i]) => h('button', { type: 'button', 'data-k': k, onclick: () => ir(k) }, icono(i), h('span', null, n))));
-const ACC = [['Nueva', 'nuevo', comenzar], ['Unidades', 'unidades', verUnidades], ['Imprimir o PDF', 'imprimir', imprimir], ['Guardar archivo', 'guardar', () => { bajar(`estructura-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }], ['Abrir archivo', 'abrir', () => subir((t) => { try { const d = JSON.parse(t); api('abrir', d); [fu, lu] = (d.u || 'kN-m').split('-'); sel = null; cambio(true); aviso('Archivo abierto'); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })]];
+const ACC = [['Nueva', 'nuevo', comenzar], ['Unidades', 'unidades', verUnidades], ['Imprimir o PDF', 'imprimir', imprimir], ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', () => { bajar(`estructura-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }], ['Abrir archivo', 'abrir', () => subir((t) => { try { const d = JSON.parse(t); api('abrir', d); [fu, lu] = (d.u || 'kN-m').split('-'); sel = null; cambio(true); aviso('Archivo abierto'); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })]];
 raiz.replaceChildren(h('header.barra', null, h('a.volver', { href: '../' }, icono('atras'), h('span', null, 'Apps')), h('div.titulo', null, 'Estructural'), nav,
   h('div.acc', null, ACC.map((a, i) => h('button.' + (i < 2 ? 'solo-ancho' : 'solo-extra'), { type: 'button', onclick: a[2] }, icono(a[1]), h('span', null, a[0]))),
     h('button.menu', { type: 'button', 'aria-label': 'Más opciones', onclick: () => { const L = ancho.matches ? ACC.slice(2) : ACC, d = dialogo({ titulo: 'Opciones', cuerpo: h('div.lista', null, L.map((a) => h('button.opcion', { type: 'button', onclick: () => { d.cerrar(); a[2](); } }, h('span', null, a[0]), icono(a[1])))) }); } }, icono('menu')))),
@@ -504,6 +505,9 @@ function verUnidades() {
   const ar = () => meter(cu, h('div.campo', null, h('span.etq', null, 'Fuerza'), h('div.nums.txt', null, INI.fuerzas.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === a), onclick: () => { a = x; ar(); } }, NF[x])))), h('div.campo', null, h('span.etq', null, 'Longitud'), h('div.nums.txt', null, ['m', 'cm', 'mm', 'ft', 'in'].map((x) => h('button', { type: 'button', 'aria-pressed': String(x === b), onclick: () => { b = x; ar(); } }, NL[x])))), h('p.ayuda', null, 'La estructura no cambia: solo se muestran los valores en estas unidades.'));
   ar();
   const d = dialogo({ titulo: 'Unidades', cuerpo: cu, pie: boton('Usar estas unidades', null, () => { fu = a; lu = b; const f0 = U.fuerza.f, d0 = U.dist.f, m0 = U.momento.f; api('unidades', `${a}-${b}`); d.cerrar(); cambio(); CG.P.v = +(CG.P.v / f0 * U.fuerza.f).toPrecision(3); CG.w.v = +(CG.w.v / d0 * U.dist.f).toPrecision(3); CG.M.v = +(CG.M.v / m0 * U.momento.f).toPrecision(3); panel(); }, 'btn fuerte') });
+}
+function sacar() {
+  exportar({ app: 'Estructural', titulo: R.estado === 'ok' ? estaticidad(R) : '', archivo: 'estructura', unidades: `${fu}, ${lu}`, puntos: true, tablas: (n) => { const r = api('exportar', n); return Object.assign(r.hojas, { falta: r.falta && `Solo se exportan los datos. ${r.falta}` }); } });
 }
 function imprimir() {
   if (R.estado !== 'ok') return aviso('Complete la estructura para imprimir la memoria de cálculo');

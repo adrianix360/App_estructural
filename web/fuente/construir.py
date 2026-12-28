@@ -75,6 +75,8 @@ AJUSTES = {
         ("if k >= (#vis > 25 and 4 or 16) then break end", "if k >= (#vis > 60 and 12 or 40) then break end"),
     ],
     ("porticos", "ui/herramientas"): [("local function titulo()", "local titulo\nfunction H.titulo() return titulo() end\nfunction titulo()")],
+    **{(a, "ui/unidades"): [("sig = sig or %d" % n, "sig = U.cifras or sig or %d" % n)] for a, n in (("canales", 5), ("suelos2", 4), ("fluidos2", 4), ("redes", 4))},  # más cifras al exportar
+    **{(a, "core/unid"): [("s = s or 5", "s = U.cifras or s or 5"), ("math.min(s, 4)", "math.min(s, U.cifras or 4)")] + ([("math.min(7, math.max", "math.min(U.cifras and 15 or 7, math.max")] if a == "irrigaciones" else []) for a in ("suelos", "fluidos1", "irrigaciones")},
     ("porticos", "ui/paneles"): [("floor(318 * 0.56)", "floor(Pn.wd * 0.56)")],
     ("redes", "ui/paneles"): [("p.pinta = function(gc, x, y, w, h) local g = G.nuevo", "p.web = fn\n  p.pinta = function(gc, x, y, w, h) local g = G.nuevo")],
     ("modal3d", "ui/herramientas"): [("local function titulo_res()", "local titulo_res\nfunction H.titulo() return titulo_res() end\nfunction titulo_res()"), ("local function nombre_vista()", "local nombre_vista\nfunction H.nombre_vista() return nombre_vista() end\nfunction nombre_vista()")],
@@ -122,6 +124,8 @@ def motor(app):
         out.append('package.preload["%s"] = function(...)\n%s\nend' % (m.replace("/", "."), t))
     out.append('APP = { id = "%s", nom = "%s" }' % (app, nombre))
     out.append("do\n" + leer(os.path.join(AQUI, "puente-" + puente + ".lua")) + "\nend")
+    if puente == "taller":
+        out.append("do\n" + leer(os.path.join(AQUI, "puente-exportar.lua")) + "\nend")
     with open(os.path.join(WEB, app, "motor.json"), "w", encoding="utf-8") as f:
         json.dump({"lua": "\n".join(out)}, f, ensure_ascii=False)
     print(app, len(mods), "módulos")
