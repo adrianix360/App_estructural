@@ -1,0 +1,56 @@
+APP {MAYUS} PARA HP PRIME - VERSIÓN DE PRUEBA
+Autor: Adrián Castro Ramírez
+
+{INTRO}
+
+Es la misma app de la TI-Nspire, traducida. Los cálculos se compararon con la
+original, pero todavía NO se ha probado en una HP Prime real.
+Las pruebas en calculadora son justo lo que falta.
+
+
+1. INSTALAR (unos minutos)
+
+   a. Descomprima el .zip. Queda la carpeta "{APP}.hpappdir".
+      No la abra ni le cambie el nombre.
+   b. Conecte la calculadora por USB, encendida, y abra HP Connectivity Kit.
+   c. Arrastre la carpeta "{APP}.hpappdir" completa y suéltela sobre el
+      nombre de su calculadora en la ventana del Connectivity Kit.
+      (Copiarla dentro de Documentos no funciona.)
+   d. En la calculadora: tecla Apps y toque "{APP}".
+
+   Necesita un firmware que traiga la app Python (si en Apps aparece "Python",
+   sirve). También se puede probar antes en el
+   emulador de HP para Windows, HP Prime Virtual Calculator.
+
+
+2. USAR
+
+{USAR}
+   - Letras: pulse ALPHA y luego la tecla que lleva esa letra impresa.
+     Las teclas de la A a la P funcionan sin ALPHA cuando no se escribe un número.
+   - En los números se pueden escribir cuentas: (1+2)*10, raíz y pi con Shift.
+     La tecla ( ) abre y luego cierra el paréntesis.
+   - Se guarda solo al salir y tras unos segundos sin tocar nada.
+   - Para salir: botón Salir, o las teclas Apps, Home u ON.
+
+
+3. QUÉ PROBAR
+
+   A. ¿Abre? ¿Cuántos segundos tarda "Cargando..."?
+{PROBAR}
+   Y en todo: ¿Responden bien las teclas y el dedo? ¿Algo se siente lento?
+
+
+4. SI ALGO FALLA
+
+   Anote o tome foto del mensaje y diga qué estaba haciendo. La app deja el
+   detalle en el archivo error.txt: en el Connectivity Kit, dentro de la app
+   {APP} de su calculadora.
+   Si dice "memoria" o "MemoryError": con la app elegida, Shift y Plot permite
+   subir el valor Heap (viene en 4096).
+   Si la app quedara trabada, pulse ON. Si no responde, el botón de reinicio de
+   atrás la reinicia sin borrar sus programas.
+
+Resultados de apoyo al estudio: verifíquelos antes de usarlos en un diseño.
+Licencia PolyForm Noncommercial 1.0.0. Partes de la plantilla de la app:
+hp-prime-kit, (c) 2026 Jordi Rigau, licencia MIT.

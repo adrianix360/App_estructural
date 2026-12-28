@@ -1,0 +1,15 @@
+Hidráulica de canales: 15 secciones, flujo uniforme, energía, resalto, diseño,
+perfiles de flujo variado, compuertas, vertederos, Parshall y semejanza.
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab, Guía, Salir y Calcular. En Datos, toque una casilla y escriba. Dentro
+     de una tabla, el botón Fila + agrega un renglón.
+   - En los gráficos, deslice el dedo para moverlos; + y - acercan.
+---
+   B. Flujo uniforme, Flujo uniforme: cambie Fondo b a 2 y toque Calcular.
+      Debe dar yn = 0.72521 m, A = 1.9763 m² y V = 3.0359 m/s.
+   C. Pase con Tab por Resultados, Gráficos y Memoria.
+      ¿Se leen bien los textos? ¿Alguno sale cortado, encimado o con cuadritos?
+   D. En la fila Sección pulse Enter: se abre la galería. Elija otra y calcule.
+   E. Flujo variado, Paso estándar: calcule el ejemplo. ¿Cuánto tarda?
+   F. Salga, vuelva a entrar: ¿siguen ahí los datos que escribió?

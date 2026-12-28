@@ -1,0 +1,16 @@
+Pórticos, vigas y armaduras planas: se dibuja la estructura con el dedo y la app
+da reacciones, diagramas N, V y M, deformada, combinaciones y memoria de rigidez.
+---
+   - Se puede manejar casi todo con el dedo. La barra de abajo tiene Esc, Menú,
+     Tab, Guía, Salir y Calcular.
+   - Deslice el dedo para mover el dibujo; los botones + y - acercan y alejan.
+   - Con la herramienta B, toque dos puntos de la rejilla para poner una barra.
+---
+   B. Menú, Archivo, Plantillas, la primera, Aceptar con los valores que trae.
+      Toque Calcular. ¿Cuánto tarda? El momento máximo debe dar 38.889 kN·m y el
+      mínimo -69.37 kN·m.
+   C. Pase por los botones de la derecha (N, V, M, deformada) y deslice el dedo.
+      ¿El dibujo sigue bien al dedo?
+   D. Archivo, Nuevo, y dibuje un marco con la herramienta B. ¿Es cómodo?
+      ¿El dedo cae en el nudo que usted quería?
+   E. Salga, vuelva a entrar: ¿sigue ahí la estructura?
