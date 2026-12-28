@@ -2215,11 +2215,20 @@ Poisson ν: Cuánto se ensancha el material al comprimirlo. Concreto 0.2, acero 
 Peso γ: Peso por volumen; da el peso propio
 f'c: Resistencia del concreto a compresión a los 28 días
 o f'c: Resistencia del concreto; si la escribe, se calcula E con ella`),
-  porticos: lee(`P-Delta: Toma en cuenta que la carga vertical empuja más cuando la estructura ya se movió
+  porticos: lee(`Luces: Largo de cada tramo, separados con espacios. 3x5 4 quiere decir tres de 5 y uno de 4
+Alturas: Altura de cada piso, de abajo hacia arriba. 4 2x3 quiere decir uno de 4 y dos de 3
+Volado izquierdo: Tramo que sobresale antes del primer apoyo. 0 si no tiene
+Volado derecho: Tramo que sobresale después del último apoyo. 0 si no tiene
+Luz total: Distancia entre los dos apoyos
+Cordón superior: Plano, o inclinado como un techo a dos aguas
+Altura en los extremos: Solo para dos aguas. 0 si la cercha termina en punta
+Cordón cargado: Línea de barras que recibe la carga
+Número de barras: El arco se arma con barras rectas; con más barras se parece más a la curva
+P-Delta: Toma en cuenta que la carga vertical empuja más cuando la estructura ya se movió
 Ver carga crítica: Carga con la que la estructura se pandea
 Efecto: Esfuerzo o reacción que se envuelve
 Luz: Distancia entre apoyos o columnas
-Vanos: Número de espacios entre columnas
+Vanos: Espacios entre columnas o apoyos. Si pide anchos, sepárelos con espacios: 3x5 4 quiere decir tres de 5 y uno de 4
 Paneles: Número de cuadros de la armadura
 Vanos (3x5 4): Ancho de cada vano. 3x5 4 quiere decir tres de 5 y uno de 4
 Alturas (4 2x3): Altura de cada piso. 4 2x3 quiere decir uno de 4 y dos de 3
@@ -2262,7 +2271,7 @@ k de giro: Rigidez contra el giro
 Δy (+ arriba): Cuánto se movió el apoyo en vertical`),
   modal3d: lee(`Vanos en X: Número de espacios entre columnas, en X
 Vanos en Y: Número de espacios entre columnas, en Y
-Vanos: Número de espacios entre columnas
+Vanos: Espacios entre columnas o apoyos. Si pide anchos, sepárelos con espacios: 3x5 4 quiere decir tres de 5 y uno de 4
 Luz en X: Distancia entre columnas, en X
 Luz en Y: Distancia entre columnas, en Y
 Luz: Distancia entre apoyos
@@ -2559,7 +2568,8 @@ export function caso(t) {
   const m = /^(Caso )?(CP|CT|CTT|CS|CE|EMP|V)(?=$|\s{2,})(.*)$/.exec(t); return m ? `${m[1] || ''}${m[2]}, ${CASOS[m[2]]}${m[3].replace(/^\s+/, ' · ')}` : t; }
 /** Explica las siglas que aparecen en un caso o en una combinación. */
 export function siglas(t) { const L = [...new Set(String(t).match(/CTT|CP|CT|CS|CE|EMP|(?<![A-Za-z])V(?![A-Za-z])/g) || [])]; return L.length ? L.map((k) => `${k}: ${CASOS[k]}`).join('. ') + '.' : ''; }
-export const glosario = (app) => [...(['porticos', 'modal3d'].includes(app) ? GLOSA.comun : []), ...(GLOSA[app] || [])];
+// la app Estructural de la web (id 'porticos') lleva también las siglas de sus métodos paso a paso
+export const glosario = (app) => [...(['porticos', 'modal3d'].includes(app) ? GLOSA.comun : []), ...(GLOSA[app] || []), ...(app === 'porticos' ? GLOSA.estructural.filter(([t]) => ['Estabilidad', 'Paso a paso'].includes(t)) : [])];
 
 // símbolos sueltos dentro de una fórmula
 const PIEZA = /[A-Za-zÁ-úΑ-Ωα-ωȳ][A-Za-zÁ-ú0-9_'*Α-Ωα-ω]*/g;
