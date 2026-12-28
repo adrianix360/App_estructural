@@ -5,6 +5,7 @@ import { bloques } from '../comun/grafico.js';
 import { controles } from '../comun/diagramas.js';
 import { DIA, escalaDe, porSigno, escena, encajar, miniatura, apoyo, flecha, giro, limites, COL, maxAbs, maxDef } from './escena.js';
 import { exportar } from '../comun/exportar.js';
+import { significa, simbolos, leyenda, verGlosario } from '../comun/terminos.js';
 
 const raiz = document.getElementById('app');
 const ancho = matchMedia('(min-width: 1000px)');
@@ -50,7 +51,8 @@ const lienzo = h('div.lienzo', null, svg, zEst, zLee, zVacio, zoomB, zDiag);
 const lado = h('aside.lado', { 'aria-label': 'Propiedades' });
 const doc = h('div.doc', { hidden: true });
 const nav = h('nav.partes', { 'aria-label': 'Partes de la app' }, [['dibujo', 'Dibujar', 'barra'], ['resultados', 'Resultados', 'resultado'], ['pasos', 'Paso a paso', 'pasos']].map(([k, n, i]) => h('button', { type: 'button', 'data-k': k, onclick: () => ir(k) }, icono(i), h('span', null, n))));
-const ACC = [['Nueva', 'nuevo', comenzar], ['Unidades', 'unidades', verUnidades], ['Imprimir o PDF', 'imprimir', imprimir], ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', () => { bajar(`estructura-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }], ['Abrir archivo', 'abrir', () => subir((t) => { try { const d = JSON.parse(t); api('abrir', d); [fu, lu] = (d.u || 'kN-m').split('-'); sel = null; cambio(true); aviso('Archivo abierto'); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })]];
+const siglario = () => dialogo({ titulo: 'Qué significa cada sigla', clase: 'medio', cuerpo: verGlosario('estructural') });
+const ACC = [['Nueva', 'nuevo', comenzar], ['Unidades', 'unidades', verUnidades], ['Imprimir o PDF', 'imprimir', imprimir], ['Qué significa cada sigla', 'info', siglario], ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', () => { bajar(`estructura-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }], ['Abrir archivo', 'abrir', () => subir((t) => { try { const d = JSON.parse(t); api('abrir', d); [fu, lu] = (d.u || 'kN-m').split('-'); sel = null; cambio(true); aviso('Archivo abierto'); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })]];
 raiz.replaceChildren(h('header.barra', null, h('a.volver', { href: '../' }, icono('atras'), h('span', null, 'Apps')), h('div.titulo', null, 'Estructural'), nav,
   h('div.acc', null, ACC.map((a, i) => h('button.' + (i < 2 ? 'solo-ancho' : 'solo-extra'), { type: 'button', onclick: a[2] }, icono(a[1]), h('span', null, a[0]))),
     h('button.menu', { type: 'button', 'aria-label': 'Más opciones', onclick: () => { const L = ancho.matches ? ACC.slice(2) : ACC, d = dialogo({ titulo: 'Opciones', cuerpo: h('div.lista', null, L.map((a) => h('button.opcion', { type: 'button', onclick: () => { d.cerrar(); a[2](); } }, h('span', null, a[0]), icono(a[1])))) }); } }, icono('menu')))),
@@ -348,7 +350,7 @@ function dlgSeccion(e) {
   function armar() {
     const s = INI.secciones[sec]; C = {};
     const camb = segm([['cat', 'Por medidas'], ['man', 'Escribir E, A e I']], modo, (k) => { modo = k; armar(); });
-    if (modo === 'man') { C = { E: campo({ etq: 'Módulo de elasticidad, E', cant: 'E', v: b.E, pos: true, fn: () => {} }), A: campo({ etq: 'Área, A', cant: 'A', v: b.A, pos: true, fn: () => {} }), I: campo({ etq: 'Inercia, I', cant: 'I', v: b.I, pos: true, fn: () => {} }) }; meter(cu, camb, h('div.campos', null, Object.values(C))); return; }
+    if (modo === 'man') { C = { E: campo({ etq: 'Módulo de elasticidad, E', cant: 'E', v: b.E, pos: true, ayuda: 'Qué tan rígido es el material', fn: () => {} }), A: campo({ etq: 'Área, A', cant: 'A', v: b.A, pos: true, fn: () => {} }), I: campo({ etq: 'Inercia, I', cant: 'I', v: b.I, pos: true, ayuda: 'Resistencia de la sección a doblarse', fn: () => {} }) }; meter(cu, camb, h('div.campos', null, Object.values(C))); return; }
     const E2 = { 'b base': 'Base, b', 'h canto': 'Altura, h', d: 'Diámetro, d', 'd ext.': 'Diámetro exterior, d', 't pared': 'Espesor, t', 'bf ala': 'Ancho del ala, bf', 'tf ala': 'Espesor del ala, tf', 'tw alma': 'Espesor del alma, tw' };
     const M2 = { 'Concreto 21': 'Concreto de 21 MPa', 'Concreto 28': 'Concreto de 28 MPa', 'Concreto 35': 'Concreto de 35 MPa' };
     for (const q of s.dims) C[q.id] = campo({ etq: E2[q.etq] || q.etq, cant: 'canto', v: d0[q.id] ?? q.v, pos: true, fn: calc });
@@ -431,7 +433,7 @@ function panelRes() {
     let q = null; R.barras.forEach((b, e) => b[diag].ex.forEach((x) => { if (!q || Math.abs(x.v) > Math.abs(q.v)) q = { ...x, e }; }));
     L.push(h('h2', null, n), mx > 1e-9 && h('p', null, 'Mayor valor: ', h('b', { style: `color:${q.v > 0 ? COL.pos : COL.neg}` }, val(c, q.v)), ` en la barra ${q.e + 1}, a ${val('long', q.x, 3)} del nodo ${E.m.barras[q.e].ni}`), mx > 1e-9 && ctrlDiagrama(),
       tab(['Barra', `Mínimo (${U[c].u})`, `Máximo (${U[c].u})`], R.barras.map((b, e) => { const v = b[diag].ex.map((x) => x.v); return [e + 1, nz(Math.min(...v), U[c].f, mx), nz(Math.max(...v), U[c].f, mx)]; })),
-      h('p.ayuda', null, { N: 'Positiva: tensión (T). Negativa: compresión (C).', V: 'Se dibuja hacia arriba si es positivo.', M: 'Se dibuja del lado en tensión de la barra.' }[diag]));
+      h('p.ayuda', null, { N: 'Es la fuerza a lo largo de la barra. Positiva: tensión, la estira. Negativa: compresión, la acorta.', V: 'Es la fuerza perpendicular a la barra. Se dibuja hacia arriba si es positiva.', M: 'Es lo que dobla la barra. Se dibuja del lado en tensión.' }[diag]));
   }
   L.push(h('p.guia', null, icono('info', 20), h('span', null, 'Toque una barra para ver todos sus diagramas, o recórrala para leer valores.')), boton('Ver cómo se calcula', 'pasos', () => ir('pasos'), 'btn fuerte'));
   meter(lado, h('div.cont', null, L));
@@ -460,7 +462,9 @@ function memoriaDe(cont, m) {
   let D; try { D = api('documento', m.i); } catch (e) { console.error(e); return meter(cont, h('p.vacio', null, 'No se pudo generar este procedimiento.')); }
   const abre = (d, k) => { if (d.open && !d.dataset.listo) { d.dataset.listo = 1; try { d.append(bloques(api('capitulo', k + 1).filter((b) => b.s !== ''))); } catch (e) { console.error(m.id, k, e); d.append(h('p.vacio', null, 'No se pudo generar esta parte.')); } } };
   const caps = D.caps.map((t, k) => { const d = h('details.cap', { ontoggle: () => abre(d, k) }, h('summary', null, h('span.n', null, k + 1), h('span', null, t), icono('abajo'))); return d; });
-  meter(cont, h('h2', null, m.nom), DESC[m.id] && h('p.ayuda', null, DESC[m.id]), D.ops.length > 0 && h('div.ops', null, D.ops.map((o) => opcion(m, o))), h('div.fila', null, boton('Abrir todos los pasos', 'abajo', (e) => { const ab = caps.some((c) => !c.open); caps.forEach((c) => { c.open = ab; }); e.currentTarget.querySelector('span:last-child').textContent = ab ? 'Cerrar todos' : 'Abrir todos los pasos'; }, 'btn')), caps);
+  // la leyenda se arma al abrirla: hay que generar todos los pasos para saber qué símbolos usan
+  const ley = h('details.que-es', { ontoggle: () => { if (!ley.open || ley.dataset.listo) return; ley.dataset.listo = 1; const B = D.caps.flatMap((_, k) => { try { return api('capitulo', k + 1); } catch (e) { console.warn(m.id, k, e); return []; } }); ley.append(...leyenda('', simbolos(B, (s) => significa('estructural', m.id, s)))?.querySelectorAll('dl') || []); } }, h('summary', null, 'Qué significa cada símbolo'));
+  meter(cont, h('h2', null, m.nom), DESC[m.id] && h('p.ayuda', null, DESC[m.id]), ley, D.ops.length > 0 && h('div.ops', null, D.ops.map((o) => opcion(m, o))), h('div.fila', null, boton('Abrir todos los pasos', 'abajo', (e) => { const ab = caps.some((c) => !c.open); caps.forEach((c) => { c.open = ab; }); e.currentTarget.querySelector('span:last-child').textContent = ab ? 'Cerrar todos' : 'Abrir todos los pasos'; }, 'btn')), caps);
   caps[0].open = true;
 }
 function opcion(m, o) {
