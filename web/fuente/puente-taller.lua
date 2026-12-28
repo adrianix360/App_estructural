@@ -82,6 +82,7 @@ local function casos()
   return r
 end
 local function fuentes(r)                           -- lo que se puede elegir para el resultado visible
+  if FUENTES then local L, k = FUENTES.lista(r); if L then return L, k end end   -- lista propia de la app
   local L, k = LISTA.de(), nil
   if r.c and (not C or r.fuente == "caso") then
     for i = 1, #E.m.casos do L[i] = "Caso " .. E.m.casos[i].nom end
@@ -240,6 +241,7 @@ function API.seguir() return sale(90) end
 function API.cancelar() E.cancelar(); return sale() end
 function API.caso(i)                                -- caso que se carga, o fuente del resultado visible
   local r = Z.r
+  if r and FUENTES and FUENTES.elegir(i) then return sale() end
   if r and C and r.fuente ~= "caso" then
     local q = COPIA(r); q.fase = nil
     if r.fuente == "modo" then q.k = i else q.d = i end
@@ -353,7 +355,13 @@ local function serie(g)
   else for i = 1, n do x[i], y[i] = px(i), g.y[i] * k end end
   local M2 = LISTA.de()
   for i, q in ipairs(g.marcas or {}) do M2[i] = { x = q[1], y = q[2] * k, s = q[3] or "", c = "#c0262d" } end
-  return { t = "xy", s = LISTA.de({ { x = x, y = y, c = "#2f6fd6" } }), marcas = M2, ex = g.ex, ey = g.ey }
+  local s = LISTA.de({ { x = x, y = y, c = "#2f6fd6" } })
+  if g.y2 then                                      -- envolvente: curvas de máximos y mínimos
+    local y2 = LISTA.de()
+    for i = 1, n do y2[i] = g.y2[i] * k end
+    s[1].nom, s[2] = "máx", { x = x, y = y2, c = "#c0262d", nom = "mín" }
+  end
+  return { t = "xy", s = s, marcas = M2, ex = g.ex, ey = g.ey }
 end
 function API.pestana(k)
   local w = W.activo()
