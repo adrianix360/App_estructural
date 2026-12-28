@@ -439,7 +439,9 @@ T.secciones = { n = "Secciones", agregar = true, borrar = true, sel = "s",
     local v = { id = k, nom = s.nom, mat = s.mat, forma = conocida and f or "" }
     local p = A.seccion(s)
     for _, d in ipairs(conocida and DIMS[s.forma] or {}) do v[d] = ver(CANT[d], s[d]) end
-    if s.forma ~= "gen" then for _, d in ipairs({ "A", "I3", "I2", "J" }) do v[d] = ver(CANT[d], p[d]) end end
+    if s.forma ~= "gen" then                        -- calculadas y de solo lectura: con menos cifras
+      for _, d in ipairs({ "A", "I3", "I2", "J" }) do v[d] = fmt("%.6g", p[d] * U.factor(CANT[d])) end
+    end
     return v
   end,
   nueva = function(m) return { nom = "Sección " .. #m.secs + 1, mat = 1, forma = 1 } end,
