@@ -53,7 +53,7 @@ const HERO = `<svg viewBox="0 0 420 190" aria-hidden="true"><path class="ola2" d
 
 const NO = /^(de|del|a|en|la|el|con|por|hasta|y|o|que|al|Sección|depósito|Hallar)$/;
 // «Radio R» se muestra «Radio, R»
-const arregla = (s) => { const m = /^(.*\S) (\S+)$/.exec(s); if (/^S (del|de la|izq|der)/.test(s)) return 'Densidad relativa ' + s.slice(2).replace('izquierda', 'a la izquierda').replace('derecha', 'a la derecha') + ', S'; if (!m || NO.test(m[1].split(' ').pop()) || !/^([A-Zα-ωΔ][\w∞]{0,2}|[a-z]\d?|pg\d?|p[AB12]|patm|umax|hL|hcp|bc|Hm|GM|Δp|Δz)$/.test(m[2])) return s; return `${m[1].replace(/^Prof\. /, 'Profundidad ').replace(/^Coef\. /, 'Coeficiente ').replace(/^Dist\. /, 'Distancia ').replace(/,$/, '')}, ${m[2]}`; };
+const arregla = (s) => { const c = /^([^:]+): S$/.exec(s); if (c) return `${c[1]}: densidad relativa, S`; if (/^Desnivel z2/.test(s)) return 'Desnivel, z2 − z1'; const m = /^(.*\S) (\S+)$/.exec(s); if (/^S (del|de la|izq|der)/.test(s)) return 'Densidad relativa ' + s.slice(2).replace('izquierda', 'a la izquierda').replace('derecha', 'a la derecha') + ', S'; if (!m || NO.test(m[1].split(' ').pop()) || !/^([A-Zα-ωΔ][\w∞]{0,2}|[a-z]\d?|pg\d?|p[AB12]|patm|umax|hL|hcp|bc|Hm|GM|Δp|Δz)$/.test(m[2])) return s; return `${m[1].replace(/^Prof\. /, 'Profundidad ').replace(/^Coef\. /, 'Coeficiente ').replace(/^Dist\. /, 'Distancia ').replace(/,$/, '')}, ${m[2]}`; };
 iniciar({
   id: 'fluidos1', nombre: 'Fluidos I', lema: '¿Qué quiere calcular?', busca: 'Buscar: compuerta, Bernoulli, flotación…', prueba: 'presión', hero: HERO, vaciar: true,
   opcional: () => true, arregla, colCorta: true,

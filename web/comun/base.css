@@ -137,3 +137,5 @@ th { font-weight: 600; background: var(--acento-cl); color: var(--acento-osc); }
 .exp-nota { flex: 1 1 100%; margin: 0; color: var(--tinta2); }
 .exp-nota:empty { display: none; }
 .exp-falta { margin: 8px 0 0; padding: 10px 12px; border-left: 4px solid var(--acento); background: var(--fondo); border-radius: var(--r2); }
+.que-es { font-size: .9375rem; color: var(--gris, #44525e); } .que-es summary::before { content: '+'; display: inline-block; width: 18px; font-weight: 600; } .que-es[open] summary::before { content: '−'; } .que-es summary { justify-content: flex-start; list-style: none; cursor: pointer; padding: 8px 0; color: var(--acento-osc); font-weight: 500; } .que-es dl { margin: 0 0 8px; display: grid; grid-template-columns: minmax(0, max-content) 1fr; gap: 6px 14px; } .que-es dt { font-weight: 600; } .que-es dd { margin: 0; }
+.que-es h3 { margin: 18px 0 8px; } .que-es h3:first-child { margin-top: 0; } .hoja-imp .que-es summary { display: none; }

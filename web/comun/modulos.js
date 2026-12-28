@@ -3,6 +3,7 @@ import { h, meter, icono, boton, aviso, dialogo, elegir, confirmar, leerNum, mat
 import { cargarMotor } from './motor.js';
 import { figura, dibujo, ampliar, bloques, graficoXY } from './grafico.js';
 import { exportar, aNumero, valorYUnidad } from './exportar.js';
+import { significa, simbolos, leyenda, ayudaDe, opcionDe, llave } from './terminos.js';
 
 const ancho = matchMedia('(min-width: 1000px)');
 const llano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -103,12 +104,22 @@ export async function iniciar(cfg) {
           aviso('Datos borrados', { txt: 'Deshacer', fn: () => { api('abrir', antes); refrescar(true); } });
         }, 'btn'),
         M.traer && boton(cfg.traer(M.traer), 'traer', () => { if (api('traer', id)) { refrescar(true); aviso('Datos tomados'); } else aviso(M.aviso || cfg.sinTraer); }, 'btn'),
-        M.ayuda && boton('Ayuda', 'info', () => dialogo({ titulo: info.nom, cuerpo: h('p', { html: mate(M.ayuda) }) }), 'btn'));
+        M.ayuda && boton('Ayuda', 'info', () => dialogo({ titulo: info.nom, cuerpo: h('p', { html: mate(M.ayuda.replace(/Piez\.(?=:| )/g, 'Piezómetro').replace(/nudo/g, 'nodo')) }) }), 'btn'));
     }
 
     // --- formulario
-    const def = (c) => { const t = info.textos?.[c.etq] ?? cfg.textos[c.etq] ?? cfg.arregla?.(c.etq); return t ? (Array.isArray(t) ? { etq: t[0], ayuda: t[1] ?? c.desc } : { etq: t, ayuda: c.desc }) : { etq: c.etq, ayuda: c.desc }; };
+    const def = (c) => { const q = def0(c); return q.ayuda ? q : { etq: q.etq, ayuda: ayudaDe(cfg.id, q.etq) }; };
+    const def0 = (c) => { const t = info.textos?.[c.etq] ?? cfg.textos[c.etq] ?? cfg.arregla?.(c.etq); return t ? (Array.isArray(t) ? { etq: t[0], ayuda: t[1] ?? c.desc } : { etq: t, ayuda: c.desc }) : { etq: c.etq, ayuda: c.desc }; };
     const opc = (o) => (o.map ? o.map((x) => cfg.opciones?.[x] || x) : o);
+    // qué significa un símbolo: el glosario de la app, el nombre del dato («Ancho del fondo, b») o la nota del resultado
+    let nombres = new Map();
+    const nombrar = (r) => {
+      nombres = new Map();
+      for (const c of M.campos.flatMap((x) => [x, ...(x.cols || [])])) { const x = /^(.+), ([^\s,]+)$/.exec(llave(def(c).etq)); if (x && !/\d{4}/.test(x[2])) nombres.set(x[2], x[1].charAt(0).toLowerCase() + x[1].slice(1)); }
+      for (const b of [...r.res, ...r.mem]) if (b.t === 'd' && b.n && !/[\d=]/.test(b.n) && !nombres.has(llave(b.k))) nombres.set(llave(b.k), b.n);
+    };
+    const busca = (s) => significa(cfg.id, id, s) ?? nombres.get(llave(s));
+    const nota = (k) => { const t = busca(k); return t && llano(t) !== llano(llave(k)) ? t : ''; };
     const huella = (F) => F.map((c) => c.id + c.tipo + (c.ops ? c.ops.length : '') + (c.u || '') + (c.cols ? c.cols.map((q) => q.etq + q.u).join() + '#' + c.filas.length : '')).join('|');
 
     function validar(c, s) {
@@ -154,11 +165,11 @@ export async function iniciar(cfg) {
 
     function campo(c) {
       const { etq, ayuda } = def(c);
-      const ay = ayuda && h('p.ayuda', null, ayuda);
+      const ops = c.tipo === 'op' && opc(c.ops), deOp = ops && opcionDe(cfg.id, ops[c.v - 1]);
+      const ay = (ayuda || deOp) && h('p.ayuda', null, [ayuda, deOp].filter(Boolean).join('. ').replace(/\.\. /g, '. '));
       if (c.tipo === 'op') {
-        const ops = opc(c.ops);
         const fn = (i) => { api('poner', id, c.id, i + 1); refrescar(); };
-        if (c.gal) return h('div.campo.gal', null, h('span.etq', null, etq), h('button.elige-sec', { type: 'button', onclick: () => galeria(c, fn) }, h('span.fig', { html: figSeccion(c.v - 1) }), h('span.nom', null, ops[c.v - 1]), h('span.cambia', null, 'Cambiar', icono('abajo'))));
+        if (c.gal) return h('div.campo.gal', null, h('span.etq', null, etq), h('button.elige-sec', { type: 'button', onclick: () => galeria(c, fn) }, h('span.fig', { html: figSeccion(c.v - 1) }), h('span.nom', null, ops[c.v - 1]), h('span.cambia', null, 'Cambiar', icono('abajo'))), ay);
         if (ops.length <= 3 && ops.join('').length < 46) return h('fieldset.campo', null, h('legend.etq', null, etq), h('div.segm' + (ops.join('').length > 30 ? '.col' : ''), null, ops.map((o, i) => h('button', { type: 'button', disabled: c.no?.[i + 1], 'aria-pressed': String(i === c.v - 1), onclick: () => fn(i) }, o))), ay);
         return h('label.campo', null, h('span.etq', null, etq), h('span.sel', null, h('select', { 'data-clave': c.id, onchange: (e) => fn(+e.target.value) }, ops.map((o, i) => (c.no?.[i + 1] ? null : h('option', { selected: i === c.v - 1, value: i }, o)))), icono('abajo')), ay);
       }
@@ -187,7 +198,7 @@ export async function iniciar(cfg) {
         c.cols.some(quees) && h('details.que-es', null, h('summary', null, 'Qué va en cada columna'), h('dl', null, c.cols.filter(quees).map((q) => [h('dt', { html: mate(cfg.colCorta ? q.etq : def({ etq: q.etq }).etq) }), h('dd', null, quees(q))]).flat())),
         quita && c.filas.length < c.max && boton(`Agregar ${(c.fila || 'fila').toLowerCase()}`, 'mas', () => { api('fila', id, c.id, 'mas'); refrescar(true); const t = zForma.querySelectorAll(`input[data-clave^="${c.id}/${c.filas.length + 1}/"]`)[0]; if (t) t.focus(); }, 'btn suave'));
     }
-    const quees = (q) => { const l = cfg.colCorta ? def({ etq: q.etq }).etq.replace(/, \S+$/, '') : q.etq; return [l !== q.etq && l, q.desc].filter(Boolean).join('. '); };
+    const quees = (q) => { const d = def(q), l = cfg.colCorta ? d.etq.replace(/, \S+$/, '') : ''; return [l !== q.etq && l, d.ayuda].filter(Boolean).join('. ') || (d.etq === q.etq || cfg.colCorta ? nota(q.etq) : ''); };
     const limpio = (s) => s.replace(/\s{2,}/g, ' · ');
     function pegar(clave, t) {
       const [a, f, col] = clave.split('/');
@@ -275,8 +286,9 @@ export async function iniciar(cfg) {
           h('button.redondo', { type: 'button', 'aria-label': 'Ampliar el gráfico', title: 'Ampliar', onclick: () => ampliar(nom, d) }, icono('ampliar'))), figura(d));
       };
       if (r.vistas.length) ver(graf);
-      meter(zRes, ...[r.comp.length && h('div.comps', null, r.comp.map((c) => h('div.comp.' + (c.ok === true ? 'ok' : c.ok === false ? 'mal' : 'na'), null, icono(c.ok === true ? 'bien' : c.ok === false ? 'mal' : 'info', 20), h('span', { html: mate(c.s) })))), r.vistas.length && zg, r.res.length && bloques(r.res)].filter(Boolean));
-      meter(zPas, r.mem.length ? bloques(r.mem) : h('p.vacio', null, 'Este cálculo no tiene procedimiento.'));
+      nombrar(r);
+      meter(zRes, ...[r.comp.length && h('div.comps', null, r.comp.map((c) => h('div.comp.' + (c.ok === true ? 'ok' : c.ok === false ? 'mal' : 'na'), null, icono(c.ok === true ? 'bien' : c.ok === false ? 'mal' : 'info', 20), h('span', { html: mate(c.s) })))), r.vistas.length && zg, r.res.length && bloques(r.res, nota), leyenda('Qué significa cada columna', simbolos(r.res.filter((b) => b.t === 'tab'), busca))].filter(Boolean));
+      meter(zPas, ...r.mem.length ? [leyenda('Qué significa cada símbolo', simbolos(r.mem, busca)), bloques(r.mem, nota)].filter(Boolean) : [h('p.vacio', null, 'Este cálculo no tiene procedimiento.')]);
     }
     const corta = (s) => { const L = s.replace(/^Falta:\s*/, '').split('; '); return s.startsWith('Falta:') ? 'Falta: ' + L.slice(0, 4).join('; ') + (L.length > 4 ? ` y ${L.length - 4} datos más.` : '') : s; };
 
@@ -327,6 +339,7 @@ export async function iniciar(cfg) {
     function imprimir() {
       const r = api('calcular', id);
       if (r.estado !== 'ok') return aviso('Complete los datos para imprimir la memoria de cálculo');
+      nombrar(r);
       const D = [];
       const dl = [];
       for (const c of M.campos) {
@@ -336,8 +349,8 @@ export async function iniciar(cfg) {
       }
       const G = r.vistas.map((n, i) => { const d = api('vista', id, i + 1, 480, 300); const f = figura(d); if (f.retrazar) f.retrazar(640); return h('figure', null, h('figcaption', null, cfg.vistas?.[n] || n), f); });
       const hoja = h('div.hoja-imp', null, h('h1', null, info.nom), h('p', null, `${cfg.nombre}. ${new Date().toLocaleDateString('es-CR', { dateStyle: 'long' })}. Unidades: ${M.unidades.ops[M.unidades.v - 1]}`),
-        h('h2', null, 'Datos'), bloques([...dl, ...D]), h('h2', null, 'Resultado'), h('p.gordo', { html: mate(r.titular || '') }), bloques([...r.res, ...r.comp.map((c) => ({ t: c.ok ? 'ok' : c.ok === false ? 'mal' : 'na', s: c.s }))]), G.length && h('h2', null, 'Gráficos'), h('div.figs', null, G),
-        h('h2', null, 'Paso a paso'), bloques(r.mem), h('p.firma', null, 'App elaborada por Adrián Castro Ramírez. Herramienta de estudio.'));
+        h('h2', null, 'Datos'), bloques([...dl, ...D]), h('h2', null, 'Resultado'), h('p.gordo', { html: mate(r.titular || '') }), bloques([...r.res, ...r.comp.map((c) => ({ t: c.ok ? 'ok' : c.ok === false ? 'mal' : 'na', s: c.s }))], nota), G.length && h('h2', null, 'Gráficos'), h('div.figs', null, G),
+        h('h2', null, 'Paso a paso'), bloques(r.mem, nota), h('h2', null, 'Símbolos'), ((d) => { if (d) d.open = true; return d; })(leyenda('Símbolos', simbolos([...r.res, ...r.mem], busca))), h('p.firma', null, 'App elaborada por Adrián Castro Ramírez. Herramienta de estudio.'));
       document.querySelector('.hoja-imp')?.remove();
       document.body.append(hoja);
       setTimeout(() => print(), 60);
