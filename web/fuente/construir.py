@@ -24,7 +24,7 @@ APPS = {
     "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"], "estructural", "Estructural"),
 }
 # módulos propios de la web (fuente/<nombre>.lua), cargados antes del puente
-EXTRAS = {"modal3d": ["modal3d-diseno"]}
+EXTRAS = {"modal3d": ["modal3d-diseno", "modal3d-tablas"]}
 SIN_REDONDEO = ("local function rd(v) return floor(v + 0.5) end", "local function rd(v) return v end")
 # cambios mínimos en archivos de dibujo: (archivo, antes, después)
 AJUSTES = {
