@@ -12,7 +12,7 @@ section > h2 { font-size: 1.5rem; margin: 34px 0 14px; } .cuatro .ir > div { pad
 @media (hover: hover) { .ver:hover { background: var(--cl); } }
 .cine { width: min(1120px, calc(100vw - 24px), calc((100dvh - 190px) * 16 / 9)); min-width: min(300px, calc(100vw - 24px)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #fff; color: #17212b; box-shadow: 0 24px 60px rgb(0 0 0 / .4); } .cine::backdrop { background: rgb(12 24 32 / .72); }
 .cine-t { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; } .cine-t h2 { flex: 1; font-size: 1.375rem; } .cine video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #17303f; } .cine-p { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 20px 16px; } .cine small { color: #44525e; font-size: .875rem; }
-.t-estructural { --c: #b0392e; --cl: #fbe9e6; } .t-porticos { --c: #9c2f63; --cl: #fae7f0; } .t-modal3d { --c: #4a5568; --cl: #e9edf2; }
+.t-estructural { --c: #b0392e; --cl: #fbe9e6; } .t-modal3d { --c: #4a5568; --cl: #e9edf2; }
 .t-suelos { --c: #95591f; --cl: #f8efe3; } .t-suelos2 { --c: #6b660f; --cl: #f5f2dc; } .t-materiales { --c: #0f6e66; --cl: #e0f0ee; }
 .t-canales { --c: #0b6e99; --cl: #e3f2f8; } .t-fluidos1 { --c: #1f5fbf; --cl: #e6effb; } .t-fluidos2 { --c: #4450b8; --cl: #e9ebfa; } .t-irrigaciones { --c: #3a7528; --cl: #e9f4e4; }
 @media (hover: hover) { .app:hover { transform: translateY(-4px); box-shadow: 0 10px 26px rgb(23 48 63 / .2); } }
@@ -28,3 +28,4 @@ section > h2 { font-size: 1.5rem; margin: 34px 0 14px; } .cuatro .ir > div { pad
 @media (max-width: 900px) { .apps, .apps.cuatro { grid-template-columns: minmax(0, 1fr); } .ir { flex-direction: row; } .ir svg { width: 42%; flex: none; height: auto; } .tope { padding: 0 18px; } .cabeza { padding: 36px 0 30px; } }
 @media (min-width: 561px) and (max-width: 900px) { .app .ver { margin-left: calc(42% + 18px); } }
 @media (max-width: 560px) { .ir { flex-direction: column; } .ir svg { width: 100%; max-height: 170px; } }
+.ir:last-child { padding-bottom: 20px; }

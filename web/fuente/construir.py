@@ -19,10 +19,14 @@ APPS = {
     "irrigaciones": ("irrigaciones", ["ui/tema", "ui/grafico"], "res", "Irrigaciones"),
     "fluidos2": ("fluidos2", REG, "reg", "Fluidos II"),
     "redes": ("fluidos2", TALLER + ["ui/graf", "ui/hoja", "ui/app"], "taller", "Redes de tuberías"),
-    "porticos": ("porticos", TALLER, "taller", "Pórticos"),
+    "porticos": ("porticos", TALLER, "taller", "Estructural"),  # dibujo y resultados de Estructural
     "modal3d": ("modal3d", TALLER + ["ui/camara"], "taller", "Modal 3D"),
-    "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"], "estructural", "Estructural"),
+    "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"], "estructural", "Estructural"),  # sus métodos paso a paso
 }
+# Estructural usa dos motores: el de Pórticos para dibujar y calcular, y el de v2 para los métodos (se abre al pedirlos)
+SALIDA = {"porticos": "estructural/motor.json", "estructural": "estructural/metodos.json"}
+# archivos de otra app que también necesita: (carpeta, módulos)
+PRESTA = {"porticos": ("v2", ["core/plantillas", "core/solver", "core/linalg", "core/elemento", "core/esfuerzos", "core/largo"])}
 # módulos propios de la web (fuente/<nombre>.lua), cargados antes del puente
 EXTRAS = {"modal3d": ["modal3d-diseno", "modal3d-tablas"]}
 SIN_REDONDEO = ("local function rd(v) return floor(v + 0.5) end", "local function rd(v) return v end")
@@ -83,6 +87,8 @@ AJUSTES = {
     ("redes", "ui/paneles"): [("p.pinta = function(gc, x, y, w, h) local g = G.nuevo", "p.web = fn\n  p.pinta = function(gc, x, y, w, h) local g = G.nuevo")],
     ("modal3d", "ui/herramientas"): [("local function titulo_res()", "local titulo_res\nfunction H.titulo() return titulo_res() end\nfunction titulo_res()"), ("local function nombre_vista()", "local nombre_vista\nfunction H.nombre_vista() return nombre_vista() end\nfunction nombre_vista()")],
     ("modal3d", "ui/camara"): [("return floor(C.ox + r * k + 0.5), floor(C.oy - up * k + 0.5), d", "return C.ox + r * k, C.oy - up * k, d")],
+    # si la cara de abajo se calienta más, la barra se curva hacia abajo: κ = +α·Δg/h. La calculadora (v2/) lo tiene al revés.
+    ("estructural", "core/elemento"): [("kap = -alfa * dg / q.h", "kap = alfa * dg / q.h")],
     ("estructural", "ui/memoria"): [("\nreturn M\n", """
 -- acceso para la página web
 M.web = {
@@ -123,14 +129,22 @@ def motor(app):
         for a, b in AJUSTES.get((app, m), []):
             assert t.count(a) == 1, (app, m, a)
             t = t.replace(a, b)
+        if app == "estructural":                    # signo de la diferencia de temperatura entre caras; ver AJUSTES
+            t = t.replace("κ = −α·Δg/h", "κ = α·Δg/h")
         out.append('package.preload["%s"] = function(...)\n%s\nend' % (m.replace("/", "."), t))
+    otra, prestados = PRESTA.get(app, ("", []))
+    for m in prestados:
+        assert m not in mods, m
+        out.append('package.preload["%s"] = function(...)\n%s\nend' % (m.replace("/", "."), leer(os.path.join(REPO, otra, "src", m + ".lua"))))
     out.append('APP = { id = "%s", nom = "%s" }' % (app, nombre))
     for m in EXTRAS.get(app, []):
         out.append('package.preload["web.%s"] = function(...)\n%s\nend\nrequire("web.%s")' % (m, leer(os.path.join(AQUI, m + ".lua")), m))
     out.append("do\n" + leer(os.path.join(AQUI, "puente-" + puente + ".lua")) + "\nend")
+    if app == "porticos":
+        out.append("do\n" + leer(os.path.join(AQUI, "union.lua")) + "\nend")
     if puente == "taller":
         out.append("do\n" + leer(os.path.join(AQUI, "puente-exportar.lua")) + "\nend")
-    with open(os.path.join(WEB, app, "motor.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(WEB, *SALIDA.get(app, app + "/motor.json").split("/")), "w", encoding="utf-8") as f:
         json.dump({"lua": "\n".join(out)}, f, ensure_ascii=False)
     print(app, len(mods), "módulos")
 

@@ -1,4 +1,5 @@
 // taller.js - Pantalla común de las apps en las que se dibuja una estructura o una red (Pórticos, Modal 3D y Redes de tuberías).
+// Con cfg.metodos, "Paso a paso" es una pantalla propia de la app en lugar del menú del motor.
 // El motor (fuente/puente-taller.lua) lleva el modelo, los formularios y los resultados; aquí se muestran con botones, diálogos y gestos.
 import { h, meter, icono, boton, aviso, dialogo, bajar, subir, memoria, quieto, mate } from './ui.js';
 import { cargarMotor } from './motor.js';
@@ -61,7 +62,8 @@ export async function iniciar(cfg) {
   }
   const CLAVE = 'ingcivil-' + cfg.id;
   const INI = api('inicio');
-  const previo = memoria.leer(CLAVE);
+  const viejo = cfg.anterior && memoria.leer(cfg.anterior);                 // dibujo de la app que esta reemplaza
+  const previo = memoria.leer(CLAVE) || viejo;
   if (previo) { try { api('abrir', previo.d); } catch (e) { console.warn(e); } }
 
   // ---------------------------------------------------------------- estado y armazón
@@ -75,15 +77,16 @@ export async function iniciar(cfg) {
   const herr = h('div.herr', { role: 'toolbar', 'aria-label': 'Herramientas de dibujo' }, cfg.herr.map((q) => h('button', { type: 'button', onclick: () => (q.lista ? elegirHerr(q) : usar(q.m)) }, icono(q.i, 24), h('span', null, q.n))));
   const lienzo = h('div.lienzo', null, lz, zTit, zVistas, zVacio, zoomB, zDiag, zOcup);
   const lado = h('aside.lado', { 'aria-label': 'Opciones' });
-  const nav = h('nav.partes', { 'aria-label': 'Partes de la app' }, [['dibujo', 'Dibujar', 'barra', () => S.res && hacer('modelar')], ['resultados', 'Resultados', 'resultado', () => !S.res && menu(...cfg.resultado)], ['pasos', 'Paso a paso', 'pasos', () => menu(...cfg.pasos)]].map(([c, n, i, fn]) => h('button', { type: 'button', 'data-k': c, onclick: fn }, icono(i), h('span', null, n))));
-  const ACC = [[cfg.empezar || 'Plantillas', 'nuevo', comenzar], ['Unidades', 'unidades', () => menu('Archivo' in M && M.Archivo.includes('Unidades...') ? 'Archivo' : 'Ver', 'Unidades...')], ['Imprimir o PDF', 'imprimir', () => { dibuja(3); setTimeout(() => { print(); dibuja(); }, 60); }],
-    ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', () => { bajar(`${cfg.id}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }],
-    ['Abrir archivo', 'abrir', () => subir((t) => { try { S = api('abrir', JSON.parse(t)); aviso('Archivo abierto'); pone(S); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })], ['Qué significa cada sigla', 'info', siglario], ['Guía rápida', 'info', guia]];
-  const M = api('menus');
+  const nav = h('nav.partes', { 'aria-label': 'Partes de la app' }, [['dibujo', 'Dibujar', 'barra', () => { sale(); if (S.res) hacer('modelar'); }], ['resultados', 'Resultados', 'resultado', () => { sale(); if (!S.res) menu(...cfg.resultado); }], ['pasos', 'Paso a paso', 'pasos', () => (Met ? entra() : menu(...cfg.pasos))]].map(([c, n, i, fn]) => h('button', { type: 'button', 'data-k': c, onclick: fn }, icono(i), h('span', null, n))));
+  const ACC = [[cfg.empezar || 'Plantillas', 'nuevo', comenzar], ['Unidades', 'unidades', () => menu('Archivo' in M && M.Archivo.includes('Unidades...') ? 'Archivo' : 'Ver', 'Unidades...')], ['Imprimir o PDF', 'imprimir', imprimir],
+    ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', () => { bajar(`${cfg.archivo || cfg.id}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }],
+    ['Abrir archivo', 'abrir', () => subir((t) => { try { S = api('abrir', JSON.parse(t)); sale(); aviso('Archivo abierto'); pone(S); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })], ['Qué significa cada sigla', 'info', siglario], ['Guía rápida', 'info', guia]];
+  const M = api('menus'), doc = cfg.metodos && h('div.doc', { hidden: true });
+  let Met = null, enDoc = false;
   raiz.replaceChildren(h('header.barra', null, h('a.volver', { href: cfg.volver || '../' }, icono('atras'), h('span', null, cfg.volverTxt || 'Apps')), h('div.titulo', null, cfg.nom), nav,
     h('div.acc', null, ACC.map((a, i) => h('button.' + (i < 2 ? 'solo-ancho' : 'solo-extra'), { type: 'button', onclick: a[2] }, icono(a[1]), h('span', null, a[0]))),
       h('button.menu', { type: 'button', 'aria-label': 'Más opciones', onclick: () => { const Q = ancho.matches ? ACC.slice(2) : ACC, d = dialogo({ titulo: 'Opciones', cuerpo: h('div.lista', null, Q.map((a) => h('button.opcion', { type: 'button', onclick: () => { d.cerrar(); a[2](); } }, h('span', null, a[0]), icono(a[1])))) }); } }, icono('menu')))),
-  h('main.mesa', null, herr, lienzo, lado));
+  h('main.mesa', null, herr, lienzo, lado, doc));
 
   // ---------------------------------------------------------------- hablar con el motor
   function hacer(...a) {
@@ -100,11 +103,12 @@ export async function iniciar(cfg) {
     const antes = S;
     S = s; L = s.L;
     if (anim && (!s.res || s.res.que !== 'def')) parar();
-    const v = s.res ? 'resultados' : 'dibujo';
+    const v = enDoc ? 'pasos' : s.res ? 'resultados' : 'dibujo';
     if (W && !ancho.matches && !s.tarea && !!s.res !== enRes) { enRes = !!s.res; setTimeout(() => !S.tarea && !S.dlg && !S.vis && hacer('encuadrar', abajo()), 0); }
     document.body.dataset.v = v; document.body.dataset.t = !s.res && s.tool !== 'sel' ? 'dibuja' : 'elige';
     for (const b of nav.children) b.setAttribute('aria-pressed', b.dataset.k === v);
     dibuja(); titulo(); botones(); panel(); refleja();
+    if (enDoc && !imprime && (s.ver !== antes.ver || s.uni !== antes.uni)) Met.mostrar();
     if (s.msg && s.msg !== ultimo && !(s.tool === 'sel' && CALLA.test(s.msg))) aviso(limpio(s.msg));
     ultimo = s.msg || null;
     if (s.ver !== guardado) { guardado = s.ver; clearTimeout(tg); tg = setTimeout(guardar, 400); }
@@ -115,6 +119,46 @@ export async function iniciar(cfg) {
       setTimeout(() => t === turno && hacer('seguir'), 0);
     } else if (s.res && s.res.que === 'def' && !anim && (s.anim || (s.res.fuente === 'modo' && !(antes.res && antes.res.fuente === 'modo'))) && !quieto()) mueve();
   }
+  // ---------------------------------------------------------------- pantalla propia de los métodos (cfg.metodos)
+  let imprime = false;
+  function parte(si) {
+    enDoc = si; doc.hidden = !si; lienzo.hidden = lado.hidden = si;
+    const v = si ? 'pasos' : S.res ? 'resultados' : 'dibujo';
+    document.body.dataset.v = v;
+    for (const b of nav.children) b.setAttribute('aria-pressed', b.dataset.k === v);
+  }
+  function sale() { if (enDoc) parte(false); }
+  function entra() { if (enDoc || S.tarea) return; if (S.pts) hacer('suelta'); parte(true); Met.mostrar(true); }
+  if (doc) Met = cfg.metodos(doc, { api, menu, dibujar: () => { sale(); if (S.res) hacer('modelar'); }, vigente: () => enDoc });
+
+  // ---------------------------------------------------------------- imprimir
+  function imprimir() {
+    if (!S.nn) return aviso('Dibuje primero algo para imprimir');
+    const foto = (n) => { dibuja(3); return h('figure', null, h('figcaption', null, n), h('img', { src: lz.toDataURL('image/png'), alt: n })); };
+    const F = [], r = S.res, met = Met && enDoc ? Met.impreso() : null;
+    if (cfg.metodos && (enDoc || !r)) {                                     // todos los diagramas del caso
+      const c = enDoc ? Met.caso : S.caso;
+      imprime = true;
+      try {
+        if (r) hacer('modelar');
+        F.push(foto('Estructura y cargas'));
+        for (const d of cfg.diags) {
+          if (!menu(...d.m)) break;
+          while (S.tarea) { turno++; hacer('seguir'); }
+          if (!S.res) break;
+          if (S.res.k !== c) hacer('caso', c);
+          parar();
+          F.push(foto(d.n));
+        }
+        if (!r) hacer('modelar'); else { const d = cfg.diags.find((q) => q.es(r)); if (d) { menu(...d.m); if (r.k) hacer('caso', r.k); } }
+      } finally { imprime = false; }
+    } else F.push(foto(r ? limpio(r.tit || '') : S.nom || cfg.nom));
+    dibuja();
+    document.querySelector('.hoja-imp')?.remove();
+    document.body.append(h('div.hoja-imp', null, h('h1', null, cfg.nom), h('p', null, `${new Date().toLocaleDateString('es-CR', { dateStyle: 'long' })}. ${cfg.resumen(S)}. Unidades: ${S.uni}.`), h('div.' + (F.length > 1 ? 'figs' : 'fig-u'), null, F), met && [h('h2', null, `Paso a paso: ${met.nom}`), met.caps], h('p.firma', null, 'App elaborada por Adrián Castro Ramírez. Herramienta de estudio.')));
+    setTimeout(() => print(), 80);
+  }
+  addEventListener('afterprint', () => document.querySelector('.hoja-imp')?.remove());
   function guardar() { if (!S.nn && !previo) return; try { memoria.poner(CLAVE, { d: api('guardar') }); } catch (e) { console.warn(e); } }
   addEventListener('pagehide', guardar);
 
@@ -194,6 +238,7 @@ export async function iniciar(cfg) {
   addEventListener('keydown', (e) => {
     if (document.querySelector('.velo') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
     const c = e.key.toLowerCase();
+    if (enDoc) return;
     if ((e.ctrlKey || e.metaKey) && c === 'z') { e.preventDefault(); menu(cfg.deshacer[0], cfg.deshacer[e.shiftKey ? 2 : 1]); }
     else if ((e.ctrlKey || e.metaKey) && c === 'y') { e.preventDefault(); menu(cfg.deshacer[0], cfg.deshacer[2]); }
     else if (e.key === 'Escape') { if (S.pts) hacer('suelta'); else if (S.res || S.tool !== 'sel') hacer('modelar'); else hacer('sel_nada'); }
@@ -339,11 +384,11 @@ export async function iniciar(cfg) {
 
   // ---------------------------------------------------------------- empezar y guía
   function comenzar() {
-    const d = dialogo({ titulo: cfg.empezarTit || 'Empezar con una estructura', clase: 'grande', cuerpo: h('div.empezar', null, cfg.nuevos.map((q) => h('button', { type: 'button', onclick: () => { d.cerrar(); menu(q.m[0], q.m[1]); if (q.op) hacer('elige', q.op); } }, h('span.graf-m', null, icono(q.i || 'nuevo', 44)), h('strong', null, q.n), h('small', null, q.d))),
-      INI.plantillas.map((n, i) => { const z = h('span.graf-m'); setTimeout(() => { try { z.append(dibujo(api('mini', i + 1, 200, 120))); } catch (e) { console.warn(n, e); } }, 30 + 25 * i); return h('button', { type: 'button', onclick: () => { d.cerrar(); hacer('plantilla', i + 1); } }, z, h('strong', null, n.replace(/ \(ejemplo\)/, '')), h('small', null, (cfg.notas && cfg.notas[i]) || '')); })) });
+    const d = dialogo({ titulo: cfg.empezarTit || 'Empezar con una estructura', clase: 'grande', cuerpo: h('div.empezar', null, [...cfg.nuevos, ...(viejo ? [{ n: 'Su dibujo anterior', d: `El de ${cfg.nom} antes de esta versión`, i: 'abrir', fn: () => hacer('abrir', viejo.d) }] : [])].map((q) => h('button', { type: 'button', onclick: () => { d.cerrar(); sale(); if (q.fn) return q.fn(hacer); menu(q.m[0], q.m[1]); if (q.op) hacer('elige', q.op); } }, h('span.graf-m', null, icono(q.i || 'nuevo', 44)), h('strong', null, q.n), h('small', null, q.d))),
+      INI.plantillas.map((n, i) => { const z = h('span.graf-m'); setTimeout(() => { try { z.append(dibujo(api('mini', i + 1, 200, 120))); } catch (e) { console.warn(n, e); } }, 30 + 25 * i); return h('button', { type: 'button', onclick: () => { d.cerrar(); sale(); hacer('plantilla', i + 1); } }, z, h('strong', null, n.replace(/ \(ejemplo\)/, '')), h('small', null, (cfg.notas && cfg.notas[i]) || '')); })) });
   }
   function sacar() {
-    exportar({ app: cfg.nom, titulo: S.nom, archivo: cfg.id, unidades: S.uni, puntos: cfg.id !== 'redes', tablas: (n) => {
+    exportar({ app: cfg.nom, titulo: S.nom, archivo: cfg.archivo || cfg.id, unidades: S.uni, puntos: cfg.id !== 'redes', tablas: (n) => {
       const r = api('exportar', n);
       return Object.assign(r.hojas.map((t) => ({ nom: palabra(t.nom), nota: t.nota && palabra(t.nota), cab: t.cab.map(palabra), filas: t.filas.map((f) => f.map((v) => (cfg.id === 'redes' ? aNumero(v === '-' ? null : v) : v)).map((v) => (typeof v === 'string' ? palabra(v) : v))) })), { falta: r.falta && `Solo se exporta una parte. ${limpio(r.falta).replace(/ \(tecla \w\)/, '')}` });
     } });

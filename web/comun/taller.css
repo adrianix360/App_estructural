@@ -30,3 +30,4 @@ body.editor .nota-l { color: var(--tinta2); font-size: .9375rem; }
 .fcampo > .ayuda { color: var(--tinta2); font-size: .875rem; font-weight: 400; line-height: 1.35; }
 /* nombre, dato y ayuda van en los mismos renglones en las dos columnas */
 .fcampos { align-items: start; row-gap: 6px; } .fcampo { grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; padding-bottom: 8px; } .fcampo > span:first-child { align-self: end; }
+.hoja-imp img { width: 100%; max-height: 210mm; object-fit: contain; border: 1px solid #ccc; }
