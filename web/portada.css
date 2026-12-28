@@ -17,7 +17,7 @@ section > h2 { font-size: 1.5rem; margin: 34px 0 14px; } .cuatro .ir > div { pad
 .t-canales { --c: #0b6e99; --cl: #e3f2f8; } .t-fluidos1 { --c: #1f5fbf; --cl: #e6effb; } .t-fluidos2 { --c: #4450b8; --cl: #e9ebfa; } .t-irrigaciones { --c: #3a7528; --cl: #e9f4e4; }
 @media (hover: hover) { .app:hover { transform: translateY(-4px); box-shadow: 0 10px 26px rgb(23 48 63 / .2); } }
 .camino { padding: 44px 0 48px; } .camino h2 { font-size: 1.375rem; margin: 0 0 10px; } .camino ul { list-style: none; padding: 0; margin: 14px 0 18px; display: flex; flex-wrap: wrap; gap: 10px; } .camino li { padding: 8px 18px; border-radius: 22px; background: #e4eaee; font-weight: 500; } .camino a { color: #0b5d82; font-weight: 600; }
-.pie-p { border-top: 1px solid #d5dde2; padding: 24px 0 40px; color: #44525e; } .pie-p p + p { margin-top: 4px; }
+.pie-p { margin-top: 32px; border-top: 1px solid #d5dde2; padding: 24px 0 40px; color: #44525e; } .pie-p p + p { margin-top: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   .late { animation: late 2.6s ease-in-out infinite alternate; } @keyframes late { from { d: path("M70 150Q70 100 70 56Q160 56 250 56Q250 100 250 150"); } }
   .ola { animation: ola 4s linear infinite; } @keyframes ola { to { transform: translateX(80px); } } .cae { animation: cae 2.6s ease-in-out infinite alternate; } @keyframes cae { from { transform: translateY(-5px); } } .bulbo path { animation: bulbo 2.6s ease-in-out infinite alternate; } .vibra { transform-origin: 160px 176px; animation: vibra 1.6s ease-in-out infinite alternate; } @keyframes vibra { from { transform: skewX(-6deg); } to { transform: skewX(6deg); } } .cunha { animation: cunha 3s ease-in-out infinite alternate; } @keyframes cunha { to { transform: translate(7px, 7px); } }
