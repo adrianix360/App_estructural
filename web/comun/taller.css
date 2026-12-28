@@ -24,6 +24,8 @@ details.mas .acts, details.mas .checks { padding-bottom: 14px; }
 .dlg p + p { margin-top: 8px; } .dlg .acts { margin-top: 4px; }
 body.editor .nota-l { color: var(--tinta2); font-size: .9375rem; }
 @media (max-width: 999px) { .tit { left: 8px; top: 8px; max-width: calc(100% - 16px); font-size: .9375rem; padding: 6px 12px; } .vistas { top: auto; bottom: 10px; left: 8px; right: auto; justify-content: flex-start; max-width: calc(100% - 156px); gap: 4px; } .vistas button { min-height: 42px; padding: 0 10px; } .vistas .pl-n { order: -1; } body[data-v="resultados"] .vistas { bottom: 68px; max-width: calc(100% - 70px); } .zoom button:nth-child(3), .zoom button:nth-child(4) { display: none; } .zoom { right: 8px; bottom: 8px; } .zoom button { width: 44px; } .ocupado { bottom: 130px; } .diags { max-width: none; } .herr { overflow-x: auto; } .herr button { min-width: 60px; } .avisos { top: 132px; } }
+/* panel angosto de escritorio: «Combinaciones» no cabía entera en su botón */
+@media (min-width: 1000px) and (max-width: 1240px) { .acts button { gap: 7px; padding-inline: 8px 6px; } }
 @media (min-width: 620px) and (max-width: 999px) { .acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .forma.con { grid-template-columns: 1fr; } .forma.con .vprev { order: -1; max-height: 34dvh; display: grid; place-items: center; z-index: 1; } .forma.con .vprev svg { max-height: 33dvh; } .forma.con .fcampos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 380px) { .fcampos, .forma.con .fcampos { grid-template-columns: 1fr; } }
