@@ -2,6 +2,7 @@
 import { h, meter, icono, boton, aviso, dialogo, elegir, confirmar, leerNum, mate, bajar, subir, memoria, animar, esc } from './ui.js';
 import { cargarMotor } from './motor.js';
 import { figura, dibujo, ampliar, bloques, graficoXY } from './grafico.js';
+import { exportar, aNumero, valorYUnidad } from './exportar.js';
 
 const ancho = matchMedia('(min-width: 1000px)');
 const llano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -83,7 +84,7 @@ export async function iniciar(cfg) {
       if (!ancho.matches) scrollTo(0, 0);
       else if (main.querySelector('.col-res').getBoundingClientRect().top < 0) scrollTo({ top: 0 });
     }
-    pagina(barra(info.nom, { href: '#', txt: cfg.nombre }, [['Imprimir o PDF', 'imprimir', imprimir], ['Guardar archivo', 'guardar', aArchivo], ['Abrir archivo', 'abrir', deArchivo]]), main, nav);
+    pagina(barra(info.nom, { href: '#', txt: cfg.nombre }, [['Exportar datos', 'exportar', sacar], ['Imprimir o PDF', 'imprimir', imprimir], ['Guardar archivo', 'guardar', aArchivo], ['Abrir archivo', 'abrir', deArchivo]]), main, nav);
     ir('datos');
 
     // --- acciones sobre los datos
@@ -278,6 +279,49 @@ export async function iniciar(cfg) {
       meter(zPas, r.mem.length ? bloques(r.mem) : h('p.vacio', null, 'Este cálculo no tiene procedimiento.'));
     }
     const corta = (s) => { const L = s.replace(/^Falta:\s*/, '').split('; '); return s.startsWith('Falta:') ? 'Falta: ' + L.slice(0, 4).join('; ') + (L.length > 4 ? ` y ${L.length - 4} datos más.` : '') : s; };
+
+    // --- tablas para exportar: datos, resultados, tablas, puntos de los gráficos y procedimiento
+    function tablas() {
+      const T = [], DAT = { nom: 'Datos', cab: ['Dato', 'Valor', 'Unidad'], filas: [], nota: 'Lo que se escribió en el formulario' };
+      T.push(DAT);
+      for (const c of M.campos) {
+        const { etq } = def(c);
+        if (c.tipo === 'tabla') T.push({ nom: etq, nota: 'Tabla de datos', cab: [c.fila || 'Fila', ...c.cols.map((q) => def({ etq: q.etq }).etq + (q.u ? ` (${q.u})` : ''))], filas: c.filas.filter((f) => f.c.some((x) => x.v !== '')).map((f, i) => [f.etq ? limpio(f.etq) : i + 1, ...f.c.map((x) => (x.tipo === 'op' ? x.ops[x.v - 1] : x.v === '' ? null : aNumero(x.v)))]) });
+        else if (c.v !== '' && c.v !== undefined) DAT.filas.push(c.tipo === 'op' ? [etq, opc(c.ops)[c.v - 1], null] : [etq, aNumero(c.v), c.u || null]);
+      }
+      const r = api('calcular', id);
+      if (r.estado !== 'ok') return Object.assign(T, { falta: 'Faltan datos para calcular: por ahora solo se exporta lo que escribió.' });
+      let p = r; try { p = api('preciso', id); if (p.estado !== 'ok') p = r; } catch (e) { console.warn(e); }
+      const RES = { nom: 'Resultados', cab: ['Parte', 'Resultado', 'Valor', 'Unidad', 'Descripción'], filas: [], nota: 'Valores calculados' };
+      T.push(RES);
+      const ya = new Set();
+      const recorre = (A, B, de) => {
+        let parte = info.nom;
+        A.forEach((b, i) => {
+          const q = B[i]?.t === b.t ? B[i] : b;
+          if (b.t === 'h') parte = b.s;
+          else if (b.t === 'd' && de === 'res') RES.filas.push([parte, b.k, ...valorYUnidad(q.v), b.n || null]);
+          else if (b.t === 'tab') {
+            const k = JSON.stringify([b.cab, b.filas]); if (ya.has(k)) return; ya.add(k);
+            T.push({ nom: parte, nota: de === 'res' ? 'Tabla de resultados' : 'Tabla del procedimiento', cab: b.cab.map((c, j) => c || (j ? `Columna ${j + 1}` : 'Fila')), filas: b.filas.map((f, y) => b.cab.map((_, j) => { const v = aNumero(q.filas[y]?.[j]); return typeof v === 'number' ? v : aNumero(f[j] ?? null); })) });
+          }
+        });
+      };
+      recorre(r.res, p.res, 'res');
+      if (r.comp.length) T.push({ nom: 'Revisiones', nota: 'Comprobaciones del cálculo', cab: ['Revisión', 'Cumple'], filas: r.comp.map((c) => [c.s, c.ok === true ? 'Sí' : c.ok === false ? 'No' : 'Informativo']) });
+      recorre(r.mem, p.mem, 'mem');
+      r.vistas.forEach((n, i) => {
+        const d = api('vista', id, i + 1, 480, 300), nom = cfg.vistas?.[n] || n;
+        if (d.t !== 'xy') return;
+        const F = []; d.s.forEach((s, k) => s.x.forEach((x, j) => { if (typeof x === 'number' && typeof s.y[j] === 'number') F.push([s.nom || (d.s.length > 1 ? `Serie ${k + 1}` : nom), x, s.y[j]]); }));
+        T.push({ nom: `Gráfico ${nom}`, nota: 'Puntos con que se traza el gráfico', cab: ['Serie', d.ex || 'x', d.ey || 'y'], filas: F });
+      });
+      const PAS = r.mem.filter((b) => b.t !== 'tab').map((b) => (b.t === 'h' ? [b.s, null, null, null] : b.t === 'ec' ? [null, [b.nom, b.f].filter(Boolean).join(' = '), b.s ?? null, b.v ?? null] : b.t === 'form' ? [null, b.s, null, null] : b.t === 'sus' ? [null, null, b.s, null] : [b.s ?? null, null, null, null]));
+      T.push({ nom: 'Procedimiento', nota: 'Fórmulas y sustituciones del paso a paso', cab: ['Paso', 'Fórmula', 'Sustitución', 'Resultado'], filas: PAS });
+      return T;
+    }
+    const nodo = (v) => (typeof v === 'string' ? v.replace(/nudo/g, 'nodo').replace(/Nudo/g, 'Nodo') : v);
+    function sacar() { exportar({ app: cfg.nombre, titulo: info.nom, archivo: `${cfg.id}-${llano(info.nom).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, unidades: M.unidades.ops[M.unidades.v - 1], tablas: () => { const T = tablas(); return Object.assign(T.map((t) => ({ nom: nodo(t.nom), nota: t.nota, cab: t.cab.map(nodo), filas: t.filas.map((f) => f.map(nodo)) })), { falta: T.falta }); } }); }
 
     // --- memoria para imprimir
     function imprimir() {
