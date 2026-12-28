@@ -2,9 +2,9 @@
 import { h, meter, icono, boton, aviso, dialogo, elegir, leerNum, num, bajar, subir, memoria, animar, quieto, esc, mate } from '../comun/ui.js';
 import { cargarMotor } from '../comun/motor.js';
 import { bloques } from '../comun/grafico.js';
-import { exportar } from '../comun/exportar.js';
 import { controles } from '../comun/diagramas.js';
 import { DIA, escalaDe, porSigno, escena, encajar, miniatura, apoyo, flecha, giro, limites, COL, maxAbs, maxDef } from './escena.js';
+import { exportar } from '../comun/exportar.js';
 
 const raiz = document.getElementById('app');
 const ancho = matchMedia('(min-width: 1000px)');

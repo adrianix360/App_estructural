@@ -3,8 +3,8 @@
 import { h, meter, icono, boton, aviso, dialogo, bajar, subir, memoria, quieto, mate } from './ui.js';
 import { cargarMotor } from './motor.js';
 import { bloques, dibujo, figura } from './grafico.js';
-import { exportar, aNumero } from './exportar.js';
 import { controles } from './diagramas.js';
+import { exportar, aNumero } from './exportar.js';
 
 const LETRA = '"Fira Sans", sans-serif';
 // los textos de la app hablan de teclas de la calculadora: aquí se dicen con palabras
