@@ -10,7 +10,7 @@ export function controles(d, cambia, tamano) {
   const c = h('section.diagr', { 'aria-label': 'Cómo se ve el diagrama' });
   if (!def) c.append(segm('Diagrama', [['relleno', 'Relleno'], ['rayado', 'Rayado'], ['linea', 'Solo línea']], d.forma, (forma) => cambia({ forma })));
   c.append(segm('Escala', [[false, 'Automática'], [true, 'Fija']], d.fija, (fija) => cambia({ fija })));
-  const txt = (v) => (v === undefined || v === null ? '' : def ? `${cab}: ${num(v, 3)} veces` : `${cab} ${num(v, 3)} ${d.u}`);
+  const txt = (v) => (v === undefined || v === null ? 'Este resultado es cero en toda la estructura.' : def ? `${cab}: ${num(v, 3)} veces` : `${cab} ${num(v, 3)} ${d.u}`);
   if (d.fija) {
     const er = h('p.error', { hidden: true, role: 'alert' });
     const pone = (x) => { const mal = !(x > 0); er.hidden = !mal; er.textContent = mal ? 'Escriba un número mayor que 0' : ''; inp.setAttribute('aria-invalid', mal); if (!mal) cambia({ v: x }); };

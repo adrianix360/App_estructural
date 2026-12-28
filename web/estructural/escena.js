@@ -205,9 +205,10 @@ export function escena(m, T, o) {
         }
         gd += `<path d="${d}" fill="none" stroke="${cs}" stroke-width="2.5" stroke-linejoin="round"/>`;
       }
-      if (dia.val && (o.amp ?? 1) >= 1) for (const k of q.ex) if (Math.abs(k.v) > 1e-6 * mx) R.push([Math.abs(k.v), () => { const [px, py] = pt(k.x, k.v), si = Math.sign(k.v) * sg; rot(px - s * si * 14, py - c * si * 12 + 4, num(k.v * U[diag === 'M' ? 'momento' : 'fuerza'].f), k.v > 0 ? COL.pos : COL.neg, Math.abs(k.v) > mx * 0.999, Math.abs(s) > 0.7 ? (s * si > 0 ? 'd' : 'i') : 'm'); }]);
+      if (dia.val && (o.amp ?? 1) >= 1) for (const k of q.ex) if (Math.abs(k.v) > 1e-6 * mx) R.push([Math.abs(k.v), () => { const [px, py] = pt(k.x, k.v), si = Math.sign(k.v) * sg; rot(px - s * si * 14, py - c * si * 12 + 4, num(k.v * U[diag === 'M' ? 'momento' : 'fuerza'].f), k.v > 0 ? COL.pos : COL.neg, Math.abs(k.v) > mx * 0.999, Math.abs(s) > 0.7 ? (s * si > 0 ? 'd' : 'i') : 'm'); }, `${num(k.v, 4)} ${pt(k.x, k.v).map(Math.round)}`]);
     });
-    R.sort((a, b) => b[0] - a[0]).forEach((r) => r[1]());
+    const ya = new Set();                                                // dos barras que llegan al mismo punto con el mismo valor: un solo rótulo
+    R.sort((a, b) => b[0] - a[0]).forEach((r) => { if (r[2]) { if (ya.has(r[2])) return; ya.add(r[2]); } r[1](); });
     if (mx <= 1e-9) gt += `<text x="${(o.W || 400) / 2}" y="40" text-anchor="middle" class="rot neg" fill="${c0}">No hay ${diag === 'M' ? 'momentos' : diag === 'V' ? 'cortantes' : 'fuerzas axiales'} en esta estructura</text>`;
   } else if (diag === 'def') {
     const es = escalaDe(m, T, o.R, 'def', dia) / T.k * (o.amp ?? 1);

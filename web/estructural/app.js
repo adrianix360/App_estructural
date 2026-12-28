@@ -3,7 +3,7 @@ import { h, meter, icono, boton, aviso, dialogo, elegir, leerNum, num, bajar, su
 import { cargarMotor } from '../comun/motor.js';
 import { bloques } from '../comun/grafico.js';
 import { controles } from '../comun/diagramas.js';
-import { DIA, escalaDe, escena, encajar, miniatura, apoyo, flecha, giro, limites, COL, maxAbs, maxDef } from './escena.js';
+import { DIA, escalaDe, porSigno, escena, encajar, miniatura, apoyo, flecha, giro, limites, COL, maxAbs, maxDef } from './escena.js';
 
 const raiz = document.getElementById('app');
 const ancho = matchMedia('(min-width: 1000px)');
@@ -192,7 +192,7 @@ svg.addEventListener('wheel', (e) => { e.preventDefault(); const p = pos(e); zoo
 function trazar(a, b) { const n0 = E.m.barras.length; if (hacer('barra', a.x, a.y, b.x, b.y, barraTipo) && n0 === 0) aviso('Bien. Ahora ponga los apoyos con el botón Apoyo'); }
 function toque(p, g) {
   const rn = g.tacto ? 26 : 15, i = cercaNodo(p, rn), b = cercaBarra(p, g.tacto ? 24 : 13);
-  if (vista === 'resultados') { leerEn(p, 70); return; }
+  if (vista === 'resultados') { const q = R.estado === 'ok' && cercaBarra(p, g.tacto ? 30 : 16); if (q) verBarra(q.e, q.x); else leerEn(p, 70); return; }
   if (tool === 'sel') { sel = i >= 0 ? { t: 'nodo', i } : b ? { t: 'barra', i: b.e } : null; pintar(); panel(); lado.scrollTop = 0; }
   else if (tool === 'barra') { const q = iman(p, g.tacto); if (!inicio) { inicio = q; pintar(); panel(); } else { const a = inicio; inicio = null; goma = null; if (a.x === q.x && a.y === q.y) { pintar(); panel(); } else trazar(a, q); } }
   else if (tool === 'apoyo') { if (i < 0) return aviso('Toque un nodo (los círculos) para poner el apoyo'); if (apoyoTipo === 'inclinado') pedirAngulo(i); else if (apoyoTipo === 'resorte') pedirResorte(i); else hacer('apoyo', i + 1, apoyoTipo); }
@@ -381,6 +381,43 @@ function ctrlDiagrama() {
   }, (f) => { dia.tam = f; amp = 1; guardar(); pintar(); z.pon(escalaVista()); });
   return z;
 }
+// una barra con todos sus diagramas y un cursor común, como la ventana de barra de SAP2000
+function verBarra(e, x0) {
+  const AN = 640, AL = 104, MX = 14, FI = [['N', 'Axial', 'fuerza'], ['V', 'Cortante', 'fuerza'], ['M', 'Momento', 'momento'], ['def', 'Desplazamiento transversal', 'desp']];
+  const zona = h('div.vbarra'), d = dialogo({ titulo: 'Barra', clase: 'medio', cuerpo: zona, pie: [boton('Barra anterior', 'atras', () => ver(e - 1), 'btn'), boton('Barra siguiente', 'sigue', () => ver(e + 1), 'btn')] });
+  function ver(k, x = null) {
+    const n = E.m.barras.length; e = (k + n) % n;
+    const b = E.m.barras[e], r = R.barras[e], px = (t) => MX + (AN - 2 * MX) * t / b.L, dl = [];
+    for (let i = 0; i < r.d.length; i += 3) dl.push(r.d[i], r.c * r.d[i + 2] - r.s * r.d[i + 1]);
+    const mayor = { def: [0, 0] }; for (let i = 0; i < dl.length; i += 2) if (Math.abs(dl[i + 1]) > Math.abs(mayor.def[1])) mayor.def = [dl[i], dl[i + 1]];
+    for (const q of ['N', 'V', 'M']) mayor[q] = r[q].ex.reduce((a, z) => (Math.abs(z.v) > Math.abs(a[1]) ? [z.x, z.v] : a), [0, 0]);
+    const cur = [], lee = {};
+    const filas = FI.map(([q, nom, cant]) => {
+      const p = q === 'def' ? dl : r[q].p, m = Math.abs(mayor[q][1]), cero = m <= (q === 'def' ? 1e-12 : 1e-9 * Math.max(1, maxAbs(R, q))), abajo = q === 'M' ? -1 : 1, y = (v) => AL / 2 - (cero ? 0 : v / m * (AL / 2 - 8) * abajo);
+      let s = '';
+      if (!cero && q === 'def') { s = `<path d="M${dl.reduce((a, v, i) => a + (i % 2 ? ` ${y(v).toFixed(1)}` : `${i ? 'L' : ''}${px(v).toFixed(1)}`), '')}" fill="none" stroke="${COL.def}" stroke-width="3"/>`; }
+      else if (!cero) for (const t of porSigno(p)) if (t.s) { const c = t.s > 0 ? COL.pos : COL.neg; s += `<path d="M${px(t.p[0][0])} ${y(0)}${t.p.map((z) => `L${px(z[0]).toFixed(1)} ${y(z[1]).toFixed(1)}`).join('')}L${px(t.p[t.p.length - 1][0])} ${y(0)}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2"/>`; }
+      const g = h('div.vb-g', { html: `<svg viewBox="0 0 ${AN} ${AL}" aria-hidden="true"><path d="M${MX} ${AL / 2}H${AN - MX}" stroke="${COL.tinta}" stroke-width="3"/>${s}<path class="cur" d="M0 0V${AL}" stroke="${COL.tinta}" stroke-width="1.5" stroke-dasharray="4 3"/></svg>` });
+      cur.push(g.querySelector('.cur')); lee[q] = h('b');
+      const va = (ev) => { const c = g.getBoundingClientRect(); pon(((ev.clientX - c.left) / c.width * AN - MX) / (AN - 2 * MX) * b.L); };
+      g.addEventListener('pointerdown', (ev) => { g.setPointerCapture(ev.pointerId); va(ev); }); g.addEventListener('pointermove', (ev) => { if (ev.buttons || ev.pointerType === 'mouse') va(ev); });
+      return h('div.vb-f', null, h('div.vb-t', null, h('span', null, nom), h('span', null, lee[q], ' ' + U[cant].u)), g);
+    });
+    const des = h('input', { type: 'range', min: '0', max: String(b.L), step: 'any', 'aria-label': 'Punto de la barra', oninput: () => pon(+des.value) });
+    const inp = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': `Distancia desde el nodo ${b.ni}`, onkeydown: (ev) => { if (ev.key === 'Enter') inp.blur(); }, onchange: () => { const v = leerNum(inp.value); pon(v === null ? x : v / U.long.f); } });
+    function pon(v) {
+      x = Math.max(0, Math.min(b.L, v)); const z = api('en', e + 1, x), w = { N: z.N, V: z.V, M: z.M, def: z.v };
+      for (const c of cur) c.setAttribute('transform', `translate(${px(x)})`);
+      for (const [q, , c] of FI) lee[q].textContent = num(Math.abs(w[q]) < (q === 'def' ? 1e-12 : 1e-9 * Math.max(1, maxAbs(R, q))) ? 0 : w[q] * U[c].f);
+      des.value = x; inp.value = String(+(x * U.long.f).toPrecision(4));
+    }
+    d.caja.querySelector('h2').textContent = `Barra ${e + 1}, del nodo ${b.ni} al ${b.nj}`;
+    const foco = mayor[diag] ? diag : 'M';
+    meter(zona, h('div.vb-x', null, h('span', null, 'Punto x ='), h('div.entrada', null, inp, h('span.uni', null, U.long.u)), h('div.nums.txt', null, [[`Nodo ${b.ni}`, 0], [`Mayor ${{ N: 'axial', V: 'cortante', M: 'momento', def: 'desplazamiento' }[foco]}`, mayor[foco][0]], [`Nodo ${b.nj}`, b.L]].map(([t, v]) => h('button', { type: 'button', onclick: () => pon(v) }, t)))), des, filas);
+    pon(x ?? mayor[foco][0]);
+  }
+  ver(e, x0);
+}
 function panelRes() {
   const L = [];
   if (R.estado !== 'ok') { L.push(h('h2', null, R.estado === 'vacio' ? 'Nada que calcular todavía' : 'No se puede calcular'), h('p', null, R.estado === 'vacio' ? 'Dibuje la estructura o empiece con una lista.' : R.mecanismo ? 'La estructura se puede mover libremente. Agregue apoyos o barras, o quite rótulas.' : R.msg), R.nodo && h('p.guia', null, `Revise cerca del nodo ${R.nodo}.`), boton('Volver al dibujo', 'barra', () => ir('dibujo'), 'btn fuerte')); return meter(lado, h('div.cont', null, L)); }
@@ -391,11 +428,11 @@ function panelRes() {
   else {
     const c = diag === 'M' ? 'momento' : 'fuerza', n = { N: 'Fuerza axial', V: 'Fuerza cortante', M: 'Momento flector' }[diag], mx = maxAbs(R, diag);
     let q = null; R.barras.forEach((b, e) => b[diag].ex.forEach((x) => { if (!q || Math.abs(x.v) > Math.abs(q.v)) q = { ...x, e }; }));
-    L.push(h('h2', null, n), mx > 1e-9 && h('p', null, 'Mayor valor: ', h('b', { style: `color:${COL[diag]}` }, val(c, q.v)), ` en la barra ${q.e + 1}, a ${val('long', q.x, 3)} del nodo ${E.m.barras[q.e].ni}`), mx > 1e-9 && ctrlDiagrama(),
+    L.push(h('h2', null, n), mx > 1e-9 && h('p', null, 'Mayor valor: ', h('b', { style: `color:${q.v > 0 ? COL.pos : COL.neg}` }, val(c, q.v)), ` en la barra ${q.e + 1}, a ${val('long', q.x, 3)} del nodo ${E.m.barras[q.e].ni}`), mx > 1e-9 && ctrlDiagrama(),
       tab(['Barra', `Mínimo (${U[c].u})`, `Máximo (${U[c].u})`], R.barras.map((b, e) => { const v = b[diag].ex.map((x) => x.v); return [e + 1, nz(Math.min(...v), U[c].f, mx), nz(Math.max(...v), U[c].f, mx)]; })),
       h('p.ayuda', null, { N: 'Positiva: tensión (T). Negativa: compresión (C).', V: 'Se dibuja hacia arriba si es positivo.', M: 'Se dibuja del lado en tensión de la barra.' }[diag]));
   }
-  L.push(h('p.guia', null, icono('info', 20), h('span', null, 'Toque o recorra una barra para leer valores en cualquier punto.')), boton('Ver cómo se calcula', 'pasos', () => ir('pasos'), 'btn fuerte'));
+  L.push(h('p.guia', null, icono('info', 20), h('span', null, 'Toque una barra para ver todos sus diagramas, o recórrala para leer valores.')), boton('Ver cómo se calcula', 'pasos', () => ir('pasos'), 'btn fuerte'));
   meter(lado, h('div.cont', null, L));
 }
 
