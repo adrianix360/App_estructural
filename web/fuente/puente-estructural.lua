@@ -223,3 +223,78 @@ function API.abrir(t)
   ED.importar({ modelo = t.modelo, props = t.props }); Mem.modelo_cambiado(); Mem.invalidar()
   return true
 end
+
+-- ---------------------------------------------------------------- tablas para exportar (n = partes en que se lee cada barra)
+function API.exportar(n)
+  local P = require("core.poly")
+  local L, hoja = HOJAS()
+  local m, r = ED.m, API.resolver()
+  local function K(c, v) return v and v * U.factor(c) end
+  local function e(s, c) return s .. " (" .. U.etiqueta(c) .. ")" end
+  local AP = { libre = "Sin apoyo", articulado = "Articulado", rodilloX = "Rodillo", rodilloY = "Rodillo en pared", empotrado = "Empotrado", guiaX = "Guía horizontal", guiaY = "Guía vertical", inclinado = "Rodillo inclinado", resorte = "Resorte", otro = "Otro" }
+  local TB = { portico = "Marco", cercha = "Cercha", rigida = "Rígida", resorte = "Resorte" }
+  local f = hoja("Nodos", { "Nodo", e("X", "long"), e("Y", "long"), "Apoyo", "Ángulo (°)", e("kx", "rig"), e("ky", "rig"), e("k giro", "rigrot"), e("Asentamiento X", "desp"), e("Asentamiento Y", "desp"), e("Giro impuesto", "giro") }, "Coordenadas y apoyos")
+  for i, q in ipairs(m.nodos) do
+    local a = q.apoyo or {}
+    f(i, K("long", q.x), K("long", q.y), AP[ED.apoyo_tipo(q.apoyo)], a.ang, K("rig", a.kx), K("rig", a.ky), K("rigrot", a.kr), K("desp", a.dx), K("desp", a.dy or a.dn), K("giro", a.drz))
+  end
+  f = hoja("Barras", { "Barra", "Nodo i", "Nodo j", e("Longitud", "long"), "Tipo", e("E", "E"), e("A", "A"), e("I", "I"), "Rótula en i", "Rótula en j" }, "Conectividad y propiedades")
+  for i, b in ipairs(m.barras) do f(i, b.ni, b.nj, K("long", ED.longitud(m, i)), TB[b.tipo] or b.tipo, K("E", b.E), K("A", b.A), K("I", b.I), b.rot_i and "Sí" or "No", b.rot_j and "Sí" or "No") end
+  f = hoja("Cargas en nodos", { "Nodo", e("FX", "fuerza"), e("FY", "fuerza"), e("M", "momento") }, "Fuerzas positivas a la derecha y hacia arriba; momento positivo antihorario")
+  for i, q in ipairs(m.nodos) do local c = q.carga; if c then f(i, K("fuerza", c.fx), K("fuerza", c.fy), K("momento", c.mz)) end end
+  f = hoja("Cargas en barras", { "Barra", "Tipo", "Dirección", e("Desde", "long"), e("Hasta", "long"), "Valor inicial", "Valor final", "Unidad" }, "Posiciones medidas desde el nodo i")
+  local DI = { GX = "Global X", GY = "Global Y", L = "Perpendicular a la barra", LX = "A lo largo de la barra" }
+  for i, b in ipairs(m.barras) do
+    for _, c in ipairs(b.cargas or {}) do
+      local a, z = K("long", c.a), K("long", c.b)
+      if c.t == "P" then f(i, "Fuerza", DI[c.dir], a, nil, K("fuerza", c.p), nil, U.etiqueta("fuerza"))
+      elseif c.t == "Pi" then f(i, "Fuerza inclinada", string.format("%.6g° desde X", c.ang), a, nil, K("fuerza", c.p), nil, U.etiqueta("fuerza"))
+      elseif c.t == "M" then f(i, "Momento", "Antihorario", a, nil, K("momento", c.m), nil, U.etiqueta("momento"))
+      elseif c.t == "w" then f(i, "Repartida", DI[c.dir], a, z, K("dist", c.w1), K("dist", c.w2), U.etiqueta("dist"))
+      elseif c.t == "wp" then f(i, "Repartida por proyección", c.proy == "H" and "Hacia abajo, por largo horizontal" or "Hacia la derecha, por largo vertical", a, z, K("dist", c.w1), K("dist", c.w2), U.etiqueta("dist"))
+      elseif c.t == "m" then f(i, "Momento repartido", "Antihorario", a, z, K("fuerza", c.m), K("fuerza", c.m), U.etiqueta("momento") .. "/" .. U.lu)
+      elseif c.t == "T" then
+        local al = string.format("α = %.6g 1/°C", c.alfa or 1.2e-5)
+        f(i, "Temperatura uniforme", al, nil, nil, K("temp", c.du), nil, U.etiqueta("temp"))
+        if (c.dg or 0) ~= 0 then f(i, "Diferencia de temperatura entre caras", al .. (c.h and string.format(", peralte %.6g %s", K("long", c.h), U.lu) or ""), nil, nil, K("temp", c.dg), nil, U.etiqueta("temp")) end
+      elseif c.t == "err" then f(i, "Error de fabricación", "A lo largo de la barra", nil, nil, K("desp", c.d), nil, U.etiqueta("desp")) end
+    end
+  end
+  if r.estado ~= "ok" then return { hojas = L, falta = r.estado == "mal" and r.msg or nil, uni = U.actual } end
+  local res = Res.res
+  local kd, kg, ed, eg = U.factor("desp"), U.factor("giro"), U.etiqueta("desp"), U.etiqueta("giro")
+  if res.rel then kd, kg, ed, eg = U.rel("desp"), U.rel("giro"), "×1/EI", "×1/EI" end
+  f = hoja("Desplazamientos", { "Nodo", "UX (" .. ed .. ")", "UY (" .. ed .. ")", "Giro (" .. eg .. ")" }, "Ejes globales; giro positivo antihorario")
+  for i in ipairs(m.nodos) do local d = res.d[i]; if d then f(i, d.ux * kd, d.uy * kd, d.rz and d.rz * kg) end end
+  f = hoja("Reacciones", { "Nodo", e("RX", "fuerza"), e("RY", "fuerza"), e("M", "momento") }, "Ejes globales; momento positivo antihorario")
+  for i in ipairs(m.nodos) do local q = res.reac[i]; if q then f(i, K("fuerza", q.rx), K("fuerza", q.ry), K("momento", q.mz)) end end
+  f = hoja("Esfuerzos en barras", { "Barra", e("x", "long"), e("N", "fuerza"), e("V", "fuerza"), e("M", "momento"), "Desplaz. axial (" .. ed .. ")", "Deflexión (" .. ed .. ")", "Giro (" .. eg .. ")" }, "x desde el nodo i. N positiva en tensión. Donde hay una carga puntual salen dos filas: antes y después. Desplazamientos en ejes de la barra")
+  for i in ipairs(m.barras) do
+    local b = res.barras[i]
+    for t, q in ipairs(b.tramos) do
+      local X = { q.x0 }
+      for k = 0, n do local x = b.L * k / n; if x > q.x0 + 1e-9 * b.L and x < q.x1 - 1e-9 * b.L then X[#X + 1] = x end end
+      X[#X + 1] = q.x1
+      local sig = b.tramos[t + 1]
+      for k, x in ipairs(X) do
+        local N, V, M = P.eval(q.N, x), P.eval(q.V, x), P.eval(q.M, x)
+        local igual = false                                       -- el final de un tramo se repite solo si hay un salto
+        if sig and k == #X then
+          local tol = 1e-9 * (abs(N) + abs(V) + abs(M)) + 1e-9
+          igual = abs(P.eval(sig.N, x) - N) < tol and abs(P.eval(sig.V, x) - V) < tol and abs(P.eval(sig.M, x) - M) < tol
+        end
+        if not igual then f(i, K("long", x), K("fuerza", N), K("fuerza", V), K("momento", M), P.eval(q.u, x) * kd, P.eval(q.y, x) * kd, P.eval(q.th, x) * kg) end
+      end
+    end
+  end
+  f = hoja("Máximos por barra", { "Barra", "Esfuerzo", "Máximo", e("x del máximo", "long"), "Mínimo", e("x del mínimo", "long"), "Unidad" }, "Valores extremos exactos de N, V y M")
+  for i in ipairs(m.barras) do
+    for _, k in ipairs({ "N", "V", "M" }) do
+      local a, z
+      for _, q in ipairs(Esf.extremos(res, i, k)) do if not a or q.val > a.val then a = q end; if not z or q.val < z.val then z = q end end
+      local c = k == "M" and "momento" or "fuerza"
+      if a then f(i, k, K(c, a.val), K("long", a.x), K(c, z.val), K("long", z.x), U.etiqueta(c)) end
+    end
+  end
+  return { hojas = L, uni = U.actual }
+end
