@@ -178,7 +178,7 @@ export async function iniciar(cfg) {
   addEventListener('pagehide', guardar);
 
   // ---------------------------------------------------------------- lienzo
-  const abajo = () => (ancho.matches ? (cfg.iconos ? 12 : 62) : S.res ? 116 : 58) / k + (!ancho.matches && S.modo && S.modo !== '3D' ? 34 : 0);
+  const abajo = () => (ancho.matches ? (cfg.iconos ? 12 : 62) : S.res ? 116 : 58) / k + (!ancho.matches && S.modo && S.modo !== '3D' && zVistas.offsetHeight > 60 ? 34 : 0);
   function medir() {
     const r = (dos ? lz : lienzo).getBoundingClientRect(); if (r.width < 20 || r.height < 20) return;
     if (Math.round(r.width) === W && Math.round(r.height) === H) return;
