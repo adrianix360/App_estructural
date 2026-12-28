@@ -44,7 +44,7 @@ export function aviso(txt, accion) {
 }
 
 // diálogo: en teléfono sube desde abajo, en pantallas grandes va al centro. Devuelve { cerrar }
-export function dialogo({ titulo, cuerpo, pie, clase = '', alCerrar }) {
+export function dialogo({ titulo, cuerpo, pie, clase = '', alCerrar, antes }) {
   const previo = document.activeElement;
   const caja = h('div.dlg' + (clase ? '.' + clase : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo, tabindex: '-1' },
     h('header', null, h('h2', null, titulo), h('button.redondo', { type: 'button', 'aria-label': 'Cerrar', onclick: () => cerrar() }, icono('x'))),
@@ -61,7 +61,7 @@ export function dialogo({ titulo, cuerpo, pie, clase = '', alCerrar }) {
   };
   let vivo = true;
   function cerrar() {
-    if (!vivo) return;
+    if (!vivo || (antes && !antes())) return;          // antes() puede pedir confirmación y detener el cierre
     vivo = false;
     fondo.classList.add('sale');
     setTimeout(() => fondo.remove(), 180);

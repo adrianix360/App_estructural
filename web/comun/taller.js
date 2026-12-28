@@ -144,7 +144,10 @@ export async function iniciar(cfg) {
   }
   const alterna = () => { if (anim) { parar(); hacer('quieto'); } else mueve(); };
 
-  const dedos = new Map(); let ge = null, cola = null;
+  const dedos = new Map(); let ge = null, cola = null, largo = false;
+  // cfg.info(x, y, dedo) abre la información del objeto que está ahí: clic derecho o pulsación larga
+  const pulsaLargo = (q) => setTimeout(() => { if (ge === q && q.t === 'toque' && dedos.size === 1 && (S.res || S.tool === 'sel') && cfg.info(q.x, q.y, true)) { q.t = 'fin'; largo = true; } }, 550);
+  lz.addEventListener('touchend', (e) => { if (largo) e.preventDefault(); largo = false; });  // que al soltar no se toque nada del diálogo
   const pos = (e) => { const r = lz.getBoundingClientRect(); return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; };
   const enCola = (f) => { const v = !cola; cola = f; if (v) requestAnimationFrame(() => { const q = cola; cola = null; q(); }); };
   const deLinea = () => !S.res && (cfg.lineas || []).includes(S.tool);
@@ -152,7 +155,7 @@ export async function iniciar(cfg) {
     if (S.tarea) return;
     try { lz.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
     const p = pos(e); dedos.set(e.pointerId, p); lz.focus({ preventScroll: true });
-    if (dedos.size === 1) ge = { t: 'toque', x: p.x, y: p.y, ux: p.x, uy: p.y, b: e.button, dedo: e.pointerType !== 'mouse' };
+    if (dedos.size === 1) { ge = { t: 'toque', x: p.x, y: p.y, ux: p.x, uy: p.y, b: e.button, dedo: e.pointerType !== 'mouse' }; if (ge.dedo && cfg.info) pulsaLargo(ge); }
     else if (dedos.size === 2) { if (ge && ge.t === 'trazo') hacer('suelta'); const [a, b] = [...dedos.values()]; ge = { t: 'pinza', d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; }
   });
   lz.addEventListener('pointermove', (e) => {
@@ -181,6 +184,7 @@ export async function iniciar(cfg) {
     ge = null;
     if (cancela) return;
     if (q.t === 'toque' && q.b === 0) hacer('toque', q.x, q.y, q.dedo);
+    else if (q.t === 'toque' && q.b === 2 && cfg.info) cfg.info(q.x, q.y, false);
     else if (q.t === 'trazo') { hacer('toque', p.x, p.y); if (S.tool !== 'sel') hacer('suelta'); }
   };
   lz.addEventListener('pointerup', (e) => suelta(e)); lz.addEventListener('pointercancel', (e) => suelta(e, true));
@@ -346,6 +350,7 @@ export async function iniciar(cfg) {
   zTit.hidden = true;
   new ResizeObserver(medir).observe(lienzo);
   medir();
+  if (cfg.alIniciar) cfg.alIniciar({ api, hacer, menu, pone });
   if (!previo) comenzar();
   Object.assign(window, { __taller: { api, get k() { return k; }, px: (n) => { const p = api('donde', n), r = lz.getBoundingClientRect(); return [r.x + p.x * k, r.y + p.y * k]; }, hacer, menu, get S() { return S; }, M, cfg } });
 }

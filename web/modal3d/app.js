@@ -1,11 +1,14 @@
 // app.js - Modal 3D: botones y textos de la app sobre la pantalla común de dibujo (comun/taller.js).
 import { iniciar } from '../comun/taller.js';
+import { conectarTablas } from '../comun/tablas.js';
 
 const A = (n, i, g, it, x) => ({ n, i, m: [g, it], ...x });
+const tablas = conectarTablas();
 
 iniciar({
   id: 'modal3d', nom: 'Modal 3D', lienzo: 'Dibujo de la estructura en tres dimensiones',
   deshacer: ['Modelo', 'Deshacer', 'Rehacer'], borrar: ['Asignar', 'Borrar'], resultado: ['Análisis', 'Modos de vibración'], pasos: ['Result.', 'Procedimiento...'],
+  alIniciar: tablas.alIniciar, info: tablas.info,
   lineas: ['barra'], comp: ['Result.', 'Láminas...'], fuente: 'Modo, caso o combinación',
   vistas: (s) => (s.tipo === 'XZ' ? [['3D', '3D'], ['XZ', 'Frente']] : s.tipo === 'XY' ? [['3D', '3D'], ['XY', 'Planta']] : [['3D', '3D'], ['XY', 'Planta'], ['XZ', 'Frente'], ['YZ', 'Lado']]),
   herr: [
@@ -32,7 +35,7 @@ iniciar({
     A('Copiar', 'copiar', 'Asignar', 'Copiar...'), A('Borrar', 'borrar', 'Asignar', 'Borrar', { pel: true }),
   ],
   definir: () => [
-    ['Medidas, secciones y materiales', [A('Ejes y pisos', 'ventana', 'Modelo', 'Ejes y pisos...'), A('Secciones', 'seccion', 'Modelo', 'Secciones...'), A('Materiales', 'datos', 'Modelo', 'Materiales...'), A('Espesores de losas', 'losa', 'Modelo', 'Espesores...'), A('Nodo por coordenadas', 'punto', 'Modelo', 'Nudo exacto...'), A('Elegir por tipo', 'mano', 'Asignar', 'Seleccionar por tipo...')]],
+    ['Medidas, secciones y materiales', [{ n: 'Editar en tablas', i: 'exportar', fn: tablas.abrir, larga: true }, A('Ejes y pisos', 'ventana', 'Modelo', 'Ejes y pisos...'), A('Secciones', 'seccion', 'Modelo', 'Secciones...'), A('Materiales', 'datos', 'Modelo', 'Materiales...'), A('Espesores de losas', 'losa', 'Modelo', 'Espesores...'), A('Nodo por coordenadas', 'punto', 'Modelo', 'Nudo exacto...'), A('Elegir por tipo', 'mano', 'Asignar', 'Seleccionar por tipo...')]],
     ['Cargas y sismo', [A('Casos de carga', 'carga', 'Modelo', 'Casos de carga...'), A('Combinaciones', 'mas', 'Modelo', 'Combinaciones...'), A('Combinaciones con sismo', 'mas', 'Modelo', 'Combinaciones con sismo...'), A('Masa sísmica', 'datos', 'Modelo', 'Masa sísmica...'), A('Espectro y norma', 'resultado', 'Análisis', 'Espectro y norma...'), A('P-Delta', 'signo', 'Análisis', 'P-Delta...'), A('Opciones de cálculo', 'datos', 'Análisis', 'Opciones de cálculo...')]],
     ['Vibraciones sin dibujar', [A('Un grado de libertad', 'onda', 'Análisis', 'Vibraciones (1 GDL)...'), A('Edificio de corte', 'onda', 'Análisis', 'Edificio de corte...')]],
   ],
@@ -47,6 +50,7 @@ iniciar({
   ayuda: ['#1. Arme la estructura', 'Lo más rápido es empezar con el edificio de la lista y cambiar vanos, pisos y luces. También puede dibujar: pase a Planta, Frente o Lado, elija Barra y arrastre de un punto a otro de la cuadrícula.', 'Para losas y muros, toque dentro de un cuadro de la cuadrícula en una vista plana. Las flechas junto al nombre cambian de piso o de eje.',
     '#2. Gire y acerque', 'En 3D, arrastre para girar. Con dos dedos, o con la rueda del ratón, mueve y acerca el dibujo.',
     '#3. Asigne', 'Con Elegir, toque nodos, barras o losas: el panel muestra los botones para ponerles apoyo, carga, sección o espesor.',
+    'Con clic derecho (o dejando el dedo puesto) sobre un nodo o una barra ve sus datos, cargas y resultados.', 'Editar en tablas (ctrl+E) muestra el modelo como hojas de cálculo: se escribe, se pega desde Excel y se pulsa Aplicar.',
     '#4. Vea los resultados', 'Modos anima cada forma de vibrar y da su periodo y masa efectiva. Sismo usa el espectro de la norma que escoja. Deformada, Reacciones, Axial, Cortante y Momento muestran el caso o la combinación elegidos. Toque una barra para leer sus esfuerzos.', 'El panel elige la componente (axial, cortantes, torsión y momentos 2-2 y 3-3), el relleno, los valores y la escala. La automática se ajusta a cada resultado; con la fija usted escribe cuánto vale 1 m del dibujo y así compara casos.', 'Paso a paso muestra las matrices y las cuentas del análisis.',
     '#5. Diseño con sismo', 'En Cargas y sismo, Combinaciones con sismo: excentricidad accidental, parte de la otra dirección, f1 y el tipo de cada caso (CP, CT, CT de techo o empuje). Envolvente de diseño aplica las combinaciones del artículo 6.2.1 del Código Sísmico de Costa Rica 2010, con fR = 1, y muestra máximos y mínimos. Las láminas no se combinan con sismo.',
     '#Signos', 'Axial positivo es tensión. El momento se dibuja del lado en tensión. El eje 1 va a lo largo de la barra, el 2 hacia arriba en vigas y hacia X en columnas.'],
