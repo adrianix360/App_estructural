@@ -1,2 +1,6 @@
 /* estilo.css - Colores de la App Estructural (la pantalla está en comun/editor.css) */
 :root { --acento: #b0392e; --acento-osc: #7f241c; --acento-cl: #fbe9e6; --acento-2: #f3b9b1; --fondo: #f5f3f2; }
+/* ventana de una barra */
+.vbarra { display: grid; gap: 12px; } .vbarra input[type="range"] { width: 100%; height: 32px; margin: 0; padding: 0 1%; box-sizing: border-box; accent-color: var(--acento); }
+.vb-x { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .vb-x .entrada { width: 130px; }
+.vb-f { border: 1px solid var(--linea); border-radius: var(--r2); overflow: hidden; } .vb-t { display: flex; justify-content: space-between; gap: 12px; padding: 6px 14px; background: var(--fondo); font-weight: 500; } .vb-t b { font-weight: 600; } .vb-g { cursor: ew-resize; touch-action: pan-y; } .vb-g svg { display: block; width: 100%; height: auto; }

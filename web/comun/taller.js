@@ -3,6 +3,7 @@
 import { h, meter, icono, boton, aviso, dialogo, bajar, subir, memoria, quieto, mate } from './ui.js';
 import { cargarMotor } from './motor.js';
 import { bloques, dibujo, figura } from './grafico.js';
+import { controles } from './diagramas.js';
 import { exportar, aNumero } from './exportar.js';
 
 const LETRA = '"Fira Sans", sans-serif';
@@ -234,7 +235,8 @@ export async function iniciar(cfg) {
       if (cfg.comp && r.comp !== undefined) c.append(lista('Qué se muestra en las láminas', INI.comp, r.comp + 1, (i) => { menu(...cfg.comp); hacer('elige', i); }));
       if (['li', 'tren'].includes(r.que)) c.append(h('label.linea-c', null, h('span', null, 'Mover la carga por el carril'), h('input', { type: 'range', min: '0', max: '1', step: '0.005', oninput: (e) => { S = api('lugar', +e.target.value); L = S.L; dibuja(); titulo(); } })));
       if (['li', 'tren', 'env'].includes(r.que)) c.append(boton(r.que === 'tren' ? 'Ver el desglose' : 'Ver la tabla', 'pasos', () => hacer('detalle_res'), 'btn fuerte'));
-      if (['def', 'N', 'V', 'M', 'V2', 'V3', 'M2', 'M3', 'T'].includes(r.que) && !cfg.sinEscala) c.append(h('label.linea-c', null, h('span', null, 'Tamaño del dibujo'), h('input', { type: 'range', min: '-2', max: '2', step: '0.1', value: String(Math.log2(r.f || 1)), oninput: (e) => solo('escala', 2 ** +e.target.value) })));
+      if (cfg.componentes && cfg.componentes.some((q) => q.que === r.que)) c.append(h('div.campo', null, h('span.etq', null, 'Componente'), h('div.comps', { role: 'group', 'aria-label': 'Componente' }, cfg.componentes.map((q) => h('button', { type: 'button', 'aria-pressed': String(q.que === r.que), onclick: () => menu(...q.m) }, q.n)))));
+      if (r.dia) { const z = controles(r.dia, (q) => hacer('diagrama', q), (f) => { const q = solo('escala', f); if (q.dia) z.pon(q.dia.v); }); c.append(z); }
       if (r.que === 'def') c.append(boton(anim ? 'Detener el movimiento' : 'Animar la deformada', anim ? 'x' : 'resultado', alterna, 'btn suave'));
       c.append(h('p.guia', null, icono('mano', 20), cfg.pista));
       for (const [t, Q, abre] of cfg.resultados(S)) { if (abre && abiertos[t] === undefined) abiertos[t] = true; c.append(grupo(t, acts(Q))); }
