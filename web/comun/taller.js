@@ -5,6 +5,7 @@ import { cargarMotor } from './motor.js';
 import { bloques, dibujo, figura } from './grafico.js';
 import { controles } from './diagramas.js';
 import { exportar, aNumero } from './exportar.js';
+import { caso, siglas, ayudaTaller, columna, simbolos, leyenda, verGlosario } from './terminos.js';
 
 const LETRA = '"Fira Sans", sans-serif';
 // los textos de la app hablan de teclas de la calculadora: aquí se dicen con palabras
@@ -77,7 +78,7 @@ export async function iniciar(cfg) {
   const nav = h('nav.partes', { 'aria-label': 'Partes de la app' }, [['dibujo', 'Dibujar', 'barra', () => S.res && hacer('modelar')], ['resultados', 'Resultados', 'resultado', () => !S.res && menu(...cfg.resultado)], ['pasos', 'Paso a paso', 'pasos', () => menu(...cfg.pasos)]].map(([c, n, i, fn]) => h('button', { type: 'button', 'data-k': c, onclick: fn }, icono(i), h('span', null, n))));
   const ACC = [[cfg.empezar || 'Plantillas', 'nuevo', comenzar], ['Unidades', 'unidades', () => menu('Archivo' in M && M.Archivo.includes('Unidades...') ? 'Archivo' : 'Ver', 'Unidades...')], ['Imprimir o PDF', 'imprimir', () => { dibuja(3); setTimeout(() => { print(); dibuja(); }, 60); }],
     ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', () => { bajar(`${cfg.id}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }],
-    ['Abrir archivo', 'abrir', () => subir((t) => { try { S = api('abrir', JSON.parse(t)); aviso('Archivo abierto'); pone(S); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })], ['Guía rápida', 'info', guia]];
+    ['Abrir archivo', 'abrir', () => subir((t) => { try { S = api('abrir', JSON.parse(t)); aviso('Archivo abierto'); pone(S); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })], ['Qué significa cada sigla', 'info', siglario], ['Guía rápida', 'info', guia]];
   const M = api('menus');
   raiz.replaceChildren(h('header.barra', null, h('a.volver', { href: cfg.volver || '../' }, icono('atras'), h('span', null, cfg.volverTxt || 'Apps')), h('div.titulo', null, cfg.nom), nav,
     h('div.acc', null, ACC.map((a, i) => h('button.' + (i < 2 ? 'solo-ancho' : 'solo-extra'), { type: 'button', onclick: a[2] }, icono(a[1]), h('span', null, a[0]))),
@@ -226,7 +227,8 @@ export async function iniciar(cfg) {
   const accion = (a) => h('button' + (a.pel ? '.pel' : '') + (a.larga ? '.larga' : ''), { type: 'button', onclick: () => (a.fn ? a.fn(api, hacer) : menu(...a.m)) }, icono(a.i || 'sigue', 20), a.n);
   const acts = (Q) => h('div.acts', null, Q.map(accion));
   const grupo = (n, ...c) => h('details.mas', { open: !!abiertos[n], ontoggle: (e) => { abiertos[n] = e.target.open; } }, h('summary', null, h('span', null, n), icono('abajo')), c);
-  const lista = (txt, ops, sel, fn) => h('label.linea-c', null, h('span', null, txt), h('select', { onchange: (e) => fn(+e.target.value + 1) }, ops.map((o, i) => h('option', { value: String(i), selected: i === sel - 1 }, o))));
+  const deCaso = (ops, sel) => { const t = siglas(ops[sel - 1] || ''); return /[+*]|\d(CP|CT|CS)/.test(ops[sel - 1] || '') && t && h('p.nota-l', null, t); };   // qué suma la combinación elegida
+  const lista = (txt, ops, sel, fn) => h('label.linea-c', null, h('span', null, txt), h('select', { onchange: (e) => fn(+e.target.value + 1) }, ops.map((o, i) => h('option', { value: String(i), selected: i === sel - 1 }, caso(o)))));
   function panel() {
     const r = S.res, n = S.sel ? S.sel.n + S.sel.b + S.sel.l : 0;
     const firma = JSON.stringify([r && { ...r, sub: 0 }, S.sel, S.tool, S.sub, S.casos, S.caso, S.v, S.tipo, S.nn > 0, S.nb > 0, S.inc, S.cond, S.uni, !!anim]);
@@ -235,7 +237,7 @@ export async function iniciar(cfg) {
     const sel1 = JSON.stringify([S.sel, S.tool, !!r]), arriba = sel1 === selAntes ? lado.scrollTop : 0, c = h('div.cont');
     if (r) {
       c.append(h('h2', null, 'Resultados'));
-      if (r.fuentes && r.fuentes.length) c.append(lista(cfg.fuente || 'Caso o combinación', r.fuentes, r.k, (i) => hacer('caso', i)));
+      if (r.fuentes && r.fuentes.length) c.append(lista(cfg.fuente || 'Caso o combinación', r.fuentes, r.k, (i) => hacer('caso', i)), deCaso(r.fuentes, r.k) || '');
       if (cfg.comp && r.comp !== undefined) c.append(lista('Qué se muestra en las láminas', INI.comp, r.comp + 1, (i) => { menu(...cfg.comp); hacer('elige', i); }));
       if (['li', 'tren'].includes(r.que)) c.append(h('label.linea-c', null, h('span', null, 'Mover la carga por el carril'), h('input', { type: 'range', min: '0', max: '1', step: '0.005', oninput: (e) => { S = api('lugar', +e.target.value); L = S.L; dibuja(); titulo(); } })));
       if (['li', 'tren', 'env'].includes(r.que)) c.append(boton(r.que === 'tren' ? 'Ver el desglose' : 'Ver la tabla', 'pasos', () => hacer('detalle_res'), 'btn fuerte'));
@@ -285,16 +287,16 @@ export async function iniciar(cfg) {
       const vals = () => sale;
       const previa = () => { const d = api('previa', vals(), 200, 150); if (!d) return; if (!svg) caja.append(svg = dibujo(d)); else dibujo(d, svg); };
       const C = q.campos.map((c, i) => {
-        const et = limpio(c.etq), id = `f${q.id}-${i}`;
+        const et = limpio(c.etq), id = `f${q.id}-${i}`, ay = ((t) => t && h('small.ayuda', null, t))(ayudaTaller(cfg.id, et));
         if (c.tipo === 'opcion') {
           sale[i + 1] = c.opt;
-          if (c.ops.length <= 3 && c.ops.join('').length < 34) { const z = h('div.segm', { role: 'group', 'aria-label': et }, c.ops.map((t, j) => h('button', { type: 'button', 'aria-pressed': j + 1 === c.opt, onclick: (e) => { for (const b of z.children) b.setAttribute('aria-pressed', b === e.currentTarget); cambia(i, j + 1); } }, limpio(t)))); return h('div.fcampo' + (c.ops.join('').length > 14 || c.ops.length > 2 ? '.ancho' : ''), null, h('span', null, et), z); }
-          return h('label.fcampo.ancho', null, h('span', null, et), h('select', { onchange: (e) => cambia(i, +e.target.value) }, c.ops.map((t, j) => h('option', { value: String(j + 1), selected: j + 1 === c.opt }, limpio(t)))));
+          if (c.ops.length <= 3 && c.ops.join('').length < 34) { const z = h('div.segm', { role: 'group', 'aria-label': et }, c.ops.map((t, j) => h('button', { type: 'button', 'aria-pressed': j + 1 === c.opt, onclick: (e) => { for (const b of z.children) b.setAttribute('aria-pressed', b === e.currentTarget); cambia(i, j + 1); } }, limpio(t)))); return h('div.fcampo' + (c.ops.join('').length > 14 || c.ops.length > 2 ? '.ancho' : ''), null, h('span', null, et), z, ay); }
+          return h('label.fcampo.ancho', null, h('span', null, et), h('select', { onchange: (e) => cambia(i, +e.target.value) }, c.ops.map((t, j) => h('option', { value: String(j + 1), selected: j + 1 === c.opt }, caso(limpio(t))))), ay);
         }
         const texto = c.tipo === 'texto';
         const e = h('input', { id, type: 'text', inputmode: texto ? null : 'decimal', value: c.val, autocomplete: 'off', spellcheck: 'false', maxlength: String(Math.max(c.largo || 24, 24)), oninput: () => cambia(i, e.value.replace(/−/g, '-')), onfocus: () => e.select() });
         const neg = !texto && (c.min === undefined || c.min < 0);
-        return h('div.fcampo' + (texto ? '.ancho' : ''), null, h('span', null, h('label', { for: id, html: mate(et) })), neg ? h('div.doble', null, e, h('button', { type: 'button', 'aria-label': 'Cambiar el signo', title: 'Cambiar el signo', onclick: () => { e.value = /^\s*-/.test(e.value) ? e.value.replace(/^\s*-/, '') : '-' + e.value; cambia(i, e.value); } }, icono('signo', 20))) : e);
+        return h('div.fcampo' + (texto ? '.ancho' : ''), null, h('span', null, h('label', { for: id, html: mate(et) })), neg ? h('div.doble', null, e, h('button', { type: 'button', 'aria-label': 'Cambiar el signo', title: 'Cambiar el signo', onclick: () => { e.value = /^\s*-/.test(e.value) ? e.value.replace(/^\s*-/, '') : '-' + e.value; cambia(i, e.value); } }, icono('signo', 20))) : e, ay);
       });
       const f = h('form.forma' + (caja ? '.con' : ''), { onsubmit: (e) => { e.preventDefault(); hacer('acepta', vals()); } }, h('div.fcampos', null, C), caja, h('button.vh', { type: 'submit', tabindex: '-1', 'aria-hidden': 'true' }, 'Aceptar'));
       o.msg = (t) => { zMal.hidden = !t; zMal.textContent = t ? limpio(t) : ''; if (t) zMal.scrollIntoView({ block: 'nearest' }); };
@@ -319,7 +321,8 @@ export async function iniciar(cfg) {
         const cierra = () => { if (sig.length) B.push(bloques(sig)); sig = []; };
         for (const b of r.L) if (b.t === 'dib') { cierra(); B.push(figura(b)); } else sig.push(b.s ? { ...b, s: palabra(b.s) } : b.t === 'tab' ? { ...b, cab: b.cab.map(palabra), filas: b.filas.map((f, i) => (b.mal && b.mal.includes(i) ? { ...f, mal: true, length: f.length } : f)).map((f) => (Array.isArray(f) ? f : Object.assign(Array.from(f), { mal: true }))) } : b);
         cierra();
-        meter(zona, B);
+        const P = simbolos(r.L.map((b) => (b.t === 'tab' ? { ...b, cab: b.cab.map(palabra) } : b)), (s) => columna(cfg.id, s));
+        meter(zona, B, leyenda('Qué significa cada símbolo', P));
       }
     };
     const ir = (i) => { act = i; [...tira.children].forEach((b, j) => b.setAttribute('aria-pressed', j === i - 1)); tira.children[i - 1]?.scrollIntoView({ block: 'nearest', inline: 'center' }); try { muestra(api('pestana', i)); } catch (e) { console.error(e); meter(zona, h('p', null, limpio(e.message))); } o.d && o.d.caja.querySelector('.dlg-cuerpo').scrollTo(0, 0); };
@@ -345,6 +348,7 @@ export async function iniciar(cfg) {
       return Object.assign(r.hojas.map((t) => ({ nom: palabra(t.nom), nota: t.nota && palabra(t.nota), cab: t.cab.map(palabra), filas: t.filas.map((f) => f.map((v) => (cfg.id === 'redes' ? aNumero(v === '-' ? null : v) : v)).map((v) => (typeof v === 'string' ? palabra(v) : v))) })), { falta: r.falta && `Solo se exporta una parte. ${limpio(r.falta).replace(/ \(tecla \w\)/, '')}` });
     } });
   }
+  function siglario() { dialogo({ titulo: 'Qué significa cada sigla', clase: 'medio', cuerpo: verGlosario(cfg.id) }); }
   function guia() { dialogo({ titulo: 'Guía rápida', clase: 'medio', cuerpo: h('div', null, cfg.ayuda.map((t) => (t.startsWith('#') ? h('h3', null, t.slice(1)) : h('p', null, t))), h('p.nota-l', null, 'Elaborada por Adrián Castro Ramírez. Los resultados deben revisarse con criterio profesional antes de usarse.')) }); }
 
   zTit.hidden = true;

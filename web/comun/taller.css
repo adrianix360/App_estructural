@@ -27,3 +27,6 @@ body.editor .nota-l { color: var(--tinta2); font-size: .9375rem; }
 @media (min-width: 620px) and (max-width: 999px) { .acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .forma.con { grid-template-columns: 1fr; } .forma.con .vprev { order: -1; max-height: 34dvh; display: grid; place-items: center; z-index: 1; } .forma.con .vprev svg { max-height: 33dvh; } .forma.con .fcampos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 380px) { .fcampos, .forma.con .fcampos { grid-template-columns: 1fr; } }
+.fcampo > .ayuda { color: var(--tinta2); font-size: .875rem; font-weight: 400; line-height: 1.35; }
+/* nombre, dato y ayuda van en los mismos renglones en las dos columnas */
+.fcampos { align-items: start; row-gap: 6px; } .fcampo { grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; padding-bottom: 8px; } .fcampo > span:first-child { align-self: end; }

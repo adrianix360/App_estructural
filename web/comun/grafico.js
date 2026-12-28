@@ -203,13 +203,14 @@ export function figura(d, op = {}) {
 export function ampliar(titulo, d) { dialogo({ titulo, clase: 'grande', cuerpo: figura(d, { alto: Math.max(260, Math.min(620, innerHeight - 230)) }) }); }
 
 // ---------------------------------------------------------------- textos del motor: títulos, datos, fórmulas, tablas y comprobaciones
-export function bloques(L) {
+/** nota(k): significado de un resultado que no trae su propia nota (opcional). */
+export function bloques(L, nota) {
   const z = h('div.bloques');
   let dl = null, pasoN = null;
   const pon = (e) => { dl = null; (pasoN || z).append(e); };
   for (const b of L) {
     if (b.t === 'h') { dl = null; pasoN = h('section', null, h('h3', { html: mate(b.s) })); z.append(pasoN); }
-    else if (b.t === 'd') { if (!dl) { const n = h('div.valores'); pon(n); dl = n; } dl.append(h('div', null, h('span.k', { html: mate(b.k) }), h('span.v', { html: mate(b.v) }), b.n && h('span.n', { html: mate(b.n) }))); }
+    else if (b.t === 'd') { if (!dl) { const n = h('div.valores'); pon(n); dl = n; } dl.append(h('div', null, h('span.k', { html: mate(b.k) }), h('span.v', { html: mate(b.v) }), ((n) => n && h('span.n', { html: mate(n) }))(b.n || nota?.(b.k)))); }
     else if (b.t === 'p' || b.t === 'teo') pon(h('p' + (b.t === 'teo' ? '.teo' : ''), { html: mate(b.s) }));
     else if (b.t === 'form') pon(h('div.formula', { html: mate(b.s) }));
     else if (b.t === 'sus') pon(h('div.sust', { html: mate(b.s) }));

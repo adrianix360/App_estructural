@@ -35,7 +35,7 @@ iniciar({
   ],
   definir: (s) => [
     ['Fórmula, agua y unidades', [A('Fórmula, agua y altitud', 'onda', 'Definir', 'Fórmula, agua y altitud...', { larga: true }), A('Elegir por tipo', 'mano', 'Dibujar', 'Seleccionar por tipo...'), A('Elegir con ventana', 'ventana', 'Dibujar', 'Selección por ventana')], true],
-    [`Hallar un dato${s.inc || s.cond ? ` (${s.inc} incógnita${s.inc === 1 ? '' : 's'}, ${s.cond} condici${s.cond === 1 ? 'ón' : 'ones'})` : ''}`, [A('Incógnita', 'buscar', 'Condic.', 'Incógnita...'), A('Condición', 'bien', 'Condic.', 'Condición...'), A('Relación entre datos', 'signo', 'Condic.', 'Restricción...'), A('Ver o quitar', 'datos', 'Condic.', 'Ver, cambiar o quitar...')]],
+    [`Hallar un dato${s.inc || s.cond ? ` (${s.inc} incógnita${s.inc === 1 ? '' : 's'}, ${s.cond} condici${s.cond === 1 ? 'ón' : 'ones'})` : ''}`, [A('Incógnita', 'buscar', 'Condic.', 'Incógnita...'), A('Condición', 'bien', 'Condic.', 'Condición...'), A('Restricción de diseño', 'signo', 'Condic.', 'Restricción...'), A('Ver o quitar', 'datos', 'Condic.', 'Ver, cambiar o quitar...')]],
   ],
   resultados: (s) => [
     ['En los nodos', [A('Presión', 'carga', 'Ver', 'Presión en nudos'), A('Carga H', 'onda', 'Ver', 'Carga H en nudos')], true],
