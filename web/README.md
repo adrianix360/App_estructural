@@ -6,6 +6,7 @@ Versión para computadora, tableta y teléfono de las apps. Los cálculos los ha
 - `materiales/`: copia de la app de estudio del repo `pryecto_materiales`, con la estética de las demás (`fuente/materiales.css`) y fechas de examen que pone cada estudiante (`fuente/materiales-fechas.js`). No se edita: se rehace con `python3 -I web/fuente/materiales.py <clon>`.
 - `comun/`: piezas compartidas. `modulos.js` es la pantalla de las apps por temas (Canales, Suelos, Suelos II, Fluidos I y II, Irrigaciones) y `taller.js` la de dibujo (Pórticos, Modal 3D y redes). Estructural tiene la suya.
 - `fuente/`: puentes entre el Lua y la página, y `construir.py`, con la lista de apps y los archivos Lua que usa cada una.
+- `videos/`: video de uso de cada app (MP4, portada y subtítulos), que `videos.js` abre desde la página de entrada. La narración se generó con [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), un modelo de inteligencia artificial.
 
 Después de cambiar el código Lua de una app: `python3 -I web/fuente/construir.py`
 
