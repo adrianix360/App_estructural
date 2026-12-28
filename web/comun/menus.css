@@ -1,0 +1,72 @@
+/* menus.css - Barra de menús, barra de iconos, barra de estado y marco de dos vistas (comun/menus.js).
+   Usa los colores, la letra y las formas de base.css: cada app fija su --acento. */
+.sbarra, .iconos, .estadob { display: none; flex: none; background: var(--hoja); border-bottom: 1px solid var(--linea); }
+
+.sbarra button { min-height: 34px; padding: 2px 9px; border-radius: var(--r2); font-weight: 500; font-size: .9375rem; white-space: nowrap; }
+.sbarra button[aria-expanded="true"] { background: var(--acento); color: #fff; }
+@media (hover: hover) { .sbarra button:not([aria-expanded="true"]):hover { background: var(--acento-cl); } }
+.sbarra button:focus-visible { outline-offset: -3px; } .sbarra button[aria-expanded="true"]:focus-visible { outline-color: #fff; }
+
+.smenu { position: fixed; z-index: 50; min-width: 230px; max-width: min(440px, calc(100vw - 8px)); max-height: calc(100dvh - 8px); overflow: auto; padding: 5px; background: var(--hoja); border: 1px solid var(--linea2); border-radius: var(--r); box-shadow: 0 10px 30px rgb(0 0 0 / .18); font-size: .9375rem; }
+.sm-lista { display: grid; }
+.sm-lista button { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 3px 10px 3px 4px; border-radius: 6px; text-align: left; line-height: 1.25; }
+.sm-lista button:focus { background: var(--acento-cl); outline: 2px solid var(--acento); outline-offset: -2px; }
+.sm-lista button.no { color: #6d7883; }
+.sm-ck { flex: none; width: 1.1em; text-align: center; font-weight: 600; color: var(--acento); }
+.sm-n { flex: 1; } .sm-sub { color: var(--tinta2); }
+.smenu kbd, .sm-atajos kbd { font: 500 .8125rem var(--letra); color: var(--tinta2); white-space: nowrap; }
+.smenu kbd { padding-left: 14px; }
+.smenu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--linea); }
+/* renglón fijo para decir por qué no se puede: no mueve las órdenes */
+.sm-nota { min-height: 2.6em; margin-top: 4px; padding: 5px 8px 0; border-top: 1px solid var(--linea); font-size: .875rem; line-height: 1.3; color: var(--ojo); width: 0; min-width: 100%; }
+
+.iconos { align-items: center; padding: 3px 4px; overflow: hidden; }
+.ic-gr { display: flex; flex: none; } .ic-gr + .ic-gr { margin-left: 3px; padding-left: 3px; border-left: 1px solid var(--linea); }
+.iconos button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r2); color: var(--acento-osc); }
+.iconos button[aria-pressed="true"] { background: var(--acento); color: #fff; }
+.iconos button.no { color: var(--linea2); cursor: default; }
+@media (hover: hover) { .iconos button:not([aria-pressed="true"]):not(.no):hover { background: var(--acento-cl); } }
+
+.estadob { align-items: center; gap: 16px; min-height: 34px; padding: 2px 12px; border-bottom: 0; border-top: 1px solid var(--linea); font-size: .875rem; }
+.es-txt { flex: 1; min-width: 0; line-height: 1.3; } .es-xyz { line-height: 1.3; text-align: right; }
+.es-uni { display: flex; align-items: center; gap: 8px; flex: none; font-weight: 500; }
+.es-uni select { min-height: 28px; padding: 0 6px; border: 1.5px solid var(--linea2); border-radius: 6px; background: var(--hoja); }
+
+@media (min-width: 1000px) {
+  .sbarra { display: flex; flex-wrap: wrap; padding: 2px 6px; }
+  .iconos, .estadob { display: flex; }
+  .con-menus .barra .acc.de-menus { display: none; }
+  .con-menus .barra .partes { margin-left: auto; }
+  /* lo que ya está en la barra de iconos no se repite sobre el dibujo */
+  .con-menus .lienzo .zoom, .con-menus .lienzo .vistas, .con-menus .lienzo .diags { display: none; }
+  .con-menus .uni-p { display: none; }
+}
+@media (min-width: 1000px) and (max-width: 1099px) { .iconos button { width: 37px; } }
+
+/* dos vistas: títulos en la primera fila (los dos del mismo alto) y los lienzos en la segunda */
+.lienzo.dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 5px 8px; padding: 4px; background: var(--fondo); }
+.lienzo.dos .plano { min-width: 0; min-height: 0; background: #fff; outline: 3px solid var(--linea); outline-offset: 0; }
+.lienzo.dos .plano.act { outline-color: var(--acento); }
+.vtit { height: 5.6em; overflow: auto; padding: 3px 8px; border-radius: var(--r2) var(--r2) 0 0; background: var(--hoja); border: 1px solid var(--linea); font-size: .875rem; line-height: 1.3; }
+.vtit b { display: block; font-weight: 600; } .vtit small { display: block; font-size: .8125rem; color: var(--tinta2); }
+.vtit.act { background: var(--acento); border-color: var(--acento); color: #fff; } .vtit.act small { color: #fff; }
+@media (min-width: 1500px) { .vtit { height: 4.2em; } }
+/* con dos vistas la barra de herramientas no se quita en resultados: así las ventanas no cambian de tamaño al pasar de una a otra */
+@media (min-width: 1000px) { body.dos[data-v] .herr { display: flex; } }
+
+/* menús en un diálogo (pantallas angostas) y lista de atajos */
+.sm-dlg summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 600; }
+.sm-dlg details[open] > summary .ico { transform: rotate(180deg); }
+.sm-menu + .sm-menu { border-top: 1px solid var(--linea); }
+.sm-menu > .lista { padding-bottom: 12px; }
+.sm-gr { border: 1.5px solid var(--linea); border-radius: var(--r2); padding: 0 12px; } .sm-gr > .lista { padding-bottom: 10px; }
+.sm-dlg .opcion { min-height: 48px; } .sm-dlg .opcion small { display: block; font-weight: 400; color: var(--tinta2); font-size: .875rem; }
+.sm-dlg .opcion:disabled { cursor: default; color: #6d7883; }
+.sm-atajos { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 8px 18px; margin: 0; } .sm-atajos dd { margin: 0; }
+@media print { .sbarra, .iconos, .estadob { display: none !important; } .vtit { height: auto; color: #000; background: #fff; } .vtit small { color: #000; } }
+/* con letra grande del navegador: la columna de herramientas crece con la letra y los botones del panel pasan a una columna */
+@media (max-width: 619px), (min-width: 1000px) { .con-menus .acts { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); } }
+@media (min-width: 1241px) { body.con-menus .mesa { grid-template-columns: 6rem minmax(0, 1fr) 372px; } }
+@media (min-width: 1000px) and (max-width: 1240px) { body.con-menus .mesa { grid-template-columns: 5.25rem minmax(0, 1fr) 330px; } }
+@media (min-width: 1241px) { body.con-menus[data-v="resultados"] .mesa { grid-template-columns: minmax(0, 1fr) 372px; } body.con-menus.dos[data-v="resultados"] .mesa { grid-template-columns: 6rem minmax(0, 1fr) 372px; } }
+@media (min-width: 1000px) and (max-width: 1240px) { body.con-menus[data-v="resultados"] .mesa { grid-template-columns: minmax(0, 1fr) 330px; } body.con-menus.dos[data-v="resultados"] .mesa { grid-template-columns: 5.25rem minmax(0, 1fr) 330px; } }

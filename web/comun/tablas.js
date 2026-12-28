@@ -41,7 +41,7 @@ export function conectarTablas() {
     }
     function pregunta(sigue) {
       mensaje('ojo', h('span', null, 'Hay cambios sin aplicar en esta tabla.'), h('div.tb-preg', null,
-        boton('Aplicar y seguir', 'bien', () => { if (aplica()) sigue(); }, 'btn fuerte'),
+        boton('Aplicar y seguir', 'bien', () => { if (aplica(sigue)) sigue(); }, 'btn fuerte'),
         boton('Descartar cambios', 'borrar', () => { filas = []; mensaje(''); sigue(); }, 'btn peligro'),
         boton('Seguir editando', null, () => mensaje(''), 'btn')));
     }
@@ -215,9 +215,11 @@ export function conectarTablas() {
       const n = filas.filter((f) => f.borrar).length;
       mensaje('', ...(n ? [h('span', null, `${n} filas tachadas se borran al pulsar «Aplicar».`)] : []));
     }
-    function aplica() {
+    function aplica(sigue) {
       const q = filas.filter(cambiada);
       if (!q.length) { mensaje('', h('span', null, 'No hay cambios que aplicar.')); return true; }
+      // con el modelo bloqueado se pregunta antes; si acepta, se aplica y sigue lo que se iba a hacer
+      if (cx.bloqueado?.(() => { if (aplica(sigue) && sigue) sigue(); })) return false;
       let r;
       try { r = cx.api('tabla_aplicar', T.id, q.map((f) => (f.borrar ? { k: f.k, borrar: true } : { k: f.k, v: f.v })), T.sello); } catch (e) { console.error(e); mensaje('mal', h('span', null, 'No se pudo aplicar: ' + e.message)); return false; }
       if (r.errores) {

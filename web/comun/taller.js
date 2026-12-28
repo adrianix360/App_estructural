@@ -5,6 +5,7 @@ import { cargarMotor } from './motor.js';
 import { bloques, dibujo, figura } from './grafico.js';
 import { controles } from './diagramas.js';
 import { exportar, aNumero } from './exportar.js';
+import { barraMenus, barraIconos, barraEstado, dialogoMenus, dialogoAtajos, atajos, avisoBloqueo, marcoVistas, buscarOrden } from './menus.js';
 import { caso, siglas, ayudaTaller, columna, simbolos, leyenda, verGlosario } from './terminos.js';
 
 const LETRA = '"Fira Sans", sans-serif';
@@ -66,7 +67,10 @@ export async function iniciar(cfg) {
 
   // ---------------------------------------------------------------- estado y armazón
   let S = {}, L = [], W = 0, H = 0, k = 1.4, tg, anim = null, ultimo = null, abiertos = {}, panelAntes = '', selAntes = '', enRes = false, guardado = -1;
-  const lz = h('canvas.plano', { role: 'application', tabindex: '0', 'aria-label': cfg.lienzo || 'Dibujo de la estructura' }), g = lz.getContext('2d');
+  const nuevoLienzo = (n) => h('canvas.plano', { role: 'application', tabindex: '0', 'aria-label': (cfg.lienzo || 'Dibujo de la estructura') + n });
+  let lz = nuevoLienzo(''), g = lz.getContext('2d');   // el lienzo activo (con dos vistas cambia)
+  const LZ = cfg.dosVistas ? [lz, nuevoLienzo(', ventana derecha')] : [lz];
+  let dos = false, otro = null, Lo = [], MV = null, PM = null, sinAnim = false;   // otro: el lienzo inactivo y su dibujo
   const zTit = h('div.tit'), zVacio = h('div.sin'), zVistas = h('div.vistas', { hidden: !cfg.vistas, role: 'group', 'aria-label': 'Punto de vista' }), zDiag = h('div.diags', { role: 'group', 'aria-label': 'Resultado que se muestra' });
   const zOcup = h('div.ocupado', { hidden: true, role: 'status' });
   const mini = (n, i, fn) => h('button', { type: 'button', 'aria-label': n, title: n, onclick: fn }, icono(i));
@@ -74,15 +78,19 @@ export async function iniciar(cfg) {
   const zoomB = h('div.zoom', { role: 'group', 'aria-label': 'Vista' }, bDes, bReh, mini('Acercar', 'mas', () => solo('zoom', 1.3)), mini('Alejar', 'menos', () => solo('zoom', 1 / 1.3)), mini('Ver todo', 'ajustar', () => hacer('encuadrar', abajo())));
   const herr = h('div.herr', { role: 'toolbar', 'aria-label': 'Herramientas de dibujo' }, cfg.herr.map((q) => h('button', { type: 'button', onclick: () => (q.lista ? elegirHerr(q) : usar(q.m)) }, icono(q.i, 24), h('span', null, q.n))));
   const lienzo = h('div.lienzo', null, lz, zTit, zVistas, zVacio, zoomB, zDiag, zOcup);
+  if (cfg.dosVistas) MV = marcoVistas(lienzo, LZ);
   const lado = h('aside.lado', { 'aria-label': 'Opciones' });
   const nav = h('nav.partes', { 'aria-label': 'Partes de la app' }, [['dibujo', 'Dibujar', 'barra', () => S.res && hacer('modelar')], ['resultados', 'Resultados', 'resultado', () => !S.res && menu(...cfg.resultado)], ['pasos', 'Paso a paso', 'pasos', () => menu(...cfg.pasos)]].map(([c, n, i, fn]) => h('button', { type: 'button', 'data-k': c, onclick: fn }, icono(i), h('span', null, n))));
-  const ACC = [[cfg.empezar || 'Plantillas', 'nuevo', comenzar], ['Unidades', 'unidades', () => menu('Archivo' in M && M.Archivo.includes('Unidades...') ? 'Archivo' : 'Ver', 'Unidades...')], ['Imprimir o PDF', 'imprimir', () => { dibuja(3); setTimeout(() => { print(); dibuja(); }, 60); }],
-    ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', () => { bajar(`${cfg.id}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); }],
-    ['Abrir archivo', 'abrir', () => subir((t) => { try { S = api('abrir', JSON.parse(t)); aviso('Archivo abierto'); pone(S); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } })], ['Qué significa cada sigla', 'info', siglario], ['Guía rápida', 'info', guia]];
+  const guardarArchivo = () => { bajar(`${cfg.id}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(api('guardar'))); aviso('Archivo guardado en las descargas de su equipo'); };
+  const abrirArchivo = () => subir((t) => { try { S = api('abrir', JSON.parse(t)); aviso('Archivo abierto'); pone(S); } catch (e) { aviso(e instanceof SyntaxError ? 'Ese archivo no se puede leer. Elija uno guardado con esta app.' : e.message); } });
+  const imprimir = () => { dibuja(3); setTimeout(() => { print(); dibuja(); }, 60); };
+  const ACC = [[cfg.empezar || 'Plantillas', 'nuevo', comenzar], ['Unidades', 'unidades', () => menu('Archivo' in M && M.Archivo.includes('Unidades...') ? 'Archivo' : 'Ver', 'Unidades...')], ['Imprimir o PDF', 'imprimir', imprimir],
+    ['Exportar datos', 'exportar', sacar], ['Guardar archivo', 'guardar', guardarArchivo],
+    ['Abrir archivo', 'abrir', abrirArchivo], ['Qué significa cada sigla', 'info', siglario], ['Guía rápida', 'info', guia]];
   const M = api('menus');
   raiz.replaceChildren(h('header.barra', null, h('a.volver', { href: cfg.volver || '../' }, icono('atras'), h('span', null, cfg.volverTxt || 'Apps')), h('div.titulo', null, cfg.nom), nav,
-    h('div.acc', null, ACC.map((a, i) => h('button.' + (i < 2 ? 'solo-ancho' : 'solo-extra'), { type: 'button', onclick: a[2] }, icono(a[1]), h('span', null, a[0]))),
-      h('button.menu', { type: 'button', 'aria-label': 'Más opciones', onclick: () => { const Q = ancho.matches ? ACC.slice(2) : ACC, d = dialogo({ titulo: 'Opciones', cuerpo: h('div.lista', null, Q.map((a) => h('button.opcion', { type: 'button', onclick: () => { d.cerrar(); a[2](); } }, h('span', null, a[0]), icono(a[1])))) }); } }, icono('menu')))),
+    h('div.acc' + (cfg.menus ? '.de-menus' : ''), null, ACC.map((a, i) => h('button.' + (i < 2 ? 'solo-ancho' : 'solo-extra'), { type: 'button', onclick: a[2] }, icono(a[1]), h('span', null, a[0]))),
+      h('button.menu', { type: 'button', 'aria-label': 'Más opciones', onclick: () => { if (PM) return dialogoMenus(PM.menus, PM.ctx); const Q = ancho.matches ? ACC.slice(2) : ACC, d = dialogo({ titulo: 'Opciones', cuerpo: h('div.lista', null, Q.map((a) => h('button.opcion', { type: 'button', onclick: () => { d.cerrar(); a[2](); } }, h('span', null, a[0]), icono(a[1])))) }); } }, icono('menu')))),
   h('main.mesa', null, herr, lienzo, lado));
 
   // ---------------------------------------------------------------- hablar con el motor
@@ -92,7 +100,11 @@ export async function iniciar(cfg) {
     pone(s);
     return true;
   }
-  const menu = (gr, it) => hacer('menu', gr, it);
+  // con resultados, las órdenes que cambian el modelo preguntan antes (cfg.bloqueo)
+  const desbloquear = (sigue) => avisoBloqueo(() => { if (hacer('desbloquear')) sigue?.(); }, sigue ? undefined : 'Desbloquear');
+  const frena = (si, sigue) => (si ? (desbloquear(sigue), true) : false);
+  const menu = (gr, it) => !frena(cfg.bloqueo?.(gr, it, S), () => menu(gr, it)) && hacer('menu', gr, it);
+  const elige = (q, i) => { if (!frena(cfg.bloqueoElige?.(q, i, S), () => hacer('elige', i))) hacer('elige', i); };
   function solo(...a) { const r = api(...a); if (r) { L = r.L; dibuja(); } return r; }
   const usar = (m) => (m === 'sel' ? hacer('modelar') : menu(...m));
   let turno = 0;
@@ -104,7 +116,7 @@ export async function iniciar(cfg) {
     if (W && !ancho.matches && !s.tarea && !!s.res !== enRes) { enRes = !!s.res; setTimeout(() => !S.tarea && !S.dlg && !S.vis && hacer('encuadrar', abajo()), 0); }
     document.body.dataset.v = v; document.body.dataset.t = !s.res && s.tool !== 'sel' ? 'dibuja' : 'elige';
     for (const b of nav.children) b.setAttribute('aria-pressed', b.dataset.k === v);
-    dibuja(); titulo(); botones(); panel(); refleja();
+    dibuja(); dibujaOtro(); titulo(); botones(); panel(); refleja(); PM?.pone(S);
     if (s.msg && s.msg !== ultimo && !(s.tool === 'sel' && CALLA.test(s.msg))) aviso(limpio(s.msg));
     ultimo = s.msg || null;
     if (s.ver !== guardado) { guardado = s.ver; clearTimeout(tg); tg = setTimeout(guardar, 400); }
@@ -113,34 +125,77 @@ export async function iniciar(cfg) {
       meter(zOcup, h('span', null, s.tarea.txt + '…'), h('progress', { max: 1, value: s.tarea.av }), boton('Cancelar', 'x', () => { turno++; hacer('cancelar'); }, 'btn'));
       const t = ++turno;
       setTimeout(() => t === turno && hacer('seguir'), 0);
-    } else if (s.res && s.res.que === 'def' && !anim && (s.anim || (s.res.fuente === 'modo' && !(antes.res && antes.res.fuente === 'modo'))) && !quieto()) mueve();
+    } else if (s.res && s.res.que === 'def' && !anim && !sinAnim && (s.anim || (s.res.fuente === 'modo' && !(antes.res && antes.res.fuente === 'modo'))) && !quieto()) mueve();
   }
   function guardar() { if (!S.nn && !previo) return; try { memoria.poner(CLAVE, { d: api('guardar') }); } catch (e) { console.warn(e); } }
   addEventListener('pagehide', guardar);
 
   // ---------------------------------------------------------------- lienzo
-  const abajo = () => (ancho.matches ? 62 : S.res ? 116 : 58) / k + (!ancho.matches && S.modo && S.modo !== '3D' ? 34 : 0);
+  const abajo = () => (ancho.matches ? (cfg.iconos ? 12 : 62) : S.res ? 116 : 58) / k + (!ancho.matches && S.modo && S.modo !== '3D' ? 34 : 0);
   function medir() {
-    const r = lienzo.getBoundingClientRect(); if (r.width < 20 || r.height < 20) return;
+    const r = (dos ? lz : lienzo).getBoundingClientRect(); if (r.width < 20 || r.height < 20) return;
     if (Math.round(r.width) === W && Math.round(r.height) === H) return;
     const primera = !W;
     W = Math.round(r.width); H = Math.round(r.height); k = W < 700 ? 1.3 : 1.42;
-    lz.style.width = W + 'px'; lz.style.height = H + 'px';
+    if (!dos) { lz.style.width = W + 'px'; lz.style.height = H + 'px'; }
     hacer('medida', W / k, H / k, abajo());
-    if (!primera) hacer('encuadrar', abajo());
+    if (!primera) { hacer('encuadrar', abajo()); dibujaOtro(true); }
   }
-  function dibuja(extra) {
+  function pinta(c, L, extra) {
     if (!W) return;
-    const d = extra || Math.min(3, devicePixelRatio || 1), a = Math.round(W * d), b = Math.round(H * d);
-    if (lz.width !== a || lz.height !== b) { lz.width = a; lz.height = b; }
+    const d = extra || Math.min(3, devicePixelRatio || 1), a = Math.round(W * d), b = Math.round(H * d), g = c.getContext('2d');
+    if (c.width !== a || c.height !== b) { c.width = a; c.height = b; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, a, b);
     g.setTransform(d * k, 0, 0, d * k, 0, -16 * d * k);
     pintarLienzo(g, L);
   }
+  function dibuja(extra) { pinta(lz, L, extra); if (extra && dos) pinta(otro, Lo, extra); }
+
+  // ---------------------------------------------------------------- dos vistas
+  const CLAVE_V = CLAVE + '-vistas';
+  let prefV = cfg.dosVistas ? memoria.leer(CLAVE_V) || {} : {};
+  const recuerdaV = (q) => { prefV = { ...prefV, ...q }; memoria.poner(CLAVE_V, prefV); };
+  function dibujaOtro(encuadrar) {
+    if (!dos || S.tarea) return;
+    const r = api('ventana_otra', !!encuadrar);
+    if (!r) return;
+    Lo = r.L; pinta(otro, Lo);
+    MV.titulo(otro, `${palabra(r.vista)} · ${palabra(r.cont)}`, r.sub && palabra(r.sub));
+    const lado = LZ.indexOf(lz);
+    if (lado !== prefV.lado || JSON.stringify(r.cam) !== JSON.stringify(prefV.otra)) recuerdaV({ otra: r.cam, lado });
+  }
+  // pasa a ser activa la ventana del lienzo c; devuelve true si cambió
+  function activa(c) {
+    if (!dos || c === lz || S.tarea) return false;
+    parar();
+    otro = lz; lz = c; g = lz.getContext('2d'); Lo = L;
+    MV.activa(lz);
+    sinAnim = true; panelAntes = ''; hacer('ventana_cambia'); sinAnim = false;
+    return true;
+  }
+  function ponDos(si, recordar = true) {
+    if (!cfg.dosVistas || S.tarea) return;
+    if (recordar) recuerdaV({ on: si });
+    si = !!si && ancho.matches;
+    if (si === dos) return PM?.pone(S);
+    parar();
+    if (si) {                                              // al recordarlas, la activa vuelve a su lado
+      const i = !recordar && prefV.lado === 1 ? 1 : 0;
+      lz = LZ[i]; g = lz.getContext('2d'); otro = LZ[1 - i];
+    }
+    dos = si;
+    document.body.classList.toggle('dos', si);
+    MV.mostrar(si, lz);
+    W = 0; H = 0;
+    if (!si) { api('dos', false); otro = null; }
+    medir();                                              // primero la medida de cada ventana
+    hacer('encuadrar', abajo());
+    if (si) { api('dos', true, prefV.otra || null); hacer('quieto'); }
+  }
   function parar() { cancelAnimationFrame(anim); anim = null; }
   function mueve() {
     const t0 = performance.now(); let u = 0;
-    const f = (t) => { if (t - u > 28) { u = t; const r = api('cuadro', Math.max(0, t - t0) || 0.001); if (!r) { anim = null; return; } L = r.L; dibuja(); if (r.t !== undefined) { const z = zTit.querySelector('small'); if (z) z.textContent = `t = ${r.t.toFixed(2)} s`; } } anim = requestAnimationFrame(f); };
+    const f = (t) => { if (t - u > 28) { u = t; const r = api('cuadro', Math.max(0, t - t0) || 0.001); if (!r) { anim = null; return; } L = r.L; dibuja(); if (r.t !== undefined) { const t = `t = ${r.t.toFixed(2)} s`; if (dos) MV.sub(lz, t); else { const z = zTit.querySelector('small'); if (z) z.textContent = t; } } } anim = requestAnimationFrame(f); };
     anim = requestAnimationFrame(f); panelAntes = ''; panel();
   }
   const alterna = () => { if (anim) { parar(); hacer('quieto'); } else mueve(); };
@@ -148,18 +203,21 @@ export async function iniciar(cfg) {
   const dedos = new Map(); let ge = null, cola = null, largo = false;
   // cfg.info(x, y, dedo) abre la información del objeto que está ahí: clic derecho o pulsación larga
   const pulsaLargo = (q) => setTimeout(() => { if (ge === q && q.t === 'toque' && dedos.size === 1 && (S.res || S.tool === 'sel') && cfg.info(q.x, q.y, true)) { q.t = 'fin'; largo = true; } }, 550);
-  lz.addEventListener('touchend', (e) => { if (largo) e.preventDefault(); largo = false; });  // que al soltar no se toque nada del diálogo
   const pos = (e) => { const r = lz.getBoundingClientRect(); return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; };
   const enCola = (f) => { const v = !cola; cola = f; if (v) requestAnimationFrame(() => { const q = cola; cola = null; q(); }); };
   const deLinea = () => !S.res && (cfg.lineas || []).includes(S.tool);
-  lz.addEventListener('pointerdown', (e) => {
+  const atiende = (c) => {
+  c.addEventListener('touchend', (e) => { if (largo) e.preventDefault(); largo = false; });  // que al soltar no se toque nada del diálogo
+  c.addEventListener('pointerdown', (e) => {
     if (S.tarea) return;
+    const recien = activa(c);                            // un toque en la ventana inactiva solo la activa
     try { lz.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
     const p = pos(e); dedos.set(e.pointerId, p); lz.focus({ preventScroll: true });
-    if (dedos.size === 1) { ge = { t: 'toque', x: p.x, y: p.y, ux: p.x, uy: p.y, b: e.button, dedo: e.pointerType !== 'mouse' }; if (ge.dedo && cfg.info) pulsaLargo(ge); }
+    if (dedos.size === 1) { ge = { t: 'toque', x: p.x, y: p.y, ux: p.x, uy: p.y, b: e.button, dedo: e.pointerType !== 'mouse', recien }; if (ge.dedo && cfg.info && !recien) pulsaLargo(ge); }
     else if (dedos.size === 2) { if (ge && ge.t === 'trazo') hacer('suelta'); const [a, b] = [...dedos.values()]; ge = { t: 'pinza', d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; }
   });
-  lz.addEventListener('pointermove', (e) => {
+  c.addEventListener('pointermove', (e) => {
+    if (c !== lz) return;
     const p = pos(e);
     if (!dedos.has(e.pointerId)) { if (e.pointerType === 'mouse' && !S.res && S.tool !== 'sel') enCola(() => cursor(p)); return; }
     dedos.set(e.pointerId, p);
@@ -170,12 +228,11 @@ export async function iniciar(cfg) {
       return;
     }
     if (ge.t === 'toque' && Math.hypot(p.x - ge.x, p.y - ge.y) > 5) {
-      if (deLinea() && ge.b === 0) { ge.t = 'trazo'; ge.ya = S.pts > 0; if (!ge.ya) hacer('toque', ge.x, ge.y); } else ge.t = ge.b === 0 ? 'arrastra' : 'mueve';
+      if (deLinea() && ge.b === 0 && !ge.recien) { ge.t = 'trazo'; ge.ya = S.pts > 0; if (!ge.ya) hacer('toque', ge.x, ge.y); } else ge.t = ge.b === 0 ? 'arrastra' : 'mueve';
     }
     if (ge.t === 'arrastra' || ge.t === 'mueve') enCola(() => { if (!ge || ge.ux === undefined) return; const dx = p.x - ge.ux, dy = p.y - ge.uy; ge.ux = p.x; ge.uy = p.y; solo(ge.t, dx, dy); });
     else if (ge.t === 'trazo') enCola(() => cursor(p));
   });
-  function cursor(p) { const r = api('cursor', p.x, p.y); if (r) { L = r.L; dibuja(); if (r.en) { const z = zTit.querySelector('small'); if (z) z.textContent = r.en; } } }
   const suelta = (e, cancela) => {
     if (!dedos.has(e.pointerId)) return;
     const p = pos(e); dedos.delete(e.pointerId);
@@ -184,13 +241,23 @@ export async function iniciar(cfg) {
     if (dedos.size) { ge = { t: 'fin' }; return; }
     ge = null;
     if (cancela) return;
-    if (q.t === 'toque' && q.b === 0) hacer('toque', q.x, q.y, q.dedo);
+    if (q.t === 'toque' && q.b === 0) { if (!q.recien) hacer('toque', q.x, q.y, q.dedo); }
     else if (q.t === 'toque' && q.b === 2 && cfg.info) cfg.info(q.x, q.y, false);
     else if (q.t === 'trazo') { hacer('toque', p.x, p.y); if (S.tool !== 'sel') hacer('suelta'); }
   };
-  lz.addEventListener('pointerup', (e) => suelta(e)); lz.addEventListener('pointercancel', (e) => suelta(e, true));
-  lz.addEventListener('wheel', (e) => { e.preventDefault(); const p = pos(e); solo('zoom', Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.0045), p.x, p.y); }, { passive: false });
-  lz.addEventListener('contextmenu', (e) => e.preventDefault());
+  c.addEventListener('pointerup', (e) => suelta(e)); c.addEventListener('pointercancel', (e) => suelta(e, true));
+  c.addEventListener('wheel', (e) => { e.preventDefault(); activa(c); const p = pos(e); solo('zoom', Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.0045), p.x, p.y); }, { passive: false });
+  c.addEventListener('contextmenu', (e) => e.preventDefault());
+  c.addEventListener('pointerleave', () => PM?.xyz(''));
+  };
+  function cursor(p) {
+    const r = api('cursor', p.x, p.y);
+    if (!r) return;
+    L = r.L; dibuja();
+    if (PM && ancho.matches) PM.xyz(S.modo !== '3D' && r.en);
+    else if (r.en) { const z = zTit.querySelector('small'); if (z) z.textContent = r.en; }
+  }
+  LZ.forEach(atiende);
   addEventListener('keydown', (e) => {
     if (document.querySelector('.velo') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
     const c = e.key.toLowerCase();
@@ -204,6 +271,13 @@ export async function iniciar(cfg) {
   // ---------------------------------------------------------------- textos y botones sobre el lienzo
   function titulo() {
     const r = S.res;
+    if (dos) {
+      zTit.hidden = true; zVacio.hidden = !!S.nn || S.tool !== 'sel';
+      const v = api('vista_titulo');
+      MV.titulo(lz, `${palabra(v.vista)} · ${palabra(v.cont)}`, r && limpio((r.sub || '').replace(/\s+(ENTER|izq\/der):?.*$/, '')));
+      if (!zVacio.hidden && !zVacio.firstChild) meter(zVacio, h('p', null, cfg.vacio), boton('Empezar con una lista', 'nuevo', comenzar, 'btn fuerte'));
+      return;
+    }
     zTit.hidden = false;
     if (r) meter(zTit, h('b', null, limpio(r.tit || '')), r.lo !== undefined ? h('div.esc', null, r.lo, r.col.map((c) => h('i', { style: `background:${c}` })), r.hi) : h('small', null, limpio((r.sub || cfg.pista || '').replace(/\s+(ENTER|izq\/der):?.*$/, ''))));
     else if (S.tool !== 'sel') meter(zTit, h('b', null, cfg.guia(S)), h('small', null, S.pts ? 'Toque otro punto, o arrastre' : ''));
@@ -212,6 +286,12 @@ export async function iniciar(cfg) {
     const vacio = !S.nn && S.tool === 'sel';
     zVacio.hidden = !vacio;
     if (vacio && !zVacio.firstChild) meter(zVacio, h('p', null, cfg.vacio), boton('Empezar con una lista', 'nuevo', comenzar, 'btn fuerte'));
+    if (PM && cfg.dosVistas && ancho.matches) {        // la barra de estado ya dice qué hay elegido y cómo dibujar
+      const v = api('vista_titulo');
+      if (!r) meter(zTit, h('b', null, S.nom || cfg.nom), h('small', null, palabra(v.vista)));
+      else zTit.append(h('small', null, palabra(v.vista)));
+      zTit.hidden = false;
+    }
   }
   function botones() {
     cfg.herr.forEach((q, i) => herr.children[i].setAttribute('aria-pressed', !!q.es(S)));
@@ -257,7 +337,7 @@ export async function iniciar(cfg) {
       for (const [t, Q, abre] of cfg.definir(S)) { if (abre && abiertos[t] === undefined) abiertos[t] = true; c.append(grupo(t, acts(Q))); }
     }
     if (cfg.ver.length) c.append(grupo('Qué se ve en el dibujo', h('div.checks', null, cfg.ver.map(([kk, t, m]) => h('label.check', null, h('input', { type: 'checkbox', checked: !!S.v[kk], onchange: () => menu(...m) }), t)))));
-    c.append(h('p.nota-l', null, 'Unidades: ' + S.uni));
+    c.append(h('p.nota-l.uni-p', null, 'Unidades: ' + S.uni));
     lado.replaceChildren(c);
     lado.scrollTop = arriba; selAntes = sel1;
   }
@@ -274,7 +354,7 @@ export async function iniciar(cfg) {
     const o = { id: q.id, msg() {} };
     const cierra = () => { if (D === o) { D = null; hacer('cierra'); } };
     if (q.tipo === 'menu') {
-      o.d = dialogo({ titulo: limpio(q.titulo), clase: q.items.length > 8 ? 'medio' : '', cuerpo: h('div.' + (q.items.length > 8 ? 'acts' : 'lista'), null, q.msg && h('p', null, limpio(q.msg)), q.items.map((t, i) => (q.items.length > 8 ? h('button', { type: 'button', 'aria-pressed': false, onclick: () => hacer('elige', i + 1) }, limpio(t)) : h('button.opcion', { type: 'button', onclick: () => hacer('elige', i + 1) }, h('span', null, limpio(t)), icono('sigue'))))), alCerrar: cierra });
+      o.d = dialogo({ titulo: limpio(q.titulo), clase: q.items.length > 8 ? 'medio' : '', cuerpo: h('div.' + (q.items.length > 8 ? 'acts' : 'lista'), null, q.msg && h('p', null, limpio(q.msg)), q.items.map((t, i) => (q.items.length > 8 ? h('button', { type: 'button', 'aria-pressed': false, onclick: () => elige(q, i + 1) }, limpio(t)) : h('button.opcion', { type: 'button', onclick: () => elige(q, i + 1) }, h('span', null, limpio(t)), icono('sigue'))))), alCerrar: cierra });
     } else if (q.tipo === 'texto') {
       const P = [];                                                          // las líneas cortadas para la pantalla chica se vuelven a unir
       for (const l of q.lineas) { const a = P[P.length - 1]; if (a && l && /[a-záéíóúñ,)]$/.test(a) && /^[a-záéíóúñ(]/.test(l)) P[P.length - 1] = a + ' ' + l; else P.push(l); }
@@ -351,10 +431,43 @@ export async function iniciar(cfg) {
   function siglario() { dialogo({ titulo: 'Qué significa cada sigla', clase: 'medio', cuerpo: verGlosario(cfg.id) }); }
   function guia() { dialogo({ titulo: 'Guía rápida', clase: 'medio', cuerpo: h('div', null, cfg.ayuda.map((t) => (t.startsWith('#') ? h('h3', null, t.slice(1)) : h('p', null, t))), h('p.nota-l', null, 'Elaborada por Adrián Castro Ramírez. Los resultados deben revisarse con criterio profesional antes de usarse.')) }); }
 
+  // ---------------------------------------------------------------- menús, iconos, barra de estado y atajos (comun/menus.js)
+  function escritorio() {
+    let fuerza = cfg.fuerzaInicial;
+    const x = { api, hacer, menu, ancho: () => ancho.matches, nuevo: comenzar, guardar: guardarArchivo, abrir: abrirArchivo, exportar: sacar, imprimir, siglas: siglario, guia,
+      atajos: () => dialogoAtajos(menus, cfg.atajosExtra), encuadrar: () => hacer('encuadrar', abajo()), vista: (v) => { hacer('vista', v); hacer('encuadrar', abajo()); },
+      zoom: (f) => { solo('zoom', f); }, desbloquear: () => desbloquear(), dos: ponDos, hayDos: () => dos, fuerza: () => fuerza };
+    const menus = cfg.menus(x);
+    const ctx = { estado: () => S, orden: (o) => (o.m ? menu(...o.m) : o.fn()) };
+    const bm = barraMenus(menus, ctx);
+    const iconos = cfg.iconos && barraIconos(cfg.iconos.map((G) => G.map((q) => ({ ...q, o: buscarOrden(menus, q.o) }))), ctx);
+    const est = barraEstado(api('unidades_lista'), (u) => hacer('unidades_poner', u));
+    const arriba = raiz.querySelector('.barra');
+    arriba.after(bm.el, ...(iconos ? [iconos.el] : []));
+    raiz.append(est.el);
+    document.body.classList.add('con-menus');
+    atajos(menus, ctx, bm.cerrar);
+    const estado = (S) => {
+      if (S.res && (cfg.componentes || []).some((q) => q.que === S.res.que)) fuerza = S.res.que;
+      iconos?.pone(S);
+      est.unidad(S.uni);
+      const s = S.sel, junto = [s.n && `${s.n} nodo${s.n > 1 ? 's' : ''}`, s.b && `${s.b} barra${s.b > 1 ? 's' : ''}`, s.l && `${s.l} lámina${s.l > 1 ? 's' : ''}`].filter(Boolean).join(', ');
+      est.texto(S.tarea ? S.tarea.txt + '…' : junto ? `${junto} ${s.n + s.b + s.l > 1 ? 'elegidos' : 'elegido'}`.replace(/^1 lámina elegido$/, '1 lámina elegida')
+        : !S.res && S.tool !== 'sel' ? `${cfg.guia(S)}${S.pts ? '. Toque otro punto, o arrastre' : ''}` : S.nn ? cfg.resumen(S) : 'Modelo vacío');
+      if (S.res || S.tool === 'sel') est.xyz('');
+    };
+    PM = { menus, ctx, pone: estado, xyz: est.xyz };
+  }
+
   zTit.hidden = true;
+  if (cfg.menus) escritorio();
   new ResizeObserver(medir).observe(lienzo);
   medir();
-  if (cfg.alIniciar) cfg.alIniciar({ api, hacer, menu, pone });
+  if (cfg.alIniciar) cfg.alIniciar({ api, hacer, menu, pone, bloqueado: (sigue) => frena(!!cfg.bloqueo && S.calc, sigue) });
+  if (cfg.dosVistas) {
+    ancho.addEventListener('change', () => { ponDos(!!prefV.on, false); if (!prefV.on) { PM?.pone(S); titulo(); } });
+    if (prefV.on) ponDos(true, false);
+  }
   if (!previo) comenzar();
   Object.assign(window, { __taller: { api, get k() { return k; }, px: (n) => { const p = api('donde', n), r = lz.getBoundingClientRect(); return [r.x + p.x * k, r.y + p.y * k]; }, hacer, menu, get S() { return S; }, M, cfg } });
 }
