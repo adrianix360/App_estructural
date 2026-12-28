@@ -176,10 +176,22 @@ local function sale(ms) trabaja(ms or 150); local L = dibujo(); local s = est();
 
 -- ------------------------------------------------------------ acciones
 local ABAJO = 0                                     -- franja que tapan los botones de la página
+if C then                                           -- todo encuadre, también el de la app al abrir un modelo, deja libres el rótulo y los botones
+  local enc = C.encuadrar
+  function C.encuadrar(m)
+    local x0, w, y0, h = C.x0, C.w, C.y0, C.h
+    if C.modo ~= "3D" and AW > 250 then C.x0, C.w = x0 + 24, w - 48 end   -- lugar para los valores de las columnas de los bordes
+    local techo = AW < 330 and AH > 190 and ABAJO > 0 and (C.modo == "3D" and 16 or 30) or 0       -- en el teléfono, el rótulo va arriba del dibujo
+    C.y0, C.h = y0 + 14 + techo, h - 10 - techo - ABAJO
+    enc(m)
+    C.x0, C.w, C.y0, C.h = x0, w, y0, h
+  end
+end
 local function encuadra()
-  local baja = RED and 24 or not C and Z.r and AW < 600 and 20 or 0   -- en el teléfono el rótulo tapaba el valor más alto
+  if C then H.size(AW + 18, AH + 31); C.encuadrar(E.m); return end
+  local baja = RED and 24 or Z.r and AW < 600 and 20 or 0   -- en el teléfono el rótulo tapaba el valor más alto
   H.size(AW + 18, AH + 31 - ABAJO - baja)
-  if C then C.y0, C.h = C.y0 + 14, C.h - 10; C.encuadrar(E.m) else Z.encuadrar(); Z.mover(0, baja) end
+  Z.encuadrar(); Z.mover(0, baja)
   H.size(AW + 18, AH + 31)
 end
 local puesto

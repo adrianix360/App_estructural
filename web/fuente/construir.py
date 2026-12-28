@@ -28,7 +28,7 @@ SALIDA = {"porticos": "estructural/motor.json", "estructural": "estructural/meto
 # archivos de otra app que también necesita: (carpeta, módulos)
 PRESTA = {"porticos": ("v2", ["core/plantillas", "core/solver", "core/linalg", "core/elemento", "core/esfuerzos", "core/largo"])}
 # módulos propios de la web (fuente/<nombre>.lua), cargados antes del puente
-EXTRAS = {"modal3d": ["modal3d-diseno", "modal3d-tablas"]}
+EXTRAS = {"modal3d": ["modal3d-diseno", "modal3d-tablas", "modal3d-vistas"]}
 SIN_REDONDEO = ("local function rd(v) return floor(v + 0.5) end", "local function rd(v) return v end")
 # cambios mínimos en archivos de dibujo: (archivo, antes, después)
 AJUSTES = {
@@ -56,6 +56,13 @@ AJUSTES = {
     if ver and L > 1 then"""),
     ],
     ("modal3d", "ui/lienzo"): [
+        # letra más grande que en la calculadora: las etiquetas guardan más distancia y esquivan también los nombres de los ejes
+        ("for _, d in ipairs({ { 0, 0 }, { 0, -9 }, { 0, 9 }, { -w - 6, 0 } }) do", "for _, d in ipairs({ { 0, 0 }, { 0, -12 }, { 0, 12 }, { -w - 8, 0 } }) do"),
+        ("local a, b, ok = x + d[1], y + d[2], true", "local a, b = x + d[1], y + d[2]; local ok = a >= 1 and a + w <= C.w - 1"),
+        ("if a < o[1] + o[3] and a + w > o[1] and b < o[2] + 9 and b + 9 > o[2] then ok = false; break end", "if a < o[1] + o[3] + 2 and a + w + 2 > o[1] and b < o[2] + 12 and b + 12 > o[2] then ok = false; break end"),
+        ("""gc:drawString(i == 1 and "Base" or "P" .. (i - 1), x + 5, y - 5, "top")""", """local t = i == 1 and "Base" or "P" .. (i - 1); gc:drawString(t, x + 5, y - 5, "top"); ocupado[#ocupado + 1] = { x + 5, y - 5, gc:getStringWidth(t) }"""),
+        ("if #ocupado < 120 then", "if #ocupado < 400 then"),
+        ("gc:drawArc(px - 6, py - 6, 12, 12, 0, 360)", "gc:drawArc(px - 6, py - 6, 12, 12, 0, 360); ocupado[#ocupado + 1] = { px - 6, py - 6, 12 }"),
         ("local esc = 0.11 * diagonal() * r.f / d.abs", "local esc = WEBD.escala(r.que, r, 0.11 * diagonal() * r.f / d.abs, 1)"),
         ("local function escala_def(d, r)", "local function escala_auto(d, r)"),
         ("Z.escala_def = escala_def", 'local function escala_def(d, r) return WEBD.escala("def", r, escala_auto(d, r), 1) end\nZ.escala_def = escala_def'),
