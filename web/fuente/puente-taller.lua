@@ -177,8 +177,9 @@ local function sale(ms) trabaja(ms or 150); local L = dibujo(); local s = est();
 -- ------------------------------------------------------------ acciones
 local ABAJO = 0                                     -- franja que tapan los botones de la página
 local function encuadra()
-  H.size(AW + 18, AH + 31 - ABAJO - (RED and 24 or 0))
-  if C then C.y0, C.h = C.y0 + 14, C.h - 10; C.encuadrar(E.m) else Z.encuadrar(); if RED then Z.mover(0, 24) end end
+  local baja = RED and 24 or not C and Z.r and AW < 600 and 20 or 0   -- en el teléfono el rótulo tapaba el valor más alto
+  H.size(AW + 18, AH + 31 - ABAJO - baja)
+  if C then C.y0, C.h = C.y0 + 14, C.h - 10; C.encuadrar(E.m) else Z.encuadrar(); Z.mover(0, baja) end
   H.size(AW + 18, AH + 31)
 end
 local puesto
