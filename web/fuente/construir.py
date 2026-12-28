@@ -25,12 +25,57 @@ APPS = {
 }
 # módulos propios de la web (fuente/<nombre>.lua), cargados antes del puente
 EXTRAS = {"modal3d": ["modal3d-diseno"]}
+SIN_REDONDEO = ("local function rd(v) return floor(v + 0.5) end", "local function rd(v) return v end")
 # cambios mínimos en archivos de dibujo: (archivo, antes, después)
 AJUSTES = {
     **{(a, "ui/graf"): [("return floor(max(-LIM, min(LIM, v)) + 0.5)", "return max(-LIM, min(LIM, v))")] for a in ("canales", "suelos2", "fluidos2", "redes")},  # sin redondear a pixeles
     ("fluidos1", "ui/figura"): [("return max(-3000, min(3000, floor(v + 0.5)))", "return max(-3000, min(3000, v))")],
     ("irrigaciones", "ui/grafico"): [("local function lim(v) return max(-3000, min(3000, floor(v + 0.5))) end", "local function lim(v) return max(-3000, min(3000, v)) end")],
-    **{(a, "ui/lienzo"): [("local function rd(v) return floor(v + 0.5) end", "local function rd(v) return v end")] for a in ("porticos", "redes")},
+    ("redes", "ui/lienzo"): [SIN_REDONDEO],
+    # diagramas al estilo de SAP2000: relleno por signo, valores, forma original y escala fija (fuente/diagramas.lua)
+    ("porticos", "ui/lienzo"): [
+        SIN_REDONDEO,
+        ("  if ray then\n", """  if ray and WEBD.forma == "relleno" then
+    WEBD.rellena(gc, #pts, function(i) return q(pts[i][1], 0) end, function(i) return q(pts[i][1], pts[i][2]) end, function(i) return pts[i][2] * (g or 1) end)
+  elseif ray and WEBD.forma == "rayado" then
+"""),
+        ("local esc, sg = 26 * f / mx,", 'local esc, sg = op == Z.v and WEBD.escala(que, Z.r, 26 * f / mx, cam.s) or 26 * f / mx,'),
+        ("local esc, sg = 28 * (r.f or 1) / mx,", "local esc, sg = WEBD.escala(que, r, 28 * (r.f or 1) / mx, cam.s),"),
+        ("local esc = 24 * f / e.max", 'local esc = op == Z.v and WEBD.escala("def", Z.r, 24 * f / e.max, cam.s, Z.r.fase) or 24 * f / e.max'),
+        ("""    gc:drawLine(x1, y1, x2, y2)
+    gc:setPen("thin", "smooth")
+    local L = sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+    if L > 1 then""", """    local ver = not op.tenue or WEBD.sombra
+    if ver then gc:drawLine(x1, y1, x2, y2) end
+    gc:setPen("thin", "smooth")
+    local L = sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+    if ver and L > 1 then"""),
+    ],
+    ("modal3d", "ui/lienzo"): [
+        ("local esc = 0.11 * diagonal() * r.f / d.abs", "local esc = WEBD.escala(r.que, r, 0.11 * diagonal() * r.f / d.abs, 1)"),
+        ("local function escala_def(d, r)", "local function escala_auto(d, r)"),
+        ("Z.escala_def = escala_def", 'local function escala_def(d, r) return WEBD.escala("def", r, escala_auto(d, r), 1) end\nZ.escala_def = escala_def'),
+        ("      gc:drawLine(x1, y1, x2, y2)\n      gc:setPen(\"thin\", \"smooth\")\n      local dx", "      if WEBD.sombra or not Z.r or Z.r.que ~= \"def\" then gc:drawLine(x1, y1, x2, y2) end\n      gc:setPen(\"thin\", \"smooth\")\n      local dx"),
+        ("local lleno = #vis <= 90", "local lleno = false"),
+        ("""    col(gc, c[1], c[2], c[3])
+    gc:drawPolyLine(pl)
+    gc:drawLine(base[1], base[2], pl[1], pl[2])
+    gc:drawLine(base[#base - 1], base[#base], pl[#pl - 1], pl[#pl])
+""", """    WEBD.traza(gc, base, pl, t.v)
+    if t.v2 then                                -- envolventes: la curva de mínimos, con la misma escala
+      local p2, k2 = {}, 1
+      for s = 1, #t.v2 do
+        local x, v = b.bi + t.x[s], t.v2[s] * esc * sg
+        p2[2 * s - 1], p2[2 * s] = C.p(o[1] + R[1][1] * x + a[1] * v, o[2] + R[1][2] * x + a[2] * v, o[3] + R[1][3] * x + a[3] * v)
+        if t.v2[s] < t.v2[k2] then k2 = s end
+      end
+      WEBD.traza(gc, base, p2, t.v2)
+      for _, s in ipairs({ 1, k2, #t.v2 }) do if abs(t.v2[s]) > 0.03 * d.abs then et[#et + 1] = { abs(t.v2[s]), t.v2[s], p2[2 * s - 1], p2[2 * s] } end end
+    end
+"""),
+        ("for i = 1, #et do", "for i = 1, WEBD.val and #et or 0 do"),
+        ("if k >= (#vis > 25 and 4 or 16) then break end", "if k >= (#vis > 60 and 12 or 40) then break end"),
+    ],
     ("porticos", "ui/herramientas"): [("local function titulo()", "local titulo\nfunction H.titulo() return titulo() end\nfunction titulo()")],
     **{(a, "ui/unidades"): [("sig = sig or %d" % n, "sig = U.cifras or sig or %d" % n)] for a, n in (("canales", 5), ("suelos2", 4), ("fluidos2", 4), ("redes", 4))},  # más cifras al exportar
     **{(a, "core/unid"): [("s = s or 5", "s = U.cifras or s or 5"), ("math.min(s, 4)", "math.min(s, U.cifras or 4)")] + ([("math.min(7, math.max", "math.min(U.cifras and 15 or 7, math.max")] if a == "irrigaciones" else []) for a in ("suelos", "fluidos1", "irrigaciones")},
@@ -69,6 +114,8 @@ def motor(app):
             mods += sorted(d + "/" + f[:-4] for f in os.listdir(os.path.join(src, d)) if f.endswith(".lua"))
     out = [leer(os.path.join(AQUI, "comun.lua"))]
     previo = os.path.join(AQUI, "previo-" + app + ".lua")
+    if app in ("porticos", "modal3d"):
+        out.append(leer(os.path.join(AQUI, "diagramas.lua")))
     if os.path.exists(previo):
         out.append(leer(previo))
     for m in mods:

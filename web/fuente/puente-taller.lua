@@ -97,6 +97,19 @@ local function fuentes(r)                           -- lo que se puede elegir pa
   end
   return L, k
 end
+-- lo que la página muestra en "Diagrama": forma, valores y escala, en las unidades elegidas
+local function cantidad(que) return que ~= "def" and (C and Z.UNI or Z.CANT)[que] or nil end
+local function por_unidad(que) local c = cantidad(que); return c and U.factor(c) / U.factor("long") or 1 end
+local function diagr()
+  local r = Z.r
+  if RED or not r then return end
+  local que = r.que == "env" and r.campo or r.que
+  if que ~= "def" and not cantidad(que) then return end
+  local k, c = WEBD.clave(que, r), cantidad(que)
+  local v = WEBD.hoy.k == k and WEBD.hoy.v or nil
+  return { que = que, forma = WEBD.forma, val = WEBD.val, sombra = WEBD.sombra, fija = WEBD.esc[k] and true or false, v = v and v * por_unidad(que),
+    u = c and k == que and U.etiqueta(c) or "", ul = U.lu, tam = r.f or 1 }
+end
 local function resultado()
   local r = Z.r
   if not r then return end
@@ -116,6 +129,7 @@ local function resultado()
     if r.que == "lam" then q.comp = r.comp end
   end
   q.fuentes, q.k = fuentes(r)
+  q.dia = diagr()
   return q
 end
 local function cual()                               -- descripción de lo seleccionado
@@ -237,7 +251,26 @@ function API.caso(i)                                -- caso que se carga, o fuen
   H.msg = nil
   return sale()
 end
-function API.escala(f) if Z.r then Z.r.f = max(0.05, min(40, f)) end return { L = dibujo() } end
+function API.escala(f) if Z.r then Z.r.f = max(0.05, min(40, f)) end local L = dibujo(); return { L = L, dia = diagr() } end
+-- t = { forma, val, sombra } o { fija = true|false } o { v = escala fija, en las unidades que se ven }
+function API.diagrama(t)
+  for _, k in ipairs({ "forma", "val", "sombra" }) do if t[k] ~= nil then WEBD[k] = t[k] end end
+  if t.val ~= nil and not C then Z.v.val = t.val end
+  local r = Z.r
+  local que = r and (r.que == "env" and r.campo or r.que)
+  if que and (t.fija ~= nil or t.v) then
+    local k, p = WEBD.clave(que, r), por_unidad(que)
+    if t.fija == false then WEBD.esc[k] = nil
+    else
+      local v = t.v or WEBD.hoy.k == k and WEBD.hoy.v * p or nil
+      if v and v > 0 and v < 1 / 0 then
+        if not t.v then local b = 10 ^ (floor(math.log10(v)) - 1); v = floor(v / b + 0.5) * b end      -- parte del tamaño que se ve, con dos cifras
+        WEBD.esc[k] = v / p
+      end
+    end
+  end
+  return sale()
+end
 function API.cuadro(t)                              -- animación: t en milisegundos
   local r = Z.r
   if not r or r.que ~= "def" then return end
@@ -404,6 +437,7 @@ function API.guardar()
   local t = llano(E.exportar())
   t.app = APP.id
   t.cfg = { u = RED and COPIA(U.sel) or U.actual, v = COPIA(Z.v), caso = Z.caso }
+  if not RED then t.cfg.dia = { forma = WEBD.forma, val = WEBD.val, sombra = WEBD.sombra, esc = COPIA(WEBD.esc) } end
   if C then t.cfg.modo, t.cfg.plano, t.cfg.az, t.cfg.el = C.modo, C.plano, C.az, C.el end
   return t
 end
@@ -414,6 +448,12 @@ function API.abrir(t)
   local c = type(t.cfg) == "table" and t.cfg or {}
   if RED then if type(c.u) == "table" then U.poner(c.u) end elseif c.u then U.set(c.u) end
   for k, v in pairs(c.v or {}) do Z.v[k] = v end
+  if not RED and type(c.dia) == "table" then
+    for _, k in ipairs({ "forma", "val", "sombra" }) do if c.dia[k] ~= nil then WEBD[k] = c.dia[k] end end
+    WEBD.esc = {}
+    for k, v in pairs(type(c.dia.esc) == "table" and c.dia.esc or {}) do if type(v) == "number" and v > 0 then WEBD.esc[k] = v end end
+  end
+  if APP.id == "porticos" then WEBD.val = Z.v.val end
   Z.caso = not RED and c.caso and E.m.casos[c.caso] and c.caso or 1
   if C then if Z.olvidar then Z.olvidar() end; C.modo, C.plano, C.az, C.el = c.modo or "3D", c.plano or 0, c.az or -55, c.el or 25; C.prep() end
   encuadra()
