@@ -2,7 +2,7 @@
 import { num, esc } from '../comun/ui.js';
 import { medir } from '../comun/motor.js';
 
-export const COL = { N: '#7b3fa0', V: '#c2410c', M: '#1f5fae', def: '#1f7a43', reac: '#0f766e', carga: '#c2410c', momento: '#8a5300', trac: '#1f5fae', comp: '#c0262d', tinta: '#17212b' };
+export const COL = { N: '#7b3fa0', V: '#c2410c', M: '#1f5fae', def: '#1f7a43', reac: '#0f766e', carga: '#c2410c', momento: '#8a5300', trac: '#1f5fae', comp: '#c0262d', pos: '#1f5fae', neg: '#c0262d', tinta: '#17212b' };
 const f = (v) => Math.round(v * 10) / 10;
 const P = (...a) => a.map(f).join(' ');
 
@@ -55,13 +55,32 @@ function orienta(m, i, tipo) {
   }
   return 0;
 }
+// escala del diagrama: pixeles por unidad (o pixeles por metro de desplazamiento). dia.esc[que] es la fija: valor de 1 m del dibujo, o aumento
+export const DIA = { forma: 'relleno', val: true, sombra: true, esc: {}, tam: 1 };
+export function escalaDe(m, T, R, que, dia = DIA) {
+  const fija = dia.esc[que], lim = limites(m), tam = Math.max(lim.x1 - lim.x0, lim.y1 - lim.y0), mx = que === 'def' ? maxDef(R) : maxAbs(R, que);
+  if (que === 'def') return fija ? fija * T.k : mx > 0 ? 0.09 * tam * T.k / mx * dia.tam : 0;
+  return mx <= 1e-9 ? 0 : fija ? T.k / fija : Math.max(46, Math.min(90, 0.2 * T.k * tam)) / mx * dia.tam;
+}
+// parte la curva [x, v, x, v...] donde cambia de signo
+export function porSigno(p) {
+  const L = []; let q = null;
+  for (let i = 0; i < p.length; i += 2) {
+    const x = p[i], v = p[i + 1], s = Math.sign(v);
+    if (q && s && q.s && s !== q.s) { const u = q.p[q.p.length - 1], c = [u[0] + (x - u[0]) * u[1] / (u[1] - v), 0]; q.p.push(c); L.push(q); q = { s, p: [c] }; }
+    if (!q) q = { s, p: [] };
+    q.s = q.s || s; q.p.push([x, v]);
+  }
+  if (q) L.push(q);
+  return L;
+}
 export const dirVec = (d, c, s) => (d === 'GX' ? [1, 0] : d === 'L' ? [-s, c] : d === 'LX' ? [c, s] : [0, 1]);
 
-// o: { vista, uni, sel, R, amp (0..1), W, H, mini, detalle }
+// o: { dia, vista, uni, sel, R, amp (0..1), W, H, mini, detalle }
 export function escena(m, T, o) {
   const X = (x) => T.ox + T.k * x, Y = (y) => T.oy - T.k * y, U = o.uni;
   let gb = '', gn = '', ga = '', gc = '', gd = '', gt = '';
-  const cajas = [];
+  const cajas = [], dia = o.dia || DIA;
   const rot = (x, y, s, c, neg = false, ancla = 'm', fijo = false) => {
     const F = o.mini ? 11 : 13, w = medir(s, F, neg) + 6;
     const base = ancla === 'i' ? x : ancla === 'd' ? x - w : x - w / 2;
@@ -88,7 +107,7 @@ export function escena(m, T, o) {
     const el = o.sel && o.sel.t === 'barra' && o.sel.i === e;
     let col = b.tipo === 'cercha' ? '#5b6b78' : COL.tinta, w = o.mini ? 3.5 : b.tipo === 'cercha' ? 4.5 : 6;
     if (diag === 'N' && b.tipo === 'cercha') { const N = o.R.barras[e].N.p[1]; if (Math.abs(N) > 1e-9 * maxAbs(o.R, 'N')) { col = N > 0 ? COL.trac : COL.comp; w = 7; } }
-    if (diag === 'def') { gb += `<path d="M${P(x1, y1)}L${P(x2, y2)}" stroke="#a9b6c0" stroke-width="2.5" stroke-dasharray="6 6"/>`; }
+    if (diag === 'def') { if (dia.sombra) gb += `<path d="M${P(x1, y1)}L${P(x2, y2)}" stroke="#a9b6c0" stroke-width="2.5" stroke-dasharray="6 6"/>`; }
     else {
       if (el) gb += `<path d="M${P(x1, y1)}L${P(x2, y2)}" stroke="var(--acento-2)" stroke-width="18" stroke-linecap="round"/>`;
       gb += `<path d="M${P(x1, y1)}L${P(x2, y2)}" stroke="${el ? 'var(--acento)' : col}" stroke-width="${w}" stroke-linecap="round"/>`;
@@ -170,22 +189,28 @@ export function escena(m, T, o) {
       if (Math.abs(r.mz) > 1e-7 * maxReac(o.R)) { gd += giro(x, y, r.mz, COL.reac, 30); rot(x, y - 38, val('momento', Math.abs(r.mz)), COL.reac, true, 'm', true); }
     }
   } else if (diag === 'N' || diag === 'V' || diag === 'M') {
-    const mx = maxAbs(o.R, diag), lim = limites(m), tam = Math.max(46, Math.min(90, 0.2 * T.k * Math.max(lim.x1 - lim.x0, lim.y1 - lim.y0)));
-    const esc0 = mx > 1e-9 ? tam / mx * (o.amp ?? 1) : 0, sg = diag === 'M' ? -1 : 1, c0 = COL[diag], R = [];
+    const mx = maxAbs(o.R, diag), esc0 = escalaDe(m, T, o.R, diag, dia) * (o.amp ?? 1), sg = diag === 'M' ? -1 : 1, c0 = COL[diag], R = [];
     m.barras.forEach((b, e) => {
       const { a, c, s } = g[e], q = o.R.barras[e][diag], pt = (x, v) => [X(a.x + c * x) - s * v * esc0 * sg, Y(a.y + s * x) - c * v * esc0 * sg];
-      if (diag === 'N' && b.tipo === 'cercha') { R.push([Math.abs(q.p[1]), () => rot(X((a.x + g[e].q.x) / 2), Y((a.y + g[e].q.y) / 2) + 4, Math.abs(q.p[1]) < 1e-7 * mx ? '0' : `${num(Math.abs(q.p[1]) * U.fuerza.f)} ${q.p[1] > 0 ? 'T' : 'C'}`, Math.abs(q.p[1]) < 1e-7 * mx ? '#4d5b68' : q.p[1] > 0 ? COL.trac : COL.comp, true, 'm', true)]); return; }
+      if (diag === 'N' && b.tipo === 'cercha') { if (dia.val) R.push([Math.abs(q.p[1]), () => rot(X((a.x + g[e].q.x) / 2), Y((a.y + g[e].q.y) / 2) + 4, Math.abs(q.p[1]) < 1e-7 * mx ? '0' : `${num(Math.abs(q.p[1]) * U.fuerza.f)} ${q.p[1] > 0 ? 'T' : 'C'}`, Math.abs(q.p[1]) < 1e-7 * mx ? '#4d5b68' : q.p[1] > 0 ? COL.trac : COL.comp, true, 'm', true)]); return; }
       if (mx <= 1e-9) return;
-      let d = `M${P(...pt(0, 0))}`;
-      for (let i = 0; i < q.p.length; i += 2) d += `L${P(...pt(q.p[i], q.p[i + 1]))}`;
-      d += `L${P(...pt(b.L, 0))}`;
-      gd += `<path d="${d}Z" fill="${c0}" fill-opacity=".16"/><path d="${d}" fill="none" stroke="${c0}" stroke-width="2.5" stroke-linejoin="round"/>`;
-      if ((o.amp ?? 1) >= 1) for (const k of q.ex) if (Math.abs(k.v) > 1e-6 * mx) R.push([Math.abs(k.v), () => { const [px, py] = pt(k.x, k.v), si = Math.sign(k.v) * sg; rot(px - s * si * 14, py - c * si * 12 + 4, num(k.v * U[diag === 'M' ? 'momento' : 'fuerza'].f), c0, Math.abs(k.v) > mx * 0.999, Math.abs(s) > 0.7 ? (s * si > 0 ? 'd' : 'i') : 'm'); }]);
+      for (const t of porSigno(q.p)) {
+        if (!t.s) continue;
+        const cs = t.s > 0 ? COL.pos : COL.neg, xa = t.p[0][0], xb = t.p[t.p.length - 1][0], d = `M${P(...pt(xa, 0))}${t.p.map((z) => 'L' + P(...pt(...z))).join('')}L${P(...pt(xb, 0))}`;
+        if (dia.forma === 'relleno') gd += `<path d="${d}Z" fill="${cs}" fill-opacity=".2"/>`;
+        if (dia.forma === 'rayado') {
+          let r = '', i = 0; const n = Math.max(1, Math.round((xb - xa) * T.k / 7));
+          for (let j = 0; j <= n; j++) { const x = xa + (xb - xa) * j / n; while (i < t.p.length - 2 && t.p[i + 1][0] < x) i++; const u = t.p[i], w = t.p[i + 1] || u, v = w[0] > u[0] ? u[1] + (w[1] - u[1]) * (x - u[0]) / (w[0] - u[0]) : u[1]; r += `M${P(...pt(x, 0))}L${P(...pt(x, v))}`; }
+          gd += `<path d="${r}" stroke="${cs}" stroke-opacity=".5" stroke-width="1.2" fill="none"/>`;
+        }
+        gd += `<path d="${d}" fill="none" stroke="${cs}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      }
+      if (dia.val && (o.amp ?? 1) >= 1) for (const k of q.ex) if (Math.abs(k.v) > 1e-6 * mx) R.push([Math.abs(k.v), () => { const [px, py] = pt(k.x, k.v), si = Math.sign(k.v) * sg; rot(px - s * si * 14, py - c * si * 12 + 4, num(k.v * U[diag === 'M' ? 'momento' : 'fuerza'].f), k.v > 0 ? COL.pos : COL.neg, Math.abs(k.v) > mx * 0.999, Math.abs(s) > 0.7 ? (s * si > 0 ? 'd' : 'i') : 'm'); }]);
     });
     R.sort((a, b) => b[0] - a[0]).forEach((r) => r[1]());
     if (mx <= 1e-9) gt += `<text x="${(o.W || 400) / 2}" y="40" text-anchor="middle" class="rot neg" fill="${c0}">No hay ${diag === 'M' ? 'momentos' : diag === 'V' ? 'cortantes' : 'fuerzas axiales'} en esta estructura</text>`;
   } else if (diag === 'def') {
-    const lim = limites(m), tam = Math.max(lim.x1 - lim.x0, lim.y1 - lim.y0), mx = maxDef(o.R), es = mx > 0 ? 0.09 * tam / mx * (o.amp ?? 1) : 0;
+    const es = escalaDe(m, T, o.R, 'def', dia) / T.k * (o.amp ?? 1);
     let mejor = null;
     m.barras.forEach((b, e) => {
       const { a, c, s } = g[e], d = o.R.barras[e].d; let p = '';

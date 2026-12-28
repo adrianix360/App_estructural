@@ -2,7 +2,8 @@
 import { h, meter, icono, boton, aviso, dialogo, elegir, leerNum, num, bajar, subir, memoria, animar, quieto, esc, mate } from '../comun/ui.js';
 import { cargarMotor } from '../comun/motor.js';
 import { bloques } from '../comun/grafico.js';
-import { escena, encajar, miniatura, apoyo, flecha, giro, limites, COL, maxAbs, maxDef } from './escena.js';
+import { controles } from '../comun/diagramas.js';
+import { DIA, escalaDe, escena, encajar, miniatura, apoyo, flecha, giro, limites, COL, maxAbs, maxDef } from './escena.js';
 
 const raiz = document.getElementById('app');
 const ancho = matchMedia('(min-width: 1000px)');
@@ -22,6 +23,7 @@ let fu = previo?.d?.u?.split('-')[0] || INI.fu, lu = previo?.d?.u?.split('-')[1]
 let E, R, U, vista = 'dibujo', tool = 'sel', sel = null, diag = 'M', T = null, W = 0, H = 0, inicio = null, goma = null, paso = 0;
 let barraTipo = 'portico', apoyoTipo = 'articulado', cargaTipo = 'P';
 const CG = { P: { v: 10, dir: 'abajo' }, w: { v: 10, dir: 'abajo' }, M: { v: 10, dir: 'anti' }, T: { du: 20 } };
+const dia = { ...DIA, ...(previo?.dia || {}), esc: { ...(previo?.dia?.esc || {}) } };                 // cómo se ven los diagramas
 let metodo = null, amp = 1, parar = null, tg;
 
 const DIR = { abajo: ['GY', -1, 'Hacia abajo'], arriba: ['GY', 1, 'Hacia arriba'], der: ['GX', 1, 'Hacia la derecha'], izq: ['GX', -1, 'Hacia la izquierda'], perp: ['L', -1, 'Perpendicular a la barra'] };
@@ -29,8 +31,8 @@ const APOYOS = [['articulado', 'Articulado', 'Impide moverse, permite girar'], [
 const nomApoyo = (t) => (APOYOS.find((a) => a[0] === t) || [0, 'Apoyo especial'])[1];
 const estaticidad = (r) => (r.tipo === 'isostatica' || r.grado === 0 ? 'Estable e isostática' : `Estable, hiperestática de grado ${r.grado}`);
 
-function guardar() { clearTimeout(tg); tg = setTimeout(() => memoria.poner(CLAVE, { d: api('guardar') }), 300); }
-addEventListener('pagehide', () => memoria.poner(CLAVE, { d: api('guardar') }));
+function guardar() { clearTimeout(tg); tg = setTimeout(() => memoria.poner(CLAVE, { d: api('guardar'), dia }), 300); }
+addEventListener('pagehide', () => memoria.poner(CLAVE, { d: api('guardar'), dia }));
 function leer() { E = api('estado'); U = E.uni; for (const k in U) if (U[k].u) U[k].u = U[k].u.replace(/([a-z])4$/, '$1⁴'); R = api('resolver'); if (sel && !(sel.t === 'nodo' ? E.m.nodos : E.m.barras)[sel.i]) sel = null; }
 function cambio(encaja) { leer(); guardar(); if (encaja) ajustar(true); pintar(); panel(); estado(); if (vista === 'pasos') pasos(); }
 function hacer(...a) { try { api('op', ...a); } catch (e) { aviso(e.message); cambio(); return false; } cambio(); return true; }
@@ -98,7 +100,7 @@ function pintar() {
     g += `<path d="${a}" class="r1"/><path d="${b}" class="r2"/><g class="regla">${t}</g>`;
   }
   const vis = vista === 'resultados' && R.estado === 'ok' ? diag : null;
-  g += escena(E.m, T, { uni: U, sel: vista === 'dibujo' ? sel : null, R, vista: vis, amp, W, H, detalle: true, inicio });
+  g += escena(E.m, T, { uni: U, sel: vista === 'dibujo' ? sel : null, R, vista: vis, dia, amp, W, H, detalle: true, inicio });
   if (vista === 'resultados' && R.estado === 'mal' && R.nodo) { const n = E.m.nodos[R.nodo - 1]; if (n) g += `<circle cx="${X(n.x)}" cy="${Y(n.y)}" r="22" class="falla"/>`; }
   if (goma) g += `<path d="M${X(goma.x1)} ${Y(goma.y1)}L${X(goma.x2)} ${Y(goma.y2)}" class="goma"/><circle cx="${X(goma.x2)}" cy="${Y(goma.y2)}" r="9" class="iman"/>`;
   if (inicio) g += `<circle cx="${X(inicio.x)}" cy="${Y(inicio.y)}" r="9" class="iman"/>`;
@@ -365,17 +367,31 @@ function dlgSeccion(e) {
   const d = dialogo({ titulo: e ? `Material y sección, barra ${e}` : 'Material y sección de todas las barras', cuerpo: cu, pie: [e ? boton('Usar en todas', null, () => listo(true), 'btn') : boton('Cancelar', null, () => d.cerrar(), 'btn'), boton(e ? 'Usar en esta barra' : 'Usar en todas', null, () => listo(!e), 'btn fuerte')] });
 }
 
+// escala que se ve: valor de 1 m (o pie, según la unidad) del dibujo, o aumento de la deformada
+function escalaVista() { const e = T && escalaDe(E.m, T, R, diag, dia); return e ? (diag === 'def' ? e / T.k : T.k / e * uniEsc()) : undefined; }
+const uniEsc = () => (diag === 'def' ? 1 : U[diag === 'M' ? 'momento' : 'fuerza'].f / U.long.f);
+function ctrlDiagrama() {
+  const fija = !!dia.esc[diag], z = controles({ que: diag, forma: dia.forma, val: dia.val, sombra: dia.sombra, fija, v: fija ? dia.esc[diag] * uniEsc() : escalaVista(), u: diag === 'def' ? '' : U[diag === 'M' ? 'momento' : 'fuerza'].u, ul: U.long.u, tam: dia.tam }, (q) => {
+    if (parar) { parar(); parar = null; } amp = 1;
+    if (q.fija === false) delete dia.esc[diag];
+    else if (q.fija) { const v = escalaVista(); if (v) dia.esc[diag] = +v.toPrecision(2) / uniEsc(); }
+    else if (q.v) dia.esc[diag] = q.v / uniEsc();
+    else Object.assign(dia, q);
+    guardar(); pintar(); panel();
+  }, (f) => { dia.tam = f; amp = 1; guardar(); pintar(); z.pon(escalaVista()); });
+  return z;
+}
 function panelRes() {
   const L = [];
   if (R.estado !== 'ok') { L.push(h('h2', null, R.estado === 'vacio' ? 'Nada que calcular todavía' : 'No se puede calcular'), h('p', null, R.estado === 'vacio' ? 'Dibuje la estructura o empiece con una lista.' : R.mecanismo ? 'La estructura se puede mover libremente. Agregue apoyos o barras, o quite rótulas.' : R.msg), R.nodo && h('p.guia', null, `Revise cerca del nodo ${R.nodo}.`), boton('Volver al dibujo', 'barra', () => ir('dibujo'), 'btn fuerte')); return meter(lado, h('div.cont', null, L)); }
   const tab = (cab, filas) => bloques([{ t: 'tab', cab, filas }]);
   const nz = (v, f, m) => num(Math.abs(v) < 1e-9 * (m || 1) ? 0 : v * f);
   if (diag === 'reac') { L.push(h('h2', null, 'Reacciones'), tab(['Nodo', `X (${U.fuerza.u})`, `Y (${U.fuerza.u})`, `M (${U.momento.u})`], R.reac.map((r) => [r.nodo, nz(r.rx, U.fuerza.f), nz(r.ry, U.fuerza.f), nz(r.mz, U.momento.f)])), h('p.ayuda', null, 'Positivas a la derecha, hacia arriba y en sentido antihorario.')); }
-  else if (diag === 'def') { L.push(h('h2', null, 'Desplazamientos'), h('p', null, 'Máximo: ', h('b', null, val('desp', maxDef(R)))), boton('Animar', 'girar', vibrar, 'btn suave'), tab(['Nodo', `X (${U.desp.u})`, `Y (${U.desp.u})`, `Giro (${U.giro.u})`], R.d.map((d, i) => [i + 1, nz(d.ux, U.desp.f, 1e-3), nz(d.uy, U.desp.f, 1e-3), d.rz === undefined || d.rz === null ? '—' : nz(d.rz, U.giro.f, 1e-3)])), h('p.ayuda', null, 'El dibujo exagera la deformación para que se note.')); }
+  else if (diag === 'def') { L.push(h('h2', null, 'Desplazamientos'), h('p', null, 'Máximo: ', h('b', null, val('desp', maxDef(R)))), boton('Animar', 'girar', vibrar, 'btn suave'), ctrlDiagrama(), tab(['Nodo', `X (${U.desp.u})`, `Y (${U.desp.u})`, `Giro (${U.giro.u})`], R.d.map((d, i) => [i + 1, nz(d.ux, U.desp.f, 1e-3), nz(d.uy, U.desp.f, 1e-3), d.rz === undefined || d.rz === null ? '—' : nz(d.rz, U.giro.f, 1e-3)])), h('p.ayuda', null, 'El dibujo exagera la deformación para que se note.')); }
   else {
     const c = diag === 'M' ? 'momento' : 'fuerza', n = { N: 'Fuerza axial', V: 'Fuerza cortante', M: 'Momento flector' }[diag], mx = maxAbs(R, diag);
     let q = null; R.barras.forEach((b, e) => b[diag].ex.forEach((x) => { if (!q || Math.abs(x.v) > Math.abs(q.v)) q = { ...x, e }; }));
-    L.push(h('h2', null, n), mx > 1e-9 && h('p', null, 'Mayor valor: ', h('b', { style: `color:${COL[diag]}` }, val(c, q.v)), ` en la barra ${q.e + 1}, a ${val('long', q.x, 3)} del nodo ${E.m.barras[q.e].ni}`),
+    L.push(h('h2', null, n), mx > 1e-9 && h('p', null, 'Mayor valor: ', h('b', { style: `color:${COL[diag]}` }, val(c, q.v)), ` en la barra ${q.e + 1}, a ${val('long', q.x, 3)} del nodo ${E.m.barras[q.e].ni}`), mx > 1e-9 && ctrlDiagrama(),
       tab(['Barra', `Mínimo (${U[c].u})`, `Máximo (${U[c].u})`], R.barras.map((b, e) => { const v = b[diag].ex.map((x) => x.v); return [e + 1, nz(Math.min(...v), U[c].f, mx), nz(Math.max(...v), U[c].f, mx)]; })),
       h('p.ayuda', null, { N: 'Positiva: tensión (T). Negativa: compresión (C).', V: 'Se dibuja hacia arriba si es positivo.', M: 'Se dibuja del lado en tensión de la barra.' }[diag]));
   }
@@ -454,7 +470,7 @@ function verUnidades() {
 }
 function imprimir() {
   if (R.estado !== 'ok') return aviso('Complete la estructura para imprimir la memoria de cálculo');
-  const fig = (v, n) => { const w = 640, al = 360; return h('figure', null, h('figcaption', null, n), h('div', { html: `<svg viewBox="0 0 ${w} ${al}" class="plano">${escena(E.m, encajar(E.m, w, al, 90), { uni: U, R, vista: v, W: w, H: al, detalle: true })}</svg>` })); };
+  const fig = (v, n) => { const w = 640, al = 360; return h('figure', null, h('figcaption', null, n), h('div', { html: `<svg viewBox="0 0 ${w} ${al}" class="plano">${escena(E.m, encajar(E.m, w, al, 90), { uni: U, R, vista: v, dia, W: w, H: al, detalle: true })}</svg>` })); };
   MET = api('metodos'); const m = MET.find((x) => x.id === metodo && x.ok) || MET.find((x) => x.id === 'rigidez');
   const D = api('documento', m.i), caps = D.caps.map((t, k) => h('section', null, h('h3', null, `${k + 1}. ${t}`), bloques(api('capitulo', k + 1).filter((b) => b.s !== ''))));
   document.querySelector('.hoja-imp')?.remove();
