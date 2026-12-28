@@ -23,6 +23,8 @@ APPS = {
     "modal3d": ("modal3d", TALLER + ["ui/camara"], "taller", "Modal 3D"),
     "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"], "estructural", "Estructural"),
 }
+# módulos propios de la web (fuente/<nombre>.lua), cargados antes del puente
+EXTRAS = {"modal3d": ["modal3d-diseno"]}
 # cambios mínimos en archivos de dibujo: (archivo, antes, después)
 AJUSTES = {
     **{(a, "ui/graf"): [("return floor(max(-LIM, min(LIM, v)) + 0.5)", "return max(-LIM, min(LIM, v))")] for a in ("canales", "suelos2", "fluidos2", "redes")},  # sin redondear a pixeles
@@ -74,6 +76,8 @@ def motor(app):
             t = t.replace(a, b)
         out.append('package.preload["%s"] = function(...)\n%s\nend' % (m.replace("/", "."), t))
     out.append('APP = { id = "%s", nom = "%s" }' % (app, nombre))
+    for m in EXTRAS.get(app, []):
+        out.append('package.preload["web.%s"] = function(...)\n%s\nend\nrequire("web.%s")' % (m, leer(os.path.join(AQUI, m + ".lua")), m))
     out.append("do\n" + leer(os.path.join(AQUI, "puente-" + puente + ".lua")) + "\nend")
     with open(os.path.join(WEB, app, "motor.json"), "w", encoding="utf-8") as f:
         json.dump({"lua": "\n".join(out)}, f, ensure_ascii=False)
