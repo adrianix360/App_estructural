@@ -29,7 +29,7 @@ SALIDA = {"porticos": "estructural/motor.json", "estructural": "estructural/meto
 # archivos de otra app que también necesita: (carpeta, módulos)
 PRESTA = {"porticos": ("v2", ["core/plantillas", "core/solver", "core/linalg", "core/elemento", "core/esfuerzos", "core/largo"])}
 # módulos propios de la web (fuente/<nombre>.lua), cargados antes del puente
-EXTRAS = {"modal3d": ["modal3d-diseno", "modal3d-tablas", "modal3d-vistas"]}
+EXTRAS = {"modal3d": ["modal3d-diseno", "modal3d-tablas", "modal3d-vistas", "modal3d-mesa"]}
 SIN_REDONDEO = ("local function rd(v) return floor(v + 0.5) end", "local function rd(v) return v end")
 # cambios mínimos en archivos de dibujo: (archivo, antes, después)
 AJUSTES = {
@@ -113,8 +113,11 @@ local function punta(gc, x, y, dx, dy, l)"""),
     **{(a, "core/unid"): [("s = s or 5", "s = U.cifras or s or 5"), ("math.min(s, 4)", "math.min(s, U.cifras or 4)")] + ([("math.min(7, math.max", "math.min(U.cifras and 15 or 7, math.max")] if a == "irrigaciones" else []) for a in ("suelos", "fluidos1", "irrigaciones")},
     ("porticos", "ui/paneles"): [("floor(318 * 0.56)", "floor(Pn.wd * 0.56)")],
     ("redes", "ui/paneles"): [("p.pinta = function(gc, x, y, w, h) local g = G.nuevo", "p.web = fn\n  p.pinta = function(gc, x, y, w, h) local g = G.nuevo")],
-    ("modal3d", "ui/herramientas"): [("local function titulo_res()", "local titulo_res\nfunction H.titulo() return titulo_res() end\nfunction titulo_res()"), ("local function nombre_vista()", "local nombre_vista\nfunction H.nombre_vista() return nombre_vista() end\nfunction nombre_vista()")],
-    ("modal3d", "ui/camara"): [("return floor(C.ox + r * k + 0.5), floor(C.oy - up * k + 0.5), d", "return C.ox + r * k, C.oy - up * k, d")],
+    ("modal3d", "ui/herramientas"): [('return s .. string.format(" - t = %.2f s", (r.i - 1) * E.th.dt)', 'return s .. " - Sismo en el tiempo"'), ("local function titulo_res()", "local titulo_res\nfunction H.titulo() return titulo_res() end\nfunction titulo_res()"), ("local function nombre_vista()", "local nombre_vista\nfunction H.nombre_vista() return nombre_vista() end\nfunction nombre_vista()")],
+    ("modal3d", "ui/camara"): [
+        # edificios a escala de mesa vibratoria: que llenen la pantalla
+        ("math.min(C.s * for_, 400)", "math.min(C.s * for_, 6000)"), ("math.min(C.s * f, 800)", "math.min(C.s * f, 20000)"),
+        ("return floor(C.ox + r * k + 0.5), floor(C.oy - up * k + 0.5), d", "return C.ox + r * k, C.oy - up * k, d")],
     # si la cara de abajo se calienta más, la barra se curva hacia abajo: κ = +α·Δg/h. La calculadora (v2/) lo tiene al revés.
     ("estructural", "core/elemento"): [("kap = -alfa * dg / q.h", "kap = alfa * dg / q.h")],
     ("estructural", "ui/memoria"): [("\nreturn M\n", """

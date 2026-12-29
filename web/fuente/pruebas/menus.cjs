@@ -13,7 +13,7 @@ const M = JSON.parse(execFileSync('lua5.1', ['-e', lua], { encoding: 'utf8' }).s
 // app.js sin sus importaciones: solo interesa la configuración que le pasa a la pantalla
 let cfg;
 const codigo = fs.readFileSync('web/modal3d/app.js', 'utf8').replace(/^import .*$/gm, '');
-new Function('iniciar', 'conectarTablas', codigo)((c) => { cfg = c; }, () => ({}));
+new Function('iniciar', 'conectarTablas', 'conectarMesa', codigo)((c) => { cfg = c; }, () => ({}), () => ({}));
 
 const enMenu = new Set();
 const ver = (o) => { if (o === '-') return; if (o.m) enMenu.add(o.m.join('|')); if (o.orden) enMenu.add(o.orden); (o.sub || []).forEach(ver); };
