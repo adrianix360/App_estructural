@@ -359,7 +359,7 @@ export async function iniciar(cfg) {
   const lista = (txt, ops, sel, fn) => h('label.linea-c', null, h('span', null, txt), h('select', { onchange: (e) => fn(+e.target.value + 1) }, ops.map((o, i) => h('option', { value: String(i), selected: i === sel - 1 }, caso(o)))));
   function panel() {
     const r = S.res, n = S.sel ? S.sel.n + S.sel.b + S.sel.l : 0;
-    const firma = JSON.stringify([r && { ...r, sub: 0 }, S.sel, S.tool, S.sub, S.casos, S.caso, S.v, S.tipo, S.nn > 0, S.nb > 0, S.inc, S.cond, S.uni, !!anim]);
+    const firma = JSON.stringify([r && { ...r, sub: 0 }, S.sel, S.tool, S.sub, S.casos, S.caso, S.v, S.tipo, S.nn > 0, S.nb > 0, S.inc, S.cond, S.uni, S.carton, !!anim]);
     if (firma === panelAntes) return;
     panelAntes = firma;
     const sel1 = JSON.stringify([S.sel, S.tool, !!r]), arriba = sel1 === selAntes ? lado.scrollTop : 0, c = h('div.cont');

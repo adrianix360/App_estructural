@@ -45,6 +45,8 @@ AJUSTES = {
         # estructuras de menos de un metro (puentes a escala): que llenen la pantalla
         ("(h - ar - ab) / dy, 400)", "(h - ar - ab) / dy, 6000)"),
         ("max(0.5, min(2000, Z.cam.s * k))", "max(0.5, min(20000, Z.cam.s * k))"),
+        # puente de cartón: los tubos se distinguen de las tiras
+        ('else col(gc, 20, 20, 32) end; gc:setPen(b.biela and "thin" or "medium", "smooth") end', 'else col(gc, 20, 20, 32) end; gc:setPen(b.biela and "thin" or "medium", "smooth"); local q = m.secs[b.s].carton; if q and q.t ~= "tiras" then col(gc, 40, 60, 140); gc:setPen("thick", "smooth") end end'),
         # letra más grande que en la calculadora: las etiquetas guardan más distancia; en las bielas, tres cifras
         ("local w, h = gc:getStringWidth(s), 9\n  x, y = rd(x), rd(y)\n  for _, d in ipairs({ { 0, 0 }, { 0, -9 }, { 0, 9 }, { -w - 6, 0 }, { 8, -9 }, { -w - 6, 9 } }) do",
          "local w, h = gc:getStringWidth(s), 11\n  x, y = rd(x), rd(y)\n  for _, d in ipairs({ { 0, 0 }, { 0, -11 }, { 0, 11 }, { -w - 6, 0 }, { 8, -11 }, { -w - 6, 11 } }) do"),
@@ -173,6 +175,7 @@ def motor(app):
     out.append("do\n" + leer(os.path.join(AQUI, "puente-" + puente + ".lua")) + "\nend")
     if app == "porticos":
         out.append("do\n" + leer(os.path.join(AQUI, "union.lua")) + "\nend")
+        out.append("do\n" + leer(os.path.join(AQUI, "carton.lua")) + "\nend")
         out.append("do\n" + leer(os.path.join(AQUI, "solidos2.lua")) + "\nend")
     if puente == "taller":
         out.append("do\n" + leer(os.path.join(AQUI, "puente-exportar.lua")) + "\nend")

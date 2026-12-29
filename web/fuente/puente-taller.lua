@@ -161,7 +161,7 @@ local function est()
     casos = casos(), caso = Z.caso, des = #E.atras > 0, reh = #E.adelante > 0, res = resultado(), calc = (E.an or E.r) and true or false, dlg = dlg(), vis = vis(), v = COPIA(Z.v), anim = H.anim and true or nil }
   if E.tarea then s.tarea = { txt = E.tarea.txt, av = max(0, min(1, E.avance or 0)) } end
   if RED then s.sub, s.inc, s.cond, s.uni = H.tipo, #m.inc, #m.cond, U.i > 0 and U.nombres[U.i] or "Combinadas"
-  else s.uni = U.actual; s.sub = H.biela and "biela" or nil end
+  else s.uni = U.actual; s.sub = H.biela and "biela" or nil; s.carton = m.carton and true or nil end
   if C then
     s.sub, s.modo, s.plano, s.tipo, s.az = H.cer and "cer" or nil, C.modo, H.nombre_vista(), m.tipo, C.az
     if E.th then s.th = { dt = E.th.dt, n = E.th.n } end

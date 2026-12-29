@@ -2220,6 +2220,17 @@ Largo de cada panel (mm): Entre 90 y 110 mm, y el puente completo entre 650 y 75
 Altura del puente (mm): De la cuerda inferior a la superior, entre 140 y 160 mm
 Altura del primer nodo superior (mm): Donde empieza a subir la cuerda superior. Más baja da un puente más arqueado
 P en una armadura (kgf): Carga total de una armadura; cada nodo cargado recibe P/4. El puente completo lleva 2P
+Espesor de la lámina (mm): Grosor de una lámina de cartón, medido con vernier o micrómetro. 0.3 es un valor supuesto
+Módulo de elasticidad E (MPa): Rigidez del cartón: esfuerzo entre deformación en un ensayo de tensión. 1 GPa = 1000 MPa. 3000 es un valor supuesto
+Resistencia a tensión (kgf por mm de ancho): Carga que rompe una tira, entre su ancho. 0.533 es la tendencia de los ensayos del curso. No cambia sola con el espesor
+Compresión del tubo 10×10 (kgf): Carga de falla de los tubos de 50, 100, 160 y 200 mm de largo, en ese orden y separadas con espacios
+Compresión del tubo 6×10 (kgf): Carga de falla de los tubos de 50, 100, 160 y 200 mm de largo, en ese orden y separadas con espacios
+Ancho de cada tira (mm): Ancho del cartón visto de frente
+Número de tiras: Cuántas tiras iguales forman la barra. Lo usual son 2, una a cada lado de la unión
+Ancho del tubo (mm): Lado del tubo que sale del plano de la armadura
+Alto del tubo (mm): Lado del tubo que se ve en el dibujo
+Resistencia a compresión (kgf): Carga con la que falló ese tubo en un ensayo del mismo largo que la barra
+Barras a compresión: Tubo que se pone en las barras que se acortan. Las demás reciben tiras
 Luces: Largo de cada tramo, separados con espacios. 3x5 4 quiere decir tres de 5 y uno de 4
 Alturas: Altura de cada piso, de abajo hacia arriba. 4 2x3 quiere decir uno de 4 y dos de 3
 Volado izquierdo: Tramo que sobresale antes del primer apoyo. 0 si no tiene
@@ -2388,6 +2399,11 @@ Diámetro: Diámetro interior`),
 const COLS = {
   porticos: lee(`Nodo: número del nodo
 Barra: número de la barra
+Sección: tipo de tubo o tiras de esa barra
+Resiste: carga axial con la que falla la barra, según los ensayos
+Falla por: tensión (el cartón se rompe), compresión (el tubo se aplasta o se dobla, según los ensayos) o pandeo (se dobla antes de aplastarse)
+P de falla: carga de una armadura con la que fallaría esa barra. La menor es la carga de colapso
+Uso: parte de su resistencia que la barra ocupa cuando el puente colapsa
 i: nodo donde empieza la barra
 j: nodo donde termina la barra
 L: longitud
@@ -2540,6 +2556,7 @@ H0: niveles conocidos`),
 const GLOSA = {
   comun: [['Cargas', ...Object.entries(CASOS_LARGO).map(([k, t]) => [k, t]), ['Caso de carga', 'Grupo de cargas que actúan juntas. Sus resultados se ven por separado'], ['Combinación', 'Suma de casos, cada uno por su factor. 1.2CP+1.6CT es 1.2 veces la permanente más 1.6 veces la temporal'], ['w', 'Carga repartida, por metro de barra'], ['P', 'Carga puntual, en un solo punto']]],
   porticos: [['Resultados', ['N', 'Fuerza axial: estira (+) o comprime (−) la barra'], ['V', 'Fuerza cortante: perpendicular a la barra'], ['M', 'Momento flector: dobla la barra'], ['Reacciones', 'Fuerzas con que los apoyos sostienen la estructura'], ['Envolvente', 'Mayor y menor valor en cada punto, entre todas las combinaciones'], ['Línea de influencia', 'Cuánto vale una reacción o un esfuerzo según dónde esté una carga de 1'], ['P-Delta', 'Efecto de la carga vertical cuando la estructura ya se movió de lado'], ['Carga crítica', 'Carga con la que la estructura se pandea']],
+    ['Puente de cartón', ['Carga de colapso', 'Carga con la que falla la primera barra. El puente lleva dos armaduras y resiste el doble'], ['Tubo', 'Cartón doblado en forma de caja; sirve a compresión. 10×10 son sus lados en mm'], ['Tira', 'Franja de cartón plana; solo sirve a tensión, porque a compresión se dobla'], ['Se afloja', 'Tira que quedaría a compresión: deja de trabajar y las demás barras toman su parte'], ['Carga de Euler', 'Compresión con la que una barra recta y larga se dobla de lado: π²EI/L²'], ['Descenso máximo', 'Lo que baja el nodo que más baja, justo al fallar']],
     ['Modelo', ['Biela', 'Barra que solo trabaja a tensión o compresión'], ['Rótula', 'Unión que gira libre: no transmite momento'], ['Brazo rígido', 'Parte de la barra que queda dentro de la unión y no se deforma'], ['Asentamiento', 'Movimiento del apoyo'], ['E', 'Módulo de elasticidad del material'], ['A', 'Área de la sección'], ['I', 'Inercia: resistencia a doblarse'], ['GDL', 'Grado de libertad: cada movimiento posible de un nodo'], ['HL-93', 'Carga de camión y carril de la norma AASHTO LRFD para puentes'], ['f1', 'Factor de la carga temporal cuando actúa con sismo o viento']]],
   modal3d: [['Esfuerzos en barras', ['Eje 1', 'A lo largo de la barra'], ['Eje 2', 'Hacia arriba en vigas y hacia X en columnas'], ['Eje 3', 'Perpendicular a los otros dos'], ['N', 'Fuerza axial: estira (+) o comprime (−)'], ['V2', 'Cortante en el eje 2; en vigas, el vertical'], ['V3', 'Cortante en el eje 3; en vigas, el lateral'], ['T', 'Torsión: tuerce la barra'], ['M3', 'Momento alrededor del eje 3; en vigas, el principal'], ['M2', 'Momento alrededor del eje 2; en vigas, el lateral']], ['Ensayo en mesa vibratoria', ['f₁, f₂', 'Primera y segunda frecuencia natural: ciclos por segundo (Hz) a los que el edificio vibra solo'], ['E', 'Módulo de elasticidad: rigidez de la madera'], ['ξ', 'Amortiguamiento, como parte del crítico; hace que la vibración se apague'], ['k₁, k₂', 'Rigidez lateral del primer y del segundo nivel: fuerza para moverlo un metro'], ['ω', 'Frecuencia angular: 2π·f'], ['Γφ', 'Cuánto aporta un modo al movimiento de un piso cuando se mueve la base'], ['TR', 'Transmisibilidad: amplitud del techo entre amplitud de la mesa'], ['g', 'Aceleración de la gravedad: 9.81 m/s²']],
     ['Esfuerzos en losas y muros', ['|u|', 'Desplazamiento total'], ['F11, F22', 'Fuerza en el plano de la lámina, por metro, en sus ejes 1 y 2'], ['F12', 'Cortante en el plano, por metro'], ['M11, M22', 'Momento por metro que produce esfuerzos en los ejes 1 y 2'], ['M12', 'Momento de torsión por metro'], ['V13, V23', 'Cortante perpendicular a la lámina, por metro']],
