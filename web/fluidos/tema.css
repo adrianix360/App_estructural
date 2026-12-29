@@ -1,0 +1,15 @@
+:root { --acento: #1f5fbf; --acento-osc: #123d80; --acento-cl: #e3edfb; --acento-2: #8fbdf0; --fondo: #f1f4f8; }
+.ola2 { animation: ola 7s linear infinite; } @keyframes ola { to { transform: translateX(120px); } }
+.empuja { animation: empuja 1.6s ease-in-out infinite alternate; } @keyframes empuja { from { transform: translateX(-9px); } }
+.flota { transform-origin: 95px 60px; animation: flota 2.8s ease-in-out infinite alternate; } @keyframes flota { from { transform: translateY(-3px) rotate(-3deg); } to { transform: translateY(4px) rotate(3deg); } }
+.destacado { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 26px; gap: 18px; align-items: center; padding: 14px 18px 14px 14px; border-radius: 14px; background: var(--acento-osc); color: #fff; text-decoration: none; }
+.destacado .ilus { background: var(--acento-cl); border-radius: 10px; padding: 8px; } .destacado .ilus svg { display: block; width: 100%; height: auto; }
+.destacado strong { display: block; font-size: 1.2rem; margin-bottom: 4px; } .destacado span { line-height: 1.45; }
+.destacado:hover { background: var(--acento); }
+@media (max-width: 560px) { .destacado { grid-template-columns: minmax(0, 1fr) 24px; } .destacado .ilus { grid-column: 1 / -1; } .destacado .ilus svg { max-height: 110px; } }
+.portada section { scroll-margin-top: 76px; } .portada section h2:focus { outline: none; }
+.temas { display: grid; gap: 14px; margin-top: 20px; } .temas > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 14px; align-items: start; }
+.temas h2 { margin: 0; font-size: 1.0625rem; line-height: 44px; white-space: nowrap; } .temas > div > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.temas button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--linea2); background: var(--hoja); color: var(--acento-osc); font-weight: 500; white-space: nowrap; }
+@media (hover: hover) { .temas button:hover { border-color: var(--acento); background: var(--acento-cl); } }
+@media (max-width: 760px) { .temas h2 { line-height: 1.5; } .temas > div { grid-template-columns: minmax(0, 1fr); gap: 4px; } .temas > div > div { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 2px 20px 6px; scrollbar-width: none; } .temas button { flex: none; } }

@@ -1,4 +1,4 @@
-// app.js - Redes de tuberías (App Fluidos II): botones y textos sobre la pantalla común de dibujo (comun/taller.js).
+// app.js - Redes de tuberías (parte de la app Fluidos): botones y textos sobre la pantalla común de dibujo (comun/taller.js).
 import { iniciar } from '../comun/taller.js';
 
 const A = (n, i, g, it, x) => ({ n, i, m: [g, it], ...x });
@@ -6,7 +6,7 @@ const MAQ = ['bomba', 'turbina', 'valvula'];
 const PONER = { T: 'Toque donde va el tanque', P: 'Toque donde va el tanque presurizado', L: 'Toque donde va el nivel libre', R: 'Toque donde va la cámara', D: 'Toque donde descarga la tubería' };
 
 iniciar({
-  id: 'redes', nom: 'Redes de tuberías', volver: '../fluidos2/', volverTxt: 'Fluidos II', sinEscala: true,
+  id: 'redes', nom: 'Redes de tuberías', volver: '../fluidos/', volverTxt: 'Fluidos', sinEscala: true,
   deshacer: ['Dibujar', 'Deshacer', 'Rehacer'], borrar: ['Dibujar', 'Borrar selección'], resultado: ['Análisis', 'Calcular'], pasos: ['Análisis', 'Procedimiento'],
   lineas: ['tubo', 'vent'],
   herr: [
