@@ -243,7 +243,7 @@ function API.zoom(f, x, y)
   if C then C.zoom(f, x, y)
   else
     local c = Z.cam
-    local s = max(0.5, min(2000, c.s * f)); f = s / c.s
+    local s = max(0.5, min(20000, c.s * f)); f = s / c.s
     c.s, c.ox, c.oy = s, x + (c.ox - x) * f, y + (c.oy - y) * f
   end
   return { L = dibujo() }
@@ -421,6 +421,7 @@ function API.mini(i, w, h)
     elseif C then H.plantillas[i][2](); if D.activo() then D.enter() end
     else local p = H.plantillas[i]; if p[2] then local d = D.form({ campos = p[2]() }); E.m = p[3](D.valores(d)) else E.m = p[3]() end end
     D.cerrar()
+    if E.m.uni then E.m.cn = {} end                 -- puentes a escala: la carga, igual en todos, no cabe en la miniatura
     if C then E.ver = E.ver + 1e6; C.modo = E.m.tipo == "XZ" and "XZ" or "3D"; if C.modo == "XZ" then C.plano = 0 end; C.prep() end
     encuadra()
     if not C then local c = Z.cam; local f = 1.45; c.ox, c.oy, c.s = w / 2 + (c.ox - w / 2) * f, ARR + h / 2 + (c.oy - ARR - h / 2) * f, c.s * f else C.zoom(1.3) end

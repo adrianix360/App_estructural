@@ -39,6 +39,24 @@ AJUSTES = {
     # diagramas al estilo de SAP2000: relleno por signo, valores, forma original y escala fija (fuente/diagramas.lua)
     ("porticos", "ui/lienzo"): [
         SIN_REDONDEO,
+        # estructuras de menos de un metro (puentes a escala): que llenen la pantalla
+        ("(h - ar - ab) / dy, 400)", "(h - ar - ab) / dy, 6000)"),
+        ("max(0.5, min(2000, Z.cam.s * k))", "max(0.5, min(20000, Z.cam.s * k))"),
+        # letra más grande que en la calculadora: las etiquetas guardan más distancia; en las bielas, tres cifras
+        ("local w, h = gc:getStringWidth(s), 9\n  x, y = rd(x), rd(y)\n  for _, d in ipairs({ { 0, 0 }, { 0, -9 }, { 0, 9 }, { -w - 6, 0 }, { 8, -9 }, { -w - 6, 9 } }) do",
+         "local w, h = gc:getStringWidth(s), 11\n  x, y = rd(x), rd(y)\n  for _, d in ipairs({ { 0, 0 }, { 0, -11 }, { 0, 11 }, { -w - 6, 0 }, { 8, -11 }, { -w - 6, 11 } }) do"),
+        ("if a < o[1] + o[3] and a + w > o[1] and b", "if a < o[1] + o[3] + 2 and a + w + 2 > o[1] and b"),
+        ('local t = val("fuerza", v); texto(gc, t, (x1 + x2 - gc:getStringWidth(t)) / 2, (y1 + y2) / 2 - 10)', 'sobre_barra(gc, U.num(U.de_interna("fuerza", v), 3), x1, y1, x2, y2)'),
+        ("local function punta(gc, x, y, dx, dy, l)", """local function sobre_barra(gc, s, x1, y1, x2, y2)  -- el valor de una biela va sobre ella misma; si no cabe, sale al acercar
+  local w, h = gc:getStringWidth(s), 11
+  if (x2 - x1) ^ 2 + (y2 - y1) ^ 2 < (w + 6) ^ 2 then return end
+  for _, t in ipairs({ 0.5, 0.36, 0.64, 0.25, 0.75 }) do
+    local a, b, ok = x1 + (x2 - x1) * t - w / 2, y1 + (y2 - y1) * t - 10, true
+    for _, o in ipairs(ocupado) do if a < o[1] + o[3] + 2 and a + w + 2 > o[1] and b < o[2] + h and b + h > o[2] then ok = false; break end end
+    if ok then if #ocupado < 150 then ocupado[#ocupado + 1] = { a, b, w } end; gc:drawString(s, a, b, "top"); return end
+  end
+end
+local function punta(gc, x, y, dx, dy, l)"""),
         ("  if ray then\n", """  if ray and WEBD.forma == "relleno" then
     WEBD.rellena(gc, #pts, function(i) return q(pts[i][1], 0) end, function(i) return q(pts[i][1], pts[i][2]) end, function(i) return pts[i][2] * (g or 1) end)
   elseif ray and WEBD.forma == "rayado" then
@@ -149,6 +167,7 @@ def motor(app):
     out.append("do\n" + leer(os.path.join(AQUI, "puente-" + puente + ".lua")) + "\nend")
     if app == "porticos":
         out.append("do\n" + leer(os.path.join(AQUI, "union.lua")) + "\nend")
+        out.append("do\n" + leer(os.path.join(AQUI, "solidos2.lua")) + "\nend")
     if puente == "taller":
         out.append("do\n" + leer(os.path.join(AQUI, "puente-exportar.lua")) + "\nend")
     with open(os.path.join(WEB, *SALIDA.get(app, app + "/motor.json").split("/")), "w", encoding="utf-8") as f:

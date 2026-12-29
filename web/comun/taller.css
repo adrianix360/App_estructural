@@ -35,3 +35,4 @@ body.editor .nota-l { color: var(--tinta2); font-size: .9375rem; }
 .hoja-imp img { width: 100%; max-height: 210mm; object-fit: contain; border: 1px solid #ccc; }
 /* teléfono: los puntos de vista en una sola fila, para no tapar el dibujo */
 @media (max-width: 480px) { .vistas { gap: 2px; } .vistas > button { padding: 0 7px; font-size: .875rem; } }
+.empezar.de-tema { margin-top: 16px; }
