@@ -424,7 +424,16 @@ function API.mini(i, w, h)
     if E.m.uni then E.m.cn = {} end                 -- puentes a escala: la carga, igual en todos, no cabe en la miniatura
     if C then E.ver = E.ver + 1e6; C.modo = E.m.tipo == "XZ" and "XZ" or "3D"; if C.modo == "XZ" then C.plano = 0 end; C.prep() end
     encuadra()
-    if not C then local c = Z.cam; local f = 1.45; c.ox, c.oy, c.s = w / 2 + (c.ox - w / 2) * f, ARR + h / 2 + (c.oy - ARR - h / 2) * f, c.s * f else C.zoom(1.3) end
+    if not C then local c = Z.cam; local f = 1.45; c.ox, c.oy, c.s = w / 2 + (c.ox - w / 2) * f, ARR + h / 2 + (c.oy - ARR - h / 2) * f, c.s * f 
+    else                                            -- que el modelo llene la miniatura y quede centrado
+      for _ = 1, 3 do
+        local x0, x1, y0, y1 = 1 / 0, -1 / 0, 1 / 0, -1 / 0
+        for _, o in ipairs(E.m.nudos) do local x, y = C.p(o[1], o[2], o[3]); x0, x1, y0, y1 = min(x0, x), max(x1, x), min(y0, y), max(y1, y) end
+        local cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        C.mover(w / 2 - cx, ARR + h / 2 - 2 - cy)
+        C.zoom(min((w - 32) / max(x1 - x0, 1), (h - 26) / max(y1 - y0, 1)), w / 2, ARR + h / 2 - 2)
+      end
+    end
     Z.pintar(gc, H)
   end)
   E.m, E.abrir, E.atras, E.adelante, E.sel, Z.r, Z.caso, E.ver, Z.v, H.msg = m0, abrir, atras, adel, sel, r0, caso, ver, v, msg

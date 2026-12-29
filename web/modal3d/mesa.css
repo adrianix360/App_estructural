@@ -1,0 +1,20 @@
+/* mesa.css - Comparación con el ensayo en mesa vibratoria (mesa.js) */
+.ensayo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .ensayo > div:empty { display: none; }
+.ensayo > div:not(.fcampos):not(.rueda):not(.fila), .mesa-sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.ensayo p + p { margin-top: 0; } .ensayo h3 { font-size: 1.125rem; font-weight: 600; margin-top: 6px; }
+.ensayo .fcampo { padding-bottom: 4px; } .mesa-sec { padding: 4px 0 14px; }
+.ensayo table td:first-child, .ensayo table th:first-child { text-align: left; }
+.ensayo > .mesa-ac, .mesa-ac { display: flex !important; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 14px; border-radius: var(--r2); background: var(--acento-cl); } .mesa-ac p { flex: 1 1 260px; } .mesa-ac .btn { flex: none; }
+.mesa-ojo { padding: 10px 14px; border-radius: var(--r2); background: var(--ojo-cl); color: var(--ojo); } div.mesa-ojo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; } div.mesa-ojo p { flex: 1 1 260px; } div.mesa-ojo .btn { flex: none; }
+.mesa-res { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-weight: 500; }
+.mesa-dato { min-height: 48px; display: flex; align-items: center; font-weight: 500; }
+.mesa-pega { display: grid; gap: 6px; } .mesa-pega > span { font-weight: 500; } .mesa-area { width: 100%; padding: 10px 12px; border: 1.5px solid var(--linea2); border-radius: var(--r2); font: inherit; font-variant-numeric: tabular-nums; resize: vertical; background: var(--hoja); }
+.ensayo > .mesa-arch { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; } .mesa-arch b { font-weight: 600; margin-right: 6px; overflow-wrap: anywhere; }
+.ensayo > .btn { justify-self: start; }
+@media (max-width: 560px) { .mesa-par { display: grid !important; grid-template-columns: 1fr; } }
+.ensayo .fila { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 640px) {
+  .ensayo .fcampo:has(select) { grid-column: 1 / -1; }
+  .ensayo .rueda th, .ensayo .rueda td { padding-inline: 6px; } .ensayo .rueda th { white-space: normal; line-height: 1.25; vertical-align: bottom; } .ensayo .rueda { font-size: .9375rem; }
+  .ensayo .fila .btn { flex: 1 1 auto; padding-inline: 10px; }
+}
