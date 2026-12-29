@@ -193,6 +193,16 @@ if APP.id == "porticos" then
         end
       end
     end
+    if m.carton then
+      for i, t in ipairs(T) do
+        local r = CARTON.colapso(m, i)
+        if r then
+          local g = 9.80665e-3
+          f = hoja("Carga de colapso, " .. t[1], { "Barra", "Sección", e("Longitud", "long"), e("N", "fuerza"), e("Resistencia", "fuerza"), "Falla por", e("P de falla", "fuerza") }, fmt("Colapso de una armadura: %.4g %s; del puente completo, con dos armaduras: %.4g %s. Espesor de lámina %.4g mm y E = %.4g MPa", K("fuerza", r.P * g), U.etiqueta("fuerza"), K("fuerza", 2 * r.P * g), U.etiqueta("fuerza"), m.carton.e, CARTON.modulo(m)))
+          for k, q in ipairs(r.filas) do f(k, q.s, K("long", q.L), q.floja and 0 or K("fuerza", q.N * g), q.R and K("fuerza", q.R * g) or nil, q.modo or q.floja and "Se afloja" or "Sin fuerza", q.lam and K("fuerza", q.lam * r.P0 * g) or nil) end
+        end
+      end
+    end
     return { hojas = L, uni = U.actual }
   end
   return

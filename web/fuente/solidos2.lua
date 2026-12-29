@@ -2,7 +2,7 @@
 -- Los 15 tipos de armadura son los de Ressler (2001), Designing and Building File-Folder Bridges, sección 1.
 -- Requisitos del enunciado: longitud 700 ± 50 mm, altura 150 ± 10 mm, paneles inferiores de 100 ± 10 mm y
 -- cuatro cargas P/4 en los nodos inferiores del centro. Se carga en Estructural después de union.lua.
---   SOLIDOS2.generar(id, v) -> modelo | motivo     v = { n, a (mm), h (mm), h1 (mm), p (kgf) }
+--   SOLIDOS2.generar(id, v) -> modelo | motivo     v = { n, a (mm), h (mm), h1 (mm), p (kgf), e (mm), E (MPa) }
 --   SOLIDOS2.tipos[i] = { id, nombre, paneles posibles, altura del primer nodo superior }
 local E, H, U, M = require("ui.estado"), require("ui.herramientas"), require("ui.unidades"), require("core.modelo")
 local floor, min, max = math.floor, math.min, math.max
@@ -137,7 +137,7 @@ local function generar(id, v)
   if t[4] and (v.h1 < 20 or v.h1 > h) then return "La altura del primer nodo superior debe estar entre 20 mm y la altura del puente" end
   local m = M.nuevo()
   m.nom = "Puente " .. t[2]
-  m.mats = { { nom = "Cartón (E supuesto)", E = 3e6, nu = 0.3, g = 7, al = 1e-5 } }
+  m.mats = { { nom = "Cartón", E = (v.E or CARTON.E) * 1e3, nu = 0.3, g = 7, al = 1e-5 } }
   m.secs = { { nom = "Barra de cartón", forma = "datos", A = 12e-6, I = 2e-10, h = 0.01, mat = 1 } }
   m.casos = { { nom = "Carga P", tipo = "CT", pp = 0 } }
   m.combos = {}
@@ -151,7 +151,11 @@ local function generar(id, v)
   for i = 0, n do s.B[i] = s.nodo(i, 0); x[i + 1] = i * a * MM; if i > 0 then s.b(s.B[i - 1], s.B[i]) end end
   G[id](s)
   m.nudos[s.B[0]].ap, m.nudos[s.B[n]].ap = { 1, 1, 0 }, { 0, 1, 0 }
-  if v.p ~= 0 then for _, i in ipairs(cargados(n)) do m.cn[#m.cn + 1] = { c = 1, n = s.B[i], f = { 0, -v.p * KGF / 4, 0 } } end end
+  for _, i in ipairs(cargados(n)) do m.cn[#m.cn + 1] = { c = 1, n = s.B[i], f = { 0, -(v.p == 0 and 1 or v.p) * KGF / 4, 0 } } end
+  m.carton = CARTON.nuevo(); m.carton.e = v.e or m.carton.e
+  local mal = CARTON.repartir(m, 1, { tubo = CARTON.tubo["10x10"], tira = { t = "tiras", a = 3, n = 2 } })   -- tubos a compresión y tiras a tensión
+  if mal then return mal end
+  if v.p == 0 then m.cn = {} end
   m.ejes = { x = x, y = { 0, s.h } }
   m.uni = "kgf-mm"
   return m
@@ -176,8 +180,10 @@ for _, t in ipairs(tipos) do
     r[#r + 1] = { id = "h", etq = "Altura del puente (mm)", valor = 150, min = 1 }
     if t[4] then r[#r + 1] = { id = "h1", etq = "Altura del primer nodo superior (mm)", valor = t[4], min = 1 } end
     r[#r + 1] = { id = "p", etq = "P en una armadura (kgf)", valor = 1, min = 0 }
+    r[#r + 1] = { id = "e", etq = "Espesor de la lámina (mm)", valor = CARTON.e, min = 0.01, max = 2 }
+    r[#r + 1] = { id = "E", etq = "Módulo de elasticidad E (MPa)", valor = CARTON.E, min = 1, max = 1e6 }
     return r
   end, function(v)
-    return generar(id, { n = P[v.n or 1], a = v.a, h = v.h, h1 = v.h1, p = v.p })
+    return generar(id, { n = P[v.n or 1], a = v.a, h = v.h, h1 = v.h1, p = v.p, e = v.e, E = v.E })
   end }
 end
