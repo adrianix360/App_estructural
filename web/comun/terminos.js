@@ -2215,7 +2215,12 @@ Poisson ν: Cuánto se ensancha el material al comprimirlo. Concreto 0.2, acero 
 Peso γ: Peso por volumen; da el peso propio
 f'c: Resistencia del concreto a compresión a los 28 días
 o f'c: Resistencia del concreto; si la escribe, se calcula E con ella`),
-  porticos: lee(`Luces: Largo de cada tramo, separados con espacios. 3x5 4 quiere decir tres de 5 y uno de 4
+  porticos: lee(`Paneles de abajo: En cuántos tramos se divide la cuerda inferior. Con 7, las cargas van en los cuatro nodos del centro; con 6 u 8, el nodo central queda sin carga
+Largo de cada panel (mm): Entre 90 y 110 mm, y el puente completo entre 650 y 750 mm
+Altura del puente (mm): De la cuerda inferior a la superior, entre 140 y 160 mm
+Altura del primer nodo superior (mm): Donde empieza a subir la cuerda superior. Más baja da un puente más arqueado
+P en una armadura (kgf): Carga total de una armadura; cada nodo cargado recibe P/4. El puente completo lleva 2P
+Luces: Largo de cada tramo, separados con espacios. 3x5 4 quiere decir tres de 5 y uno de 4
 Alturas: Altura de cada piso, de abajo hacia arriba. 4 2x3 quiere decir uno de 4 y dos de 3
 Volado izquierdo: Tramo que sobresale antes del primer apoyo. 0 si no tiene
 Volado derecho: Tramo que sobresale después del último apoyo. 0 si no tiene

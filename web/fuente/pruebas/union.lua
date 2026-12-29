@@ -78,6 +78,18 @@ for i, p in ipairs(H.plantillas) do
     else comparar(p[1], 1); if #E.m.combos > 0 then comparar(p[1], #E.m.casos + 1, false) end end
   end
 end
+-- las listas de medidas se leen en la unidad elegida: la misma viga en metros y en milímetros
+for _, u in ipairs({ "kN-m", "kgf-mm", "kN-cm" }) do
+  ep.require("ui.unidades").set(u)
+  for i, p in ipairs(H.plantillas) do
+    if p[1] == "Viga con tramos distintos" then
+      P("plantilla", i); P("acepta", {})
+      local x = 0; for _, q in ipairs(E.m.nudos) do x = math.max(x, q.x) end
+      ok(E.m.nom == "Viga" and math.abs(x - 16) < 1e-9, "viga con tramos distintos en " .. u .. ": mide " .. x .. " m")
+    end
+  end
+end
+ep.require("ui.unidades").set("kN-m")
 -- 2. apoyos, extremos y cargas de todo tipo, uno por uno
 local function base(f)
   local m = M.portico({ nv = 1, np = 1, l = 6, h1 = 4, h = 3, w = 0, f = 0, ap = 1 })

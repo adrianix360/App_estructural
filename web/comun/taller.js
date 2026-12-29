@@ -468,7 +468,16 @@ export async function iniciar(cfg) {
   // ---------------------------------------------------------------- empezar y guía
   function comenzar() {
     const d = dialogo({ titulo: cfg.empezarTit || 'Empezar con una estructura', clase: 'grande', cuerpo: h('div.empezar', null, [...cfg.nuevos, ...(viejo ? [{ n: 'Su dibujo anterior', d: `El de ${cfg.nom} antes de esta versión`, i: 'abrir', fn: () => hacer('abrir', viejo.d) }] : [])].map((q) => h('button', { type: 'button', onclick: () => { d.cerrar(); sale(); if (q.fn) return q.fn(hacer); menu(q.m[0], q.m[1]); if (q.op) hacer('elige', q.op); } }, h('span.graf-m', null, icono(q.i || 'nuevo', 44)), h('strong', null, q.n), h('small', null, q.d))),
-      INI.plantillas.map((n, i) => { const z = h('span.graf-m'); setTimeout(() => { try { z.append(dibujo(api('mini', i + 1, 200, 120))); } catch (e) { console.warn(n, e); } }, 30 + 25 * i); return h('button', { type: 'button', onclick: () => { d.cerrar(); sale(); hacer('plantilla', i + 1); } }, z, h('strong', null, n.replace(/ \(ejemplo\)/, '')), h('small', null, (cfg.notas && cfg.notas[i]) || '')); })) });
+      GRUPOS.map((q) => tarjeta(q.n, cfg.grupos?.[q.n]?.d, q.mini, () => { d.cerrar(); comenzarGrupo(q); })),
+      INI.plantillas.map((n, i) => (n.includes(': ') ? null : tarjeta(n.replace(/ \(ejemplo\)/, ''), cfg.notas?.[i], i, () => { d.cerrar(); sale(); hacer('plantilla', i + 1); })))) });
+  }
+  // plantillas de un mismo tema («Tema: nombre»): una sola tarjeta que abre las suyas
+  const GRUPOS = [];
+  INI.plantillas.forEach((n, i) => { const [t, x] = n.split(': '); if (!x) return; let q = GRUPOS.find((r) => r.n === t); if (!q) GRUPOS.push(q = { n: t, L: [], mini: i }); q.L.push([x, i]); if (x === cfg.grupos?.[t]?.mini) q.mini = i; });
+  const tarjeta = (n, d, i, fn) => { const z = h('span.graf-m'); setTimeout(() => { try { z.append(dibujo(api('mini', i + 1, 200, 120))); } catch (e) { console.warn(n, e); } }, 30 + 25 * i); return h('button', { type: 'button', onclick: fn }, z, h('strong', null, n), h('small', null, d || '')); };
+  function comenzarGrupo(q) {
+    const c = cfg.grupos?.[q.n] || {};
+    const d = dialogo({ titulo: q.n, clase: 'grande', cuerpo: h('div', null, (c.texto || []).map((t) => h('p', null, t)), h('div.empezar.de-tema', null, q.L.map(([x, i]) => tarjeta(x, c.notas?.[x], i, () => { d.cerrar(); sale(); hacer('plantilla', i + 1); })))), pie: boton('Volver a las plantillas', 'atras', () => { d.cerrar(); comenzar(); }, 'btn') });
   }
   function sacar() {
     exportar({ app: cfg.nom, titulo: S.nom, archivo: cfg.archivo || cfg.id, unidades: S.uni, puntos: cfg.id !== 'redes', tablas: (n) => {

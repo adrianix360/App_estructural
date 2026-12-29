@@ -291,7 +291,7 @@ local function hacer_plantilla(id, v)
   for _, q in ipairs(d.campos) do
     local y = v[q.id]
     if q.tipo == "lista" then                    -- "3x5 4", "3@5, 4" o "5 5 5 4", en la unidad de longitud elegida
-      y = y:gsub("(%d)%s*[xX]%s*(%d)", "%1@%2"):gsub("([%d%.]+)(@?)", function(a, r) return r == "@" and a .. "@" or string.format("%.10g", (tonumber(a) or 0) / U.factor("long")) end)
+      y = y:gsub("(%d)%s*[xX]%s*(%d)", "%1@%2")     -- leer_lista pasa a metros con LG.f
     elseif q.cant then y = y / U.factor(q.cant) end
     x[q.id] = y
   end
