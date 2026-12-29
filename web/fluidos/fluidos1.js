@@ -1,5 +1,4 @@
-// app.js - Textos, ilustraciones y agrupación de datos de la App Fluidos I.
-import { iniciar } from '../comun/modulos.js';
+// fluidos1.js - Textos, ilustraciones y agrupación de datos de los cálculos de Fluidos I.
 import { marco, tierra, agua, linea, punto, texto, flecha, ejes, lleno } from '../comun/ilus.js';
 
 const OSC = 'var(--acento-osc)', AC = 'var(--acento)', ROJ = '#c2410c', INK = '#17212b', GR = '#8a96a1', AG = '#8fbdf0', AC2 = '#e9c46a', GO = '#4d5b68';
@@ -48,17 +47,16 @@ const DIB = {
   MO4: linea('M8 72H96Q150 72 150 14', AG, 11) + linea('M96 81Q160 81 160 14', GO, 6) + flecha(16, 72, 70, 72) + flecha(150, 34, 150, 8) + flecha(186, 60, 158, 60, ROJ, 3),
   MO5: aro(118, 50, 28, INK, '#dbe8fa', 3) + punto(118, 50, 5, INK) + Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, x = 118 + 35 * Math.cos(a), y = 50 + 35 * Math.sin(a); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="${AC}"/>`; }).join('') + linea('M6 85H104', AG, 7) + flecha(14, 85, 70, 85) + linea('M156 26a46 46 0 0 1 4 40M155 61l4 7 6-5', ROJ, 2.5),
 };
-const HERO = `<svg viewBox="0 0 420 190" aria-hidden="true"><path class="ola2" d="M-120 50Q-90 41-60 50T0 50T60 50T120 50T180 50T236 50V166H-120Z" fill="#cfe0f7"/><path d="M0 58H236V166H0Z" fill="#8fbdf0"/><path d="M236 58L150 166H236Z" fill="#1f5fbf" fill-opacity=".35"/><path d="M236 58L150 166" stroke="#123d80" stroke-width="3"/>
+export const HERO = `<svg viewBox="0 0 420 190" aria-hidden="true"><path class="ola2" d="M-120 50Q-90 41-60 50T0 50T60 50T120 50T180 50T236 50V166H-120Z" fill="#cfe0f7"/><path d="M0 58H236V166H0Z" fill="#8fbdf0"/><path d="M236 58L150 166H236Z" fill="#1f5fbf" fill-opacity=".35"/><path d="M236 58L150 166" stroke="#123d80" stroke-width="3"/>
 <g class="empuja" stroke="#123d80" stroke-width="4" fill="#123d80"><path d="M208 96h14M182 126h40M162 152h60"/><path d="M220 89l12 7-12 7zM220 119l12 7-12 7zM220 145l12 7-12 7z" stroke="none"/></g><path d="M236 18V168" stroke="#17212b" stroke-width="11"/><path d="M242 60L318 166M242 126L288 126" stroke="#4d5b68" stroke-width="8"/><path d="M0 168H420" stroke="#17212b" stroke-width="6"/><g class="flota"><path d="M60 34H130V78H60Z" fill="#d9b98a" stroke="#17212b" stroke-width="4"/></g></svg>`;
 
 const NO = /^(de|del|a|en|la|el|con|por|hasta|y|o|que|al|Sección|depósito|Hallar)$/;
 // «Radio R» se muestra «Radio, R»
 const arregla = (s) => { const c = /^([^:]+): S$/.exec(s); if (c) return `${c[1]}: densidad relativa, S`; if (/^Desnivel z2/.test(s)) return 'Desnivel, z2 − z1'; const m = /^(.*\S) (\S+)$/.exec(s); if (/^S (del|de la|izq|der)/.test(s)) return 'Densidad relativa ' + s.slice(2).replace('izquierda', 'a la izquierda').replace('derecha', 'a la derecha') + ', S'; if (!m || NO.test(m[1].split(' ').pop()) || !/^([A-Zα-ωΔ][\w∞]{0,2}|[a-z]\d?|pg\d?|p[AB12]|patm|umax|hL|hcp|bc|Hm|GM|Δp|Δz)$/.test(m[2])) return s; return `${m[1].replace(/^Prof\. /, 'Profundidad ').replace(/^Coef\. /, 'Coeficiente ').replace(/^Dist\. /, 'Distancia ').replace(/,$/, '')}, ${m[2]}`; };
-iniciar({
-  id: 'fluidos1', nombre: 'Fluidos I', lema: '¿Qué quiere calcular?', busca: 'Buscar: compuerta, Bernoulli, flotación…', prueba: 'presión', hero: HERO, vaciar: true,
+export default {
+  id: 'fluidos1', vaciar: true,
   opcional: () => true, arregla, colCorta: true,
   ilus: (id) => marco(DIB[id] || ''),
-  familias: { 'Superficies planas': 'Fuerzas sobre superficies', 'Superficies curvas': 'Fuerzas sobre superficies', Compuertas: 'Compuertas y presas', Presas: 'Compuertas y presas', Flotación: 'Flotación y fluidos en movimiento', 'Equilibrio relativo': 'Flotación y fluidos en movimiento', Bernoulli: 'Bernoulli y energía', Propiedades: 'Propiedades de los fluidos' },
   modulos: {
     PR1: { sub: 'Densidad, peso específico, densidad relativa y viscosidad en todas las unidades', claves: 'rho gamma mu nu' }, PR2: { nom: 'Esfuerzo cortante viscoso', sub: 'Ley de Newton con perfil lineal o parabólico', claves: 'newton viscosidad' }, PR3: { nom: 'Placa sobre una película', sub: 'Horizontal, inclinada o entre dos películas', claves: 'viscosidad' }, PR4: { nom: 'Eje en un cojinete', sub: 'Par y potencia al girar, o fuerza al deslizar', claves: 'viscosidad' }, PR5: { sub: 'De cilindros, de disco, de cono, y de cono y placa', claves: 'viscosidad' }, PR6: { nom: 'Capilaridad y tensión superficial', sub: 'Tubo, placas, gota, burbuja y chorro' }, PR7: { sub: 'Módulo de elasticidad, cambio de volumen y gas ideal' },
     MA1: { sub: 'Con gas, varios líquidos y presión absoluta', claves: 'presion' }, MA2: { nom: 'Manómetros en cadena', sub: 'Piezómetro, tubo en U, diferencial y con gases', claves: 'tubo U diferencial' }, MA3: { nom: 'Tubo en U con otro líquido', sub: 'Desnivel y desplazamiento de cada rama' }, MA4: { sub: 'Con depósito, y con pistón si lo hay' }, MA5: { sub: 'Émbolos de distinto diámetro y con desnivel', claves: 'pascal' },
@@ -66,7 +64,7 @@ iniciar({
     CU1: { sub: 'Cuatro posiciones, con gas y dos líquidos', claves: 'curva hidrostatica' }, CU2: { sub: 'Fondo, cúpula, o pared cóncava o convexa', claves: 'curva cilindro' }, CU3: { sub: 'Sector circular con el pivote en el centro', claves: 'tainter curva' }, CU4: { sub: 'Triángulo entre tres fluidos distintos' }, CU5: { sub: 'Esfera entre cuatro fluidos' },
     GA1: { sub: 'Fuerza para sostenerla, reacción en la bisagra y nivel que la abre' }, GA2: { sub: 'Cuarto de círculo con bisagra en un extremo' }, GA3: { sub: 'Brazo vertical y horizontal, y nivel que la abre' }, DA1: { sub: 'Volteo, deslizamiento, subpresión y presión en la base', claves: 'muro' },
     FL1: { sub: 'Calado y estabilidad (altura metacéntrica GM)', claves: 'arquimedes barcaza metacentro' }, FL2: { sub: 'Volumen y densidad con un dinamómetro', claves: 'empuje' }, FL3: { sub: 'Fuerza para levantarlo' }, RE1: { sub: 'Inclinación, derrame y fuerza en las paredes' }, RE2: { sub: 'Paraboloide, derrame, fondo seco y fuerzas', claves: 'giro' },
-    BE1: { nom: 'Continuidad en una unión', sub: 'Caudales, velocidades y un ramal desconocido', claves: 'nodo nudo' }, BE2: { sub: 'Dos secciones, con bomba o turbina y pérdidas', claves: 'bernoulli' }, BE3: { nom: 'Medidor Venturi', sub: 'Caudal con el manómetro o la diferencia de presión', claves: 'venturimetro' }, BE4: { sub: 'Velocidad con la lectura, y caudal' }, BE5: { sub: 'Caudal, velocidad y trayectoria del chorro' }, BE6: { sub: 'Tiempo entre dos niveles, para varias formas' },
+    BE1: { nom: 'Continuidad en una unión', sub: 'Caudales, velocidades y un ramal desconocido', claves: 'nodo nudo' }, BE2: { sub: 'Dos secciones, con bomba o turbina y pérdidas', claves: 'bernoulli' }, BE3: { nom: 'Medidor Venturi', sub: 'Caudal con el manómetro o la diferencia de presión', claves: 'venturimetro medidor' }, BE4: { sub: 'Velocidad con la lectura, y caudal', claves: 'medidor' }, BE5: { sub: 'Caudal, velocidad y trayectoria del chorro', claves: 'alcance descarga' }, BE6: { sub: 'Tiempo entre dos niveles, para varias formas', claves: 'descarga' },
     MO1: { nom: 'Fuerza en un codo o reducción', sub: 'Fuerza en el anclaje', claves: 'momentum' }, MO2: { nom: 'Fuerza en una bifurcación en Y', sub: 'Caudales, presiones y anclaje', claves: 'momentum' }, MO3: { sub: 'Fija, móvil, inclinada o que sostiene un peso', claves: 'momentum' }, MO4: { sub: 'Fijo o móvil: fuerza, potencia y velocidad de salida', claves: 'momentum turbina' }, MO5: { sub: 'Potencia, par, rendimiento y giro óptimo', claves: 'turbina' },
   },
   unidades: { 'Inglés: lb, pie, lb/pie²': 'Inglés: lb, pie, lb/pie²' },
@@ -82,4 +80,4 @@ iniciar({
     const r = C.filter((c) => c.id[0] !== '_'), op = r.filter((c) => c.tipo === 'op'), d = r.filter((c) => c.tipo !== 'op'), o = d.filter((c) => c.opc), n = d.filter((c) => !c.opc);
     return [{ nom: op.length ? 'Tipo de problema' : '', campos: op }, { nom: 'Datos', campos: n }, { nom: 'Datos opcionales', avanzado: true, campos: o }, { nom: 'Buscar un dato en lugar del resultado', avanzado: !hay, campos: inc }].sort((a, b) => (hay ? (b.campos === inc) - (a.campos === inc) : 0));
   },
-});
+};

@@ -1,5 +1,5 @@
-// modulos.js - Interfaz de las apps de módulos (Canales, Suelos): portada con buscador, formulario guiado, resultado al instante y paso a paso.
-import { h, meter, icono, boton, aviso, dialogo, elegir, confirmar, leerNum, mate, bajar, subir, memoria, animar, esc } from './ui.js';
+// modulos.js - Interfaz de las apps de módulos (Canales, Suelos, Fluidos): portada con buscador, formulario guiado, resultado al instante y paso a paso.
+import { h, meter, icono, boton, aviso, dialogo, elegir, confirmar, leerNum, mate, bajar, subir, memoria, animar, quieto, esc } from './ui.js';
 import { cargarMotor } from './motor.js';
 import { figura, dibujo, ampliar, bloques, graficoXY } from './grafico.js';
 import { exportar, aNumero, valorYUnidad } from './exportar.js';
@@ -8,23 +8,51 @@ import { significa, simbolos, leyenda, ayudaDe, opcionDe, llave } from './termin
 const ancho = matchMedia('(min-width: 1000px)');
 const llano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+// Una app con varios motores (cfg.partes): cada orden va al motor que tiene el módulo; lo guardado lleva una parte por motor.
+async function reunir(cfg) {
+  const P = await Promise.all(cfg.partes.map(async (p) => ({ p, api: await cargarMotor(`${p.id}.json`) })));
+  const de = {};
+  const fam = P.flatMap(({ p, api }) => api('inicio').fam.map((f) => ({ ...f, mods: f.mods.map((m) => { de[m.id] = api; return { ...m, parte: p }; }) })));
+  return (nombre, ...a) => {
+    if (nombre === 'inicio') return { fam };
+    if (nombre === 'guardar') return { app: cfg.id, v: 1, partes: Object.fromEntries(P.map(({ p, api }) => [p.id, api('guardar')])) };
+    if (nombre === 'abrir') {
+      const t = a[0], S = t?.app === cfg.id && t.partes ? t.partes : { [t?.app]: t };                    // también los archivos de las apps que se unieron
+      const L = P.filter(({ p }) => S[p.id]);
+      if (!L.length) throw new Error(`Este archivo no es de la App ${cfg.nombre}.`);
+      L.forEach(({ p, api }) => api('abrir', S[p.id]));
+      return true;
+    }
+    return de[nombre === 'unidades' ? a[1] : a[0]](nombre, ...a);
+  };
+}
+
 export async function iniciar(cfg) {
+  const app = cfg;
   const raiz = document.getElementById('app');
   let api;
-  try { api = await cargarMotor('motor.json'); } catch (e) {
+  try { api = await (cfg.partes ? reunir(cfg) : cargarMotor('motor.json')); } catch (e) {
     console.error(e);
     raiz.replaceChildren(h('div.cargando.error', { role: 'alert' }, h('p', null, 'No se pudo abrir la app. Revise la conexión e intente de nuevo.'), boton('Volver a intentar', 'girar', () => location.reload(), 'btn fuerte')));
     return;
   }
   const CLAVE = `ingcivil-${cfg.id}`;
-  const previo = memoria.leer(CLAVE);
+  let previo = memoria.leer(CLAVE);
+  if (!previo && cfg.partes) {                                           // lo que se dejó en las apps que se unieron
+    const V = cfg.partes.map((p) => [p.id, memoria.leer(`ingcivil-${p.id}`)]).filter(([, v]) => v?.d);
+    if (V.length) previo = { d: { app: cfg.id, partes: Object.fromEntries(V.map(([k, v]) => [k, v.d])) }, rec: V.flatMap(([, v]) => v.rec || []).slice(0, 6) };
+  }
   if (previo) { try { api('abrir', previo.d); } catch (e) { console.warn(e); } }
   const recientes = (previo && previo.rec) || [];
   const INI = api('inicio');
   const NOM = {};
-  INI.fam.forEach((f) => f.mods.forEach((m) => { NOM[m.id] = { ...m, ...(cfg.modulos[m.id] || {}), fam: f.nom }; }));
+  INI.fam.forEach((f) => f.mods.forEach((m) => { NOM[m.id] = { ...m, ...((m.parte || cfg).modulos[m.id] || {}), fam: f.nom }; }));
   const FAM = [];                                                        // familias con el mismo nombre se muestran juntas
   INI.fam.forEach((f) => { const nom = cfg.familias?.[f.nom] || f.nom, q = FAM.find((x) => x[0] === nom); if (q) q[1].push(...f.mods); else FAM.push([nom, [...f.mods]]); });
+  if (cfg.temas) {                                                       // orden propio: [tema, módulos, grupo]
+    FAM.splice(0, FAM.length, ...cfg.temas.map(([nom, ids, grupo]) => [nom, ids.map((id) => NOM[id] || { id, ...cfg.enlaces[id] }), grupo]));
+    for (const [nom, mods] of FAM) for (const m of mods) m.fam = nom;
+  }
   let tg;
   const guardar = () => { clearTimeout(tg); tg = setTimeout(() => memoria.poner(CLAVE, { d: api('guardar'), rec: recientes }), 400); };
   addEventListener('pagehide', () => memoria.poner(CLAVE, { d: api('guardar'), rec: recientes }));
@@ -43,23 +71,27 @@ export async function iniciar(cfg) {
   function inicio() {
     document.title = `${cfg.nombre} | Apps de Ingeniería Civil`;
     const tarjeta = (id) => {
-      const m = NOM[id];
-      return h('a.modulo-t', { href: '#' + id }, h('div.ilus', { html: cfg.ilus(id) }), h('div', null, h('strong', null, m.nom), h('span', null, m.sub)));
+      const m = NOM[id] || cfg.enlaces[id];
+      return h('a.modulo-t', { href: m.href || '#' + id }, h('div.ilus', { html: (m.parte || cfg).ilus(id) }), h('div', null, h('strong', null, m.nom), h('span', null, m.sub)));
     };
     const cuerpo = h('div');
     const todo = () => cuerpo.replaceChildren(
       ...(recientes.length ? [h('section', null, h('h2', null, 'Seguir donde quedó'), h('div.rejilla', null, recientes.slice(0, 3).filter((i) => NOM[i]).map(tarjeta)))] : []),
       ...(cfg.destacado ? [cfg.destacado(h, icono)] : []),
-      ...FAM.map(([nom, mods]) => h('section', null, h('h2', null, nom), h('div.rejilla', null, mods.map((m) => tarjeta(m.id))))));
+      ...FAM.map(([nom, mods]) => h('section', { 'data-tema': nom }, h('h2', { tabindex: -1 }, nom), cfg.ancho?.[nom]?.(h, icono) || h('div.rejilla', null, mods.filter(visible).map((m) => tarjeta(m.id))))));
+    const datos = cfg.oculto && api('guardar'), visible = (m) => !datos || !cfg.oculto(m.id, datos);
+    const irA = (nom) => { const s = cuerpo.querySelector(`[data-tema="${nom}"]`); s.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth' }); s.firstChild.focus({ preventScroll: true }); };
+    const indice = cfg.temas && h('nav.temas', { 'aria-label': 'Temas' }, [...new Set(FAM.map((f) => f[2]))].map((g) => h('div', null, h('h2', null, g), h('div', null, FAM.filter((f) => f[2] === g).map(([nom]) => h('button', { type: 'button', onclick: () => irA(nom) }, nom))))));
     const q = h('input', { type: 'search', placeholder: cfg.busca, 'aria-label': 'Buscar un cálculo', autocomplete: 'off', oninput: () => {
       const t = llano(q.value.trim());
+      if (indice) indice.hidden = !!t;
       if (!t) return todo();
-      const L = Object.values(NOM).filter((m) => t.split(/\s+/).every((p) => llano(`${m.nom} ${m.sub} ${m.fam} ${m.claves || ''}`).includes(p)));
+      const L = [...Object.values(NOM), ...FAM.flatMap((f) => f[1]).filter((m) => m.href)].filter(visible).filter((m) => t.split(/\s+/).every((p) => llano(`${m.nom} ${m.sub} ${m.fam} ${m.claves || ''}`).includes(p)));
       cuerpo.replaceChildren(h('section', null, h('h2', null, L.length ? `${L.length} ${L.length === 1 ? 'cálculo' : 'cálculos'}` : 'Sin coincidencias'), L.length ? h('div.rejilla', null, L.map((m) => tarjeta(m.id))) : h('p', null, 'Pruebe con otra palabra, por ejemplo «' + cfg.prueba + '».')));
     } });
     todo();
     pagina(barra(cfg.nombre, { href: '../', txt: 'Apps' }, [['Abrir archivo', 'abrir', deArchivo], ['Guardar archivo', 'guardar', aArchivo]]),
-      h('main.portada', null, h('div.hero', null, h('div', null, h('h1', null, cfg.lema), h('label.buscador', null, icono('buscar'), q)), h('div.hero-ilus', { html: cfg.hero })), cuerpo, h('p.firma', null, 'Elaborada por Adrián Castro Ramírez. Herramienta de estudio: verifique los resultados antes de usarlos en un diseño real.')));
+      h('main.portada', null, h('div.hero', null, h('div', null, h('h1', null, cfg.lema), h('label.buscador', null, icono('buscar'), q)), h('div.hero-ilus', { html: cfg.hero })), indice, cuerpo, h('p.firma', null, 'Elaborada por Adrián Castro Ramírez. Herramienta de estudio: verifique los resultados antes de usarlos en un diseño real.')));
   }
 
   function pagina(...x) { raiz.replaceChildren(...x); raiz.children[1].classList.add('entra'); raiz.firstChild.classList.toggle('en-modulo', raiz.children[1].classList.contains('modulo')); scrollTo(0, 0); }
@@ -67,6 +99,7 @@ export async function iniciar(cfg) {
   // ------------------------------------------------------------ módulo
   function modulo(id) {
     const info = NOM[id];
+    const cfg = info.parte ? { ...info.parte, nombre: app.nombre, archivo: app.id } : app;
     document.title = `${info.nom} | ${cfg.nombre}`;
     const k = recientes.indexOf(id); if (k >= 0) recientes.splice(k, 1); recientes.unshift(id); recientes.length = Math.min(recientes.length, 6);
     let M, firma = '', ultima = null, vista = 'datos', graf = 0, avanz = false, td, tr;
@@ -333,7 +366,7 @@ export async function iniciar(cfg) {
       return T;
     }
     const nodo = (v) => (typeof v === 'string' ? v.replace(/nudo/g, 'nodo').replace(/Nudo/g, 'Nodo') : v);
-    function sacar() { exportar({ app: cfg.nombre, titulo: info.nom, archivo: `${cfg.id}-${llano(info.nom).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, unidades: M.unidades.ops[M.unidades.v - 1], tablas: () => { const T = tablas(); return Object.assign(T.map((t) => ({ nom: nodo(t.nom), nota: t.nota, cab: t.cab.map(nodo), filas: t.filas.map((f) => f.map(nodo)) })), { falta: T.falta }); } }); }
+    function sacar() { exportar({ app: cfg.nombre, titulo: info.nom, archivo: `${cfg.archivo || cfg.id}-${llano(info.nom).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, unidades: M.unidades.ops[M.unidades.v - 1], tablas: () => { const T = tablas(); return Object.assign(T.map((t) => ({ nom: nodo(t.nom), nota: t.nota, cab: t.cab.map(nodo), filas: t.filas.map((f) => f.map(nodo)) })), { falta: T.falta }); } }); }
 
     // --- memoria para imprimir
     function imprimir() {

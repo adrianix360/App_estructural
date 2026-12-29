@@ -23,8 +23,9 @@ APPS = {
     "modal3d": ("modal3d", TALLER + ["ui/camara"], "taller", "Modal 3D"),
     "estructural": ("v2", ["ui/unidades", "ui/modelo_ed", "ui/memoria"], "estructural", "Estructural"),  # sus métodos paso a paso
 }
+# Fluidos reúne los motores de Fluidos I y Fluidos II en una sola página.
 # Estructural usa dos motores: el de Pórticos para dibujar y calcular, y el de v2 para los métodos (se abre al pedirlos)
-SALIDA = {"porticos": "estructural/motor.json", "estructural": "estructural/metodos.json"}
+SALIDA = {"porticos": "estructural/motor.json", "estructural": "estructural/metodos.json", "fluidos1": "fluidos/fluidos1.json", "fluidos2": "fluidos/fluidos2.json"}
 # archivos de otra app que también necesita: (carpeta, módulos)
 PRESTA = {"porticos": ("v2", ["core/plantillas", "core/solver", "core/linalg", "core/elemento", "core/esfuerzos", "core/largo"])}
 # módulos propios de la web (fuente/<nombre>.lua), cargados antes del puente
@@ -36,6 +37,8 @@ AJUSTES = {
     ("fluidos1", "ui/figura"): [("return max(-3000, min(3000, floor(v + 0.5)))", "return max(-3000, min(3000, v))")],
     ("irrigaciones", "ui/grafico"): [("local function lim(v) return max(-3000, min(3000, floor(v + 0.5))) end", "local function lim(v) return max(-3000, min(3000, v)) end")],
     ("redes", "ui/lienzo"): [SIN_REDONDEO],
+    # en la app Fluidos, Venturi y Pitot son los de Fluidos I: aquí quedan la tobera y el orificio (y lo que ya estaba guardado)
+    ("fluidos2", "mod/me1"): [('{ "Venturi", "Tobera", "Orificio", "Pitot" }, 1 }', '{ "Venturi", "Tobera", "Orificio", "Pitot" }, 2, no = { true, false, false, true } }')],
     # diagramas al estilo de SAP2000: relleno por signo, valores, forma original y escala fija (fuente/diagramas.lua)
     ("porticos", "ui/lienzo"): [
         SIN_REDONDEO,

@@ -1,5 +1,4 @@
-// app.js - Textos, ilustraciones y agrupación de datos de la App Fluidos II.
-import { iniciar } from '../comun/modulos.js';
+// fluidos2.js - Textos, ilustraciones y agrupación de datos de los cálculos de Fluidos II.
 import { marco, tierra, agua, linea, punto, texto, flecha, ejes, lleno } from '../comun/ilus.js';
 
 const OSC = 'var(--acento-osc)', AC = 'var(--acento)', ROJ = '#c2410c', INK = '#17212b', GR = '#8a96a1', AG = '#8ec5ea', GO = '#4d5b68', AZ = '#1f6f9c';
@@ -26,20 +25,15 @@ const DIB = {
   cf1: lleno('M10 26h70v46h-70zM120 26h70v46h-70z', '#fff') + linea('M10 26h70v46h-70zM120 26h70v46h-70z', AC, 3) + texto(45, 55, 'm³/s', INK, 17) + texto(155, 55, 'ft³/s', INK, 17) + flecha(88, 40, 112, 40, ROJ, 3) + flecha(112, 58, 88, 58, ROJ, 3),
   ag1: agu('M100 12Q136 52 124 74A28 28 0 0 1 76 74Q64 52 100 12Z') + linea('M100 12Q136 52 124 74A28 28 0 0 1 76 74Q64 52 100 12Z', AZ, 3) + linea('M160 18V64', INK, 14) + linea('M160 18V64', '#fff', 9) + linea('M160 40V66', ROJ, 5) + punto(160, 74, 11, ROJ) + texto(100, 72, 'ρ ν', OSC, 17) + texto(34, 56, '°C', GO, 17),
 };
-const HERO = `<svg viewBox="0 0 420 190" aria-hidden="true"><path d="M20 34H104V84H20Z" fill="#8ec5ea"/><path d="M20 16V86H104V16" fill="none" stroke="#17212b" stroke-width="6"/>
-<g fill="none" stroke-linejoin="round"><path d="M104 70H190V150H400M190 70H320V150" stroke="#17212b" stroke-width="22"/><path d="M104 70H190V150H400M190 70H320V150" stroke="#cfd6f5" stroke-width="13"/><path class="corre" d="M100 70H190V150H400" stroke="#4450b8" stroke-width="5" stroke-dasharray="14 16"/><path class="corre" d="M190 70H320V150" stroke="#2f8fc7" stroke-width="5" stroke-dasharray="14 16"/></g>
-<circle cx="252" cy="70" r="23" fill="#fff" stroke="#17212b" stroke-width="6"/><path class="gira" d="M252 53a17 17 0 0 1 14 9l-14 8zM252 87a17 17 0 0 1-14-9l14-8zM235 70a17 17 0 0 1 9-14l8 14zM269 70a17 17 0 0 1-9 14l-8-14z" fill="#4450b8"/><path d="M56 22h14l-7 10z" fill="#262e7a"/></svg>`;
-const RED = `<svg viewBox="0 0 200 96" aria-hidden="true" fill="none" stroke-linejoin="round"><path d="M10 14H42V34H10Z" fill="#8ec5ea"/><path d="M10 6V36H42V6" stroke="#17212b" stroke-width="3"/><path d="M42 28H84L150 28V78H84V28M150 28L186 52L150 78" stroke="#4450b8" stroke-width="4"/><g fill="#fff" stroke="#262e7a" stroke-width="3"><circle cx="84" cy="28" r="6"/><circle cx="150" cy="28" r="6"/><circle cx="150" cy="78" r="6"/><circle cx="84" cy="78" r="6"/><circle cx="186" cy="52" r="6"/></g></svg>`;
+export const RED = `<svg viewBox="0 0 200 96" aria-hidden="true" fill="none" stroke-linejoin="round"><path d="M10 14H42V34H10Z" fill="#8ec5ea"/><path d="M10 6V36H42V6" stroke="#17212b" stroke-width="3"/><path d="M42 28H84L150 28V78H84V28M150 28L186 52L150 78" stroke="#4450b8" stroke-width="4"/><g fill="#fff" stroke="#262e7a" stroke-width="3"><circle cx="84" cy="28" r="6"/><circle cx="150" cy="28" r="6"/><circle cx="150" cy="78" r="6"/><circle cx="84" cy="78" r="6"/><circle cx="186" cy="52" r="6"/></g></svg>`;
 
 const AVA = { fr1: ['nu'], ve1: ['nu', 'rho'], me1: ['C', 'S'], or1: ['Cv', 'Q', 'y'], ga1: ['c'], im1: ['k', 'n', 'ta', 'i', 'a'], np1: ['n1', 'n2', 'd'], po1: ['f1', 'f2', 'vr', 'vi', 'qi', 'ti'], ca4: ['C', 'B', 'va'] };
 const NOMBRE_AVA = { im1: 'Costos y pérdidas locales', np1: 'Cambio de velocidad o de rodete', po1: 'Factores y volumen del tanque', or1: 'Chorro y caudal que entra' };
-iniciar({
-  id: 'fluidos2', nombre: 'Fluidos II', lema: '¿Qué quiere calcular?', busca: 'Buscar: bomba, resalto, golpe de ariete…', prueba: 'bomba', hero: HERO,
+export default {
+  id: 'fluidos2',
   ilus: (id) => marco(DIB[id] || ''),
-  destacado: (h, icono) => h('section', null, h('h2', null, 'Redes de tuberías'), h('a.destacado', { href: '../redes/' }, h('div.ilus', { html: RED }), h('div', null, h('strong', null, 'Dibujar y calcular una red'), h('span', null, 'Tanques, bombas, turbinas y válvulas en serie, en paralelo o en mallas. Caudales, presiones, línea de energía, Hardy Cross y gradiente paso a paso.')), icono('sigue', 26))),
-  familias: { Tuberías: 'Tuberías y medidores', Transitorios: 'Transitorios', Bombeo: 'Bombeo', Abastecimiento: 'Abastecimiento de agua', Canales: 'Canales', Utilidades: 'Utilidades' },
   modulos: {
-    fr1: { sub: 'Colebrook, Swamee-Jain y Haaland, con el diagrama de Moody', claves: 'friccion reynolds' }, ve1: { sub: 'Perfil laminar o turbulento, velocidad máxima y subcapa', claves: 'velocidad perfil' }, me1: { nom: 'Venturi, tobera, orificio y Pitot', sub: 'Caudal con la lectura, o lectura para un caudal', claves: 'medidor manometro' }, or1: { nom: 'Orificio y vaciado de un tanque', sub: 'Caudal, alcance del chorro y tiempo', claves: 'descarga' },
+    fr1: { sub: 'Colebrook, Swamee-Jain y Haaland, con el diagrama de Moody', claves: 'friccion reynolds' }, ve1: { sub: 'Perfil laminar o turbulento, velocidad máxima y subcapa', claves: 'velocidad perfil' }, me1: { nom: 'Tobera y placa orificio', sub: 'Medidor en una tubería: caudal con la lectura, o lectura para un caudal', claves: 'medidor manometro' }, or1: { nom: 'Orificio y vaciado de un tanque', sub: 'Caudal, alcance del chorro y tiempo', claves: 'descarga' },
     ga1: { sub: 'Celeridad, sobrepresión y cierre de la válvula en el tiempo', claves: 'joukowsky michaud onda' }, ch1: { sub: 'Oscilación del nivel al cerrar o abrir', claves: 'pozo de oscilacion' }, im1: { sub: 'Diámetro más económico y potencia de la bomba', claves: 'bresse bomba costo' }, np1: { nom: 'Cavitación y semejanza de bombas', sub: 'NPSH disponible, y cambio de velocidad o de rodete', claves: 'npsh bomba succion' },
     po1: { nom: 'Población y caudales de diseño', sub: 'Proyección, caudales y tanque con la norma del AyA', claves: 'dotacion censo' }, vr1: { nom: 'Volumen de regulación', sub: 'Curva de masas con suministro continuo o por horas', claves: 'tanque almacenamiento' },
     ca1: { sub: 'Tirante normal y crítico, caudal, pendiente o coeficiente', claves: 'manning chezy tirante' }, ca2: { nom: 'Tirantes alternos, resalto y grada', sub: 'Energía y fuerza específica desde un tirante', claves: 'conjugado' }, ca3: { nom: 'Perfil de flujo por tramos', sub: 'Compuerta, cambio de pendiente, resalto y remanso', claves: 'gradualmente variado' }, ca4: { sub: 'Caudal con la carga, o la carga para un caudal', claves: 'vertedero cimacio cipolletti' },
@@ -65,4 +59,4 @@ iniciar({
     if (id === 'cf1') return [{ nom: 'Fórmula', campos: r.filter((c) => !/^[ltf]\d$/.test(c.id)) }, { nom: 'Unidades originales', campos: r.filter((c) => /1$/.test(c.id)) }, { nom: 'Unidades nuevas', campos: r.filter((c) => /2$/.test(c.id)) }];
     return [{ nom: op.length ? 'Tipo de problema' : '', campos: op }, { nom: 'Datos', campos: d }, { nom: NOMBRE_AVA[id] || 'Más opciones', avanzado: true, campos: C.filter((c) => a.includes(c.id)) }];
   },
-});
+};

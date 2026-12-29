@@ -1,4 +1,0 @@
-:root { --acento: #1f5fbf; --acento-osc: #123d80; --acento-cl: #e3edfb; --acento-2: #8fbdf0; --fondo: #f1f4f8; }
-.ola2 { animation: ola 7s linear infinite; } @keyframes ola { to { transform: translateX(120px); } }
-.empuja { animation: empuja 1.6s ease-in-out infinite alternate; } @keyframes empuja { from { transform: translateX(-9px); } }
-.flota { transform-origin: 95px 60px; animation: flota 2.8s ease-in-out infinite alternate; } @keyframes flota { from { transform: translateY(-3px) rotate(-3deg); } to { transform: translateY(4px) rotate(3deg); } }

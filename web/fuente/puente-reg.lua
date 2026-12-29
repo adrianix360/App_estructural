@@ -16,6 +16,7 @@ local function campo(c, f, clave, id)
   local o = { id = c[1], etq = c[2], desc = c.desc }
   if c.usa and not c.usa(f) then o.tipo, o.v, o.no = "num", "", true; return o end      -- celda que no aplica en esa fila
   if type(q) == "table" then o.tipo, o.ops, o.v, o.gal = "op", q, f[c[1]], c.galeria
+    for i, x in ipairs(c.no or {}) do if x and i ~= o.v then o.no = o.no or {}; o.no[tostring(i)] = true end end      -- opciones que no se ofrecen
   else
     o.tipo, o.u, o.v = "num", U.et(q), not hueco(id, clave) and num(q, f[c[1]]) or ""
     o.pos, o.min, o.max = c.pos, c.min and U.val(q, c.min), c.max and U.val(q, c.max)
